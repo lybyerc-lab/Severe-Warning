@@ -9,7 +9,7 @@ on:
         default: de2e62835e79567b4bbfc079a372ce2af4ee0879
   push:
     branches:
-      - main
+      - playtest/lincoln-ef5
     paths:
       - .github/workflows/qa-pages-playtest.yml
 
@@ -242,6 +242,22 @@ jobs:
           }
           EOF
 
+      - name: Check out standalone Lincoln County playtest
+        uses: actions/checkout@v4
+        with:
+          ref: 31e7273b5301d3acf2ee49db69d5aa795e55225c
+          path: lincoln-build
+          persist-credentials: false
+          sparse-checkout: playtests/lincoln
+
+      - name: Add verified preview alongside the accepted game
+        run: |
+          set -euo pipefail
+          test -s www/index.html
+          mkdir -p www/lincoln
+          cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
+          echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
@@ -253,3 +269,18 @@ jobs:
       - name: Deploy QA Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify published playtest
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          url="${PAGE_URL%/}/lincoln/?v=31e7273"
+          for attempt in {1..18}; do
+            if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/lincoln/index.html; then
+              echo "Verified $url"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
