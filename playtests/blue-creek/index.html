@@ -10516,6 +10516,50 @@ function lcFarm(){
  const mesh=new THREE.Mesh(k.done(),new THREE.MeshLambertMaterial({vertexColors:true}));
  mesh.receiveShadow=true;productionSliceRoot.add(mesh)
 }
+const herdCache=[];
+function pastureCow(m,i){
+ const id=i%3;
+ if(!herdCache[id]){
+  const k=lcKit(),F=k.ball,B=k.box,D=k.drum,W=0xfff2da,K=id===1?0x361912:0x13151e;
+  F(W,0,.63,0,.81,.87,1.39);
+  F(W,0,.59,-.74,.81,.82,.88);
+  F(K,0,.77,.83,.72,.73,.73);
+  F(K,0,.99,-.83,.83,.59,.88);
+  for(let s of [-1,1]){
+   F(K,.61*s,.73,id*.26-.49,.24,.52,.4,.2,.1,.28*s);
+   for(let h of [-1,1]){
+    F(h<0?K:W,s*.46,.25,h*.91,.31,.58,.38);
+    D(W,s*.46,-.32,h*.91,.158,.11,.82,6);
+    B(K,s*.46,-.69,h*.91,.26,.22,.32)
+   }
+  }
+  F(W,0,.68,1.36,.51,.51,.76,-.21);
+  F(K,0,.47,1.78,.47,.57,.48);
+  F(W,0,.47,2.05,.19,.5,.29);
+  F(0xe4977e,0,.12,2.15,.43,.25,.29);
+  for(let s of [-1,1]){
+   F(K,s*.5,.79,1.79,.32,.13,.16,0,0,.39*s);
+   F(0xf5d394,s*.25,1,1.78,.09,.23,.1,0,0,-.32*s);
+   F(0x16121b,s*.18,.18,2.39,.061,.05,.04);
+   F(0xffeeae,s*.344,.57,2.035,.046,.05,.05)
+  }
+  B(K,.1,.37,-1.54,.1,1.38,.094,.08,0,.19);
+  F(K,.24,-.31,-1.61,.13,.22,.13);
+  herdCache[id]={g:k.done(),mat:new THREE.MeshLambertMaterial({vertexColors:true})}
+ }
+ m.geometry=herdCache[id].g;m.material=herdCache[id].mat;m.rotation.y=i%2?1.16:-1.35;
+}
+const orchardCards=[];
+function lcOak(i){
+ if(!orchardCards[i]){
+  const g=new THREE.PlaneGeometry(9.7,11.5);g.translate(0,5.07,0);
+  const range=[[.001,.252],[.256,.498],[.505,.718],[.728,.999]][i%4];
+  const a=g.attributes.uv;
+  for(let j=0;j<a.count;j++)a.setX(j,range[a.getX(j)]);
+  orchardCards[i]=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xd4d4be,map:lcLeaf,side:THREE.DoubleSide,toneMapped:false,alphaTest:.49}))
+ }
+ return orchardCards[i].clone()
+}
 
 const skyDomeUniforms = {
   uGold:{value:lcSky},
@@ -10562,7 +10606,7 @@ const skyDome = new THREE.Mesh(
       '  if(uRidge>0.5){',
       '    float u=0.5+atan(dir.x,-dir.z)*.51;',
       '    float v=clamp(.059+h*2.33,0.,1.);',
-      '    vec3 c=texture2D(uGold,vec2(u+.0015*sin(uTime*.15+3.*v),v)).rgb;',
+      '    vec3 c=texture2D(uGold,vec2(u+.045+.0015*sin(uTime*.15+3.*v),v)).rgb;',
       '    c=mix(vec3(.21,.28,.32),c,smoothstep(-.055,.008,h));',
       '    c=mix(c,vec3(.08,.145,.19),smoothstep(.355,.54,h));',
       '    c+=vec3(.42,.49,.52)*uFlash;',
@@ -10625,7 +10669,7 @@ function sampleStormBudget(dt) {
   stormSampleSeconds += dt;
   stormSampleFrames++;
   if (stormSampleSeconds < 3) return;
-  stormSlowWindows = stormSampleFrames / stormSampleSeconds < 28 ? stormSlowWindows + 1 : 0;
+  stormSlowWindows = stormSampleFrames / stormSampleSeconds < (productionQuality==='HIGH'||productionQuality==='SHOWCASE'?38:28) ? stormSlowWindows + 1 : 0;
   stormSampleFrames = stormSampleSeconds = 0;
   if (stormSlowWindows >= 2) {
     stormBudgetScale = Math.max(0.72, stormBudgetScale - 0.14);
@@ -10703,7 +10747,7 @@ scene.add(dirLight.target);
 // empty apron, and covering it would spend the same 2048 texels over four times
 // the area, softening every shadow in the game to buy nothing.
 const SHADOW_FIT_MARGIN = 26;
-const SHADOW_LIGHT_OFFSET = { x: -155, y: 94, z: 22 };
+const SHADOW_LIGHT_OFFSET = { x: -138, y: 97, z: 74 };
 function fitShadowFrustumToCounty() {
   if (!dirLight.castShadow) return null;
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, casters = 0;
@@ -11076,7 +11120,7 @@ function lcFitProps(){
  }
 }
 function lcActive(){return (globalThis.__SW_ACTIVE_CAMPAIGN_WORLD__??0)===0}
-function lcCreek(z){return lcActive()?278+13*Math.sin(z*.027)+6*Math.sin(z*.048+1.6):255}
+function lcCreek(z){return lcActive()?278+13*Math.sin(z*.027)+6*Math.sin(z*.048+1.6)-13*Math.exp(-(((z-137)/38)**2)):255}
 const lcLibrary=new Map();
 function lcKit(){
  const p=[],c=[],v=new THREE.Vector3(),col=new THREE.Color(),m=new THREE.Matrix4();
@@ -11104,7 +11148,7 @@ function lcGeo(kind,i,stage=0){
  const {box:B,ball:F,drum:D,done}=lcKit();
  const trim=0xffebbb,shadow=0x423433,timber=0xb47b45,glass=0x28495a,slate=0x384459;
  const barn=kind==='BARN',shop=kind==='SHOP',shed=kind==='WAREHOUSE',tree=kind==='TREE';
- const wall=barn?0xb22c24:shop?[0xb55639,0xd59351,0x538883,0xa74a31][i%4]:shed?0x708391:[0xeab461,0x7ca1a8,0xe8d2a6,0x9ba467,0xb76241][i%5];
+ const wall=barn?0xdc3823:shop?[0xb55639,0xd59351,0x538883,0xa74a31][i%4]:shed?0x708391:[0xeab461,0x7ca1a8,0xe8d2a6,0x9ba467,0xb76241][i%5];
  const roof=[slate,0x633835,0x434c4a,0x36435a][i%4];
  const w=barn?14:shop?16:shed?18:10+i%3,h=barn?7:shop?9+(i%2)*3:shed?8:5.4+(i%2)*2,d=barn?12:shop?12:shed?14:9;
  const front=-d/2;
@@ -11123,6 +11167,8 @@ function lcGeo(kind,i,stage=0){
    B(0xb6b7a4,4*x,8,4*z,.46,17,.46);
    for(let t of [-1,1])B(0x655f51,2*(x-z),8,2*(z+x),.17,15,.19,0,-a+Math.PI/4,t*.395);
   }
+  for(let j=0;j<16;j++){const a=j*Math.PI/8;B(0x77452d,6.12*Math.cos(a),18,6.12*Math.sin(a),.13,1.42,.13)}
+  D(0x5e493d,0,17.12,0,6.32,6.32,.18,24);
   D(0x726b5c,0,16,0,5.7,2,3);D(0xf4e6c6,0,20,0,5.6,5.6,5.5,24);
   for(let y of [17.4,22.7])D(0x635b50,0,y,0,5.84,5.84,.36,24);
   D(0xd9d7c4,0,24,0,.22,6.2,2.5,24);D(0xa54229,0,25.5,0,.32,.32,.58);
@@ -11142,7 +11188,7 @@ function lcGeo(kind,i,stage=0){
     if(barn||shed){
      B(shadow,0,3,front-.15,w*.56,5.5,.22);
      for(let x of [-1,1]){
-      B(barn?0x911f1f:0x586871,x*w*.13,3,front-.3,w*.25,5.1,.2);
+      B(barn?0xbe311e:0x586871,x*w*.13,3,front-.3,w*.25,5.1,.2);
       for(let a of [-1,1])B(trim,x*w*.13,3,front-.48,.24,6.1,.18,0,0,a*.59);
      }
      B(trim,0,5.85,front-.25,w*.6,.38,.45)
@@ -11236,6 +11282,7 @@ function lcModel(kind,num,points,color,footprint,wreck){
  const index=num%5,group=new THREE.Group();
  const base=new THREE.Mesh(lcGeo(kind,index),new THREE.MeshLambertMaterial({vertexColors:true}));
  base.castShadow=true;base.receiveShadow=true;group.add(base);
+ if(kind==='TREE'){base.visible=false;group.add(lcOak(index))}
  return {group,base,roof:null,damageParts:[base],color,footprint,points,label:kind,lc:[kind,index],modelActor:{name:kind,footprint,wreck}}
 }
 function lcTower(){
@@ -11243,8 +11290,8 @@ function lcTower(){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#ffedce';ctx.fillRect(0,0,512,128);
  ctx.fillStyle='#213745';ctx.textAlign='center';ctx.font='900 92px sans-serif';ctx.fillText('LINCOLN',256,98,474);
- const plate=new THREE.Mesh(new THREE.CylinderGeometry(5.71,5.71,3,16,1,true,-.97,1.94),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
- plate.position.y=20;data.group.add(plate);return data
+ const plate=new THREE.Mesh(new THREE.CylinderGeometry(5.71,5.71,3.9,16,1,true,-.97,1.94),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
+ plate.material.toneMapped=false;plate.rotation.y=.35;plate.position.y=20;data.group.add(plate);return data
 }
 // Blue Creek ribbon follows the same height field as the road surface.
 function lcRiver(){
@@ -11252,7 +11299,7 @@ function lcRiver(){
  const water=new THREE.Mesh(geo,creekMat);water.rotation.x=-Math.PI/2;water.receiveShadow=true;scene.add(water);
  registerTerrainConformed(()=>{
   for(let i=0;i<p.count;i++){
-   const z=-orig[3*i+1],w=lcActive()?14+2.4*Math.sin(z*.085):9,x=lcCreek(z)+orig[i*3]*w;
+   const z=-orig[3*i+1],w=lcActive()?17+2.4*Math.sin(z*.085):9,x=lcCreek(z)+orig[i*3]*w;
    p.setXYZ(i,x,-z,terrainHeightAt(x,z)+(lcActive()?.27:CREEK_LIFT))
   }
   p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
@@ -11457,7 +11504,7 @@ function lcLandscape(config){
  const noise=i=>{const v=Math.sin(i*34.678+3.511)*47883;return v-Math.floor(v)};
  const road=v=>Math.abs(v-80*Math.round(v/80));
  const addTree=(x,z,size)=>{
-  if(x>164&&x<244&&z>92&&z<202)return;
+  if(x>164&&x<270&&z>92&&z<222)return;
   if(road(z)<10||road(x)<10||Math.abs(x-lcCreek(z))<8.5)return;
   if(targets.some(t=>Math.hypot(x-t.x,z-t.z)<(t.isTree?6:t.meshData.lc?15:19)))return;
   if([...landmarks,...comedyProps,...chainSetpieces,...substations].some(t=>Math.hypot(x-t.x,z-t.z)<21)||Math.hypot(x+290,z+220)<24)return;
@@ -11467,7 +11514,7 @@ function lcLandscape(config){
   const z=-370+740*noise(i),s=i%2?1:-1,x=lcCreek(z);
   addTree(x+s*(10+noise(i+401)*16),z,.57+noise(i+853)*.72);
   if(road(z)<10)continue;
-  const bank=x+s*(6.8+Math.sin(z*.085)*1.2);
+  const bank=x+s*(8.4+Math.sin(z*.085)*1.2);
   rocks.push({x:bank,y:terrainHeightAt(bank,z)+.1,z,sx:1.4,sy:.81,sz:noise(i+511)*2+.9,ry:i});
   const rx=x+Math.sin(i*1.2)*4;
   gleams.push({x:rx,y:terrainHeightAt(rx,z)+.4,z,sx:.36+noise(i+512)*2.3,sy:.045,sz:.21,ry:i*.035})
@@ -13627,8 +13674,8 @@ function decorateBovineMesh(cowMesh, id) {
 
 function configureBovineAnimal(cowMesh, index, x, z, groundY) {
   const id = index === 0 ? 17 : (index < 17 ? index : index + 1);
-  decorateBovineMesh(cowMesh, id);
-  const productionScale = id === 17 ? 1.32 : 1.0;
+  if(id!==17&&lcActive())pastureCow(cowMesh,index);else decorateBovineMesh(cowMesh, id);
+  const productionScale = id === 17 ? 1.32 : (lcActive()&&(id===2||id===3)?1.3:1);
   cowMesh.scale.setScalar(productionScale);
   cowMesh.userData.productionBaseScale = productionScale;
 
@@ -15167,6 +15214,7 @@ function applyTargetDamageStage(target) {
   target.damageStage = nextStage;
   if(target.meshData.lc){
     const data=target.meshData;
+    if(target.isTree){data.base.visible=true;if(data.group.children[1])data.group.children[1].visible=false}
     data.base.geometry=lcGeo(...data.lc,nextStage);
     lcBurst(target,nextStage);
     playMaterialSound(target.isTree?'tree':nextStage===1?'roof':'wood',target.x,target.z,.66,{priority:2});
@@ -15326,6 +15374,7 @@ function destroyTarget(target, source = 'storm') {
   playMaterialSound(targetMaterialFamily(target), target.x, target.z, target.isCommercial ? 1.05 : 0.82, { priority: target.isCommercial ? 4 : 3 });
   if(target.meshData.lc){
     const data=target.meshData;
+    if(target.isTree){data.base.visible=true;if(data.group.children[1])data.group.children[1].visible=false}
     data.base.geometry=lcGeo(...data.lc,3);
     data.group.position.set(target.x,terrainHeightAt(target.x,target.z),target.z);
     data.group.rotation.x=data.group.rotation.z=0;
@@ -16716,6 +16765,7 @@ function buildLivingCounty() {
 
       // [SW:VISUAL:HOUSE_ALIGNMENT]
       // Houses align parallel to the nearest perimeter road with front facade and garage facing the street.
+      if(lcActive()&&centerX===200&&centerZ===120&&slot===3){x=226;z=137}
       if(lcActive()&&centerX===200&&slot===2){
         if(centerZ===120){x=191;z=138;meshData=lcModel('BARN',0,95,'#9b261a',14,'district-barn-wreck')}
         if(centerZ===40){x=198;z=52}
@@ -16733,7 +16783,7 @@ function buildLivingCounty() {
         if(district===3)houseYaw+=(shiftNoise-.5)*.16;
       }
       if(lcActive()&&centerX===200&&centerZ===120&&slot===2)houseYaw=Math.PI+.37;
-      meshData.group.rotation.y = isTree ? (turnNoise - 0.5) * 2 * Math.PI : houseYaw;
+      meshData.group.rotation.y = isTree ? (turnNoise - 0.5) * (lcActive()?.65:2*Math.PI) : houseYaw;
       meshData.group.position.set(x, terrainHeightAt(x, z), z);
       scene.add(meshData.group);
       const health = isTree ? 42 : (isCommercial ? (district === 0 ? 190 : 165) : (district === 3 ? 145 : 115));
@@ -17732,6 +17782,7 @@ function getBotDistrictTarget() {
 
 // [SW:LOOP:MAIN] --- MAIN ANIMATION LOOP WITH 3-STAGE ESCALATION ---
 init3DWorld();
+if(lcActive())replaceCampaignLandmarks(getActiveCampaignLevel());
 
 let lastFrameTime = performance.now();
 
@@ -17903,7 +17954,8 @@ syncOrientationGate();
 // [SW:UI:ORIENTATION_LOCK:END]
 
 function animate(now) {
-  if(ridgePreview && now-lastFrameTime < 31){ requestAnimationFrame(animate);return; }
+  const minInterval=ridgePreview||isPaused||!runActive?31:(isMobileDevice?(productionQuality==='LOW'?31:15.5):0);
+  if(now-lastFrameTime<minInterval){requestAnimationFrame(animate);return}
   frameCount++;
   // [SW:VISUAL:STORM_SKY] The deck drifts on real elapsed time, not on the run
   // clock, so it keeps moving on the menu and while paused - a storm that stops
@@ -18583,17 +18635,17 @@ function animate(now) {
   }
 
   if (ridgePreview) {
-    const a = ridgeShot ? -0.16 : -.022;
-    const x = ridgeShot ? -78 : 220, z = ridgeShot ? -149 : -16;
-    const dist = ridgeShot ? 190 : 200;
-    const eye = a + Math.sin(now * .00021) * (ridgeShot?.085:.019);
+    const a = ridgeShot ? .16 : .048;
+    const x = ridgeShot ? -78 : 220, z = ridgeShot ? -149 : -15;
+    const dist = ridgeShot ? 190 : 219;
+    const eye = a + Math.sin(now * .00021) * (ridgeShot?.085:.009);
     const y = terrainHeightAt(x,z);
     tornadoGroup.position.set(x,y,z);
     tornadoGroup.scale.setScalar(ridgeWedge ? 2.2 : 1);
-    camera.position.set(x+dist*Math.sin(eye),ridgeShot?54:terrainHeightAt(216,184)+14.8,z+dist*Math.cos(eye));
-    camera.lookAt(x,ridgeShot?34:3.2,z);
+    camera.position.set(x+dist*Math.sin(eye),ridgeShot?54:terrainHeightAt(230,204)+17.4,z+dist*Math.cos(eye));
+    camera.lookAt(x,ridgeShot?34:5.6,z);
     skyDome.position.copy(camera.position);
-    const label = 'LINCOLN   /   ' + (ridgeWedge?'EF-5':'EF-0') + '   /   ' + fps + ' FPS';
+    const label = 'LINCOLN COUNTY   /   ' + (ridgeWedge?'EF-5':'EF-0') + '   /   ' + fps + ' FPS';
     if (document.getElementById('ridgeLabel').textContent !== label) document.getElementById('ridgeLabel').textContent=label;
   }
   setUI('fpsVal', fps || 60);
@@ -19085,7 +19137,7 @@ function dressLincolnBanks(config) {
   for (let i=0; i<config.trees*3; i++) {
     const z = -366 + (i * 73) % 732;
     if (Math.abs(z - Math.round(z / 80) * 80) < 12) continue;
-    const x = lcCreek(z) + (i%2 ? -1 : 1) * (7.1 + 1.2 * Math.sin(z*.085));
+    const x = lcCreek(z) + (i%2 ? -1 : 1) * (8.5 + 1.2 * Math.sin(z*.085));
     stones.push({ x, z, y:terrainHeightAt(x,z)+0.08, sx:0.72, sy:0.42, sz:1.2 + (i%3)*0.6, ry:0.3*Math.sin(i) });
   }
   function batch(items, colors, name) {
@@ -19729,7 +19781,7 @@ function updateProductionAtmosphere(dt) {
   const lincoln = productionCurrentCampaignId === 'lincoln-county';
   skyDomeUniforms.uRidge.value = lincoln ? 1 : 0;
   creekMat.color.setHex(lincoln ? 0x155963 : 0x164e63);
-  const targetExposure = lincoln ? .46-stageFactor*.055 : (currentStage === 1 ? 0.94 : (currentStage === 2 ? 0.86 : 0.78));
+  const targetExposure = lincoln ? .53-stageFactor*.055 : (currentStage === 1 ? 0.94 : (currentStage === 2 ? 0.86 : 0.78));
   renderer.toneMappingExposure = THREE.MathUtils.lerp(renderer.toneMappingExposure, targetExposure, Math.min(1, dt * 0.7));
 
   if (scene.fog && typeof scene.fog.density === 'number') {
@@ -19779,9 +19831,9 @@ function updateProductionAtmosphere(dt) {
   // screen for about a second after load and was then erased. Blend the county's
   // own sun toward the storm instead, so the cooling still happens and Grain
   // Belt still looks nothing like State Fair.
-  dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, 1.62 - stageFactor * 0.34, Math.min(1, dt * 0.5));
+  dirLight.intensity = THREE.MathUtils.lerp(dirLight.intensity, (lincoln?2.03:1.62) - stageFactor * 0.34, Math.min(1, dt * 0.5));
   const countySun = new THREE.Color((typeof getActiveCampaignLevel === 'function' ? getActiveCampaignLevel().sunColor : null) || '#f1ddb0');
-  if(lincoln)countySun.setHex(0xffc17c);
+  if(lincoln)countySun.setHex(0xffcc84);
   countySun.lerp(new THREE.Color('#b9c9dd'), lincoln ? 0.08 + stageFactor * 0.14 : 0.34 + stageFactor * 0.30);
   dirLight.color.lerp(countySun, Math.min(1, dt * 0.18));
   // Lightning has to reach the whole county. productionFlashTimer already fires
@@ -27042,7 +27094,7 @@ html.ridge body > :not(#webgl):not(#ridgeDeck):not(#rotateGate):not(style):not(s
 #ridgeDeck{display:none}
 html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-items:flex-start;justify-content:space-between;padding: max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none;font:800 12px system-ui;color:white;letter-spacing:.08em}
 #ridgeLabel{background:#081722dc;border-left:4px solid #ffc851;padding:9px 12px}
-#ridgeControls{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
+#ridgeControls{position:absolute;right:max(15px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
 #ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
 #ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
 </style>

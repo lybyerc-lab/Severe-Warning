@@ -42,9 +42,9 @@ jobs:
           await p.locator('#ridgePlay').tap();
           await p.waitForTimeout(420);
           const tap=async id=>{const r=await p.locator(id).boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
-          await tap('#cinematicSkipBtn');
+          await tap('#cinematicSkipBtn');await snap(6);
           await p.evaluate(()=>{const c=animals.find(a=>a.id===17);storm.pos.set(c.x,c.groundY,c.z);for(let i=0;i<65;i++)updateBovineSignature(.02)});
-          await snap(3);await tap('#btnAbility2');
+          await tap('#btnAbility2');
           await p.evaluate(()=>{if(!animals.find(c=>c.id===17).jet)throw Error('gust')});
           await snap(4);
           await p.evaluate(()=>{for(let i=0;i<300;i++)updateBovineSignature(.02);if(air.best<100)throw Error('landing');console.log('DISTANCE',air.best);for(let k of ['gas','propane']){let t=chainSetpieces.find(t=>t.kind===k);storm.pos.set(t.x,0,t.z);damageNearbyChainSetpieces(500,5)}if(air.shots.length!==2)throw Error('launch')});
