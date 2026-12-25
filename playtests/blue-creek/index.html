@@ -5868,7 +5868,7 @@ function binaryBytes(encoded){const str=atob(encoded),arr=new Uint8Array(str.len
 </style>
 <style>
 body:has(#cinematicLetterbox.active) :is(#hud,#joystickZone,.touch-controls,#districtOverlay,#easBanner){visibility:hidden!important}
-#cinematicLetterbox.active{background:radial-gradient(ellipse at center,transparent 47%,#1c101344 100%);pointer-events:auto}
+body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(:has(canvas)){visibility:hidden!important} #cinematicLetterbox.active{visibility:visible!important;background:radial-gradient(ellipse at center,transparent 47%,#1c101344 100%);pointer-events:auto}
 #cinematicLetterbox .cin-bar{height:12%;background:linear-gradient(#07131dcc,transparent);border:none}
 #cinematicLetterbox .bottom{height:18%;background:linear-gradient(transparent,#060b13e6)}
 #cinSubtitle{background:none;color:#fff3d7;font:bold clamp(13px,3.9vh,24px) Georgia;text-shadow:0 2px 4px black}
@@ -21782,13 +21782,13 @@ function buildCinematicChicken(root, id, side) {
 function farmStage(group,cow){
  const set=new THREE.Scene();
  set.fog=new THREE.FogExp2(0x637988,.009);
- set.add(group,new THREE.HemisphereLight(0xfff1d5,0x9e7761,1.42));
+ set.add(group,new THREE.HemisphereLight(0xcdd9ff,0x89695a,1.06));
  const sun=new THREE.DirectionalLight(0xffc27c,2.35);sun.position.set(-8,6,4);set.add(sun);
- const rim=new THREE.DirectionalLight(0x9ad7ff,2.8);rim.position.set(5,4,-6);set.add(rim);
+ const rim=new THREE.DirectionalLight(0x9ad7ff,1.45);rim.position.set(5,4,-6);set.add(rim);
  const sky=skyDome.clone();set.add(sky);
  const mat=new THREE.MeshLambertMaterial({vertexColors:true});
  function lot(type,i,x,z,r,s){const m=new THREE.Mesh(lcGeo(type,i),mat);m.position.set(x,0,z);m.rotation.y=r;m.scale.setScalar(s);group.add(m)}
- lot('BARN',0,-13,-17,2.55,.9);lot('TOWER',0,-8,-43,0,.58);
+ lot('BARN',0,-13,-17,3.54,.85);lot('TOWER',0,-6,-43,0,.58);
  for(let i=0;i<28;i++)lot('TREE',i%4,Math.sin(i*1.7)*61,-36-i%5*6,0,.6+Math.sin(i)*.25);
  const {box:B,ball:F,drum:D,done}=lcKit();
  B(0x947429,0,-.54,-45,320,1,160);
@@ -21812,7 +21812,7 @@ function farmStage(group,cow){
  }
  label(cow.leftEar,'17',.235,.19,-.51,-.17,.082,'#261507','#ffbf29');
  label(cow.cup,'MOO',.33,.154,0,0,.225,'#912414','#fff4cf');
- label(group,'MOO BREW',2.7,.66,-3.65,1.49,.18,'#ffe5b0','#9e2a19');
+ label(group,'MOO BREW',2.7,.66,-4.25,1.69,.18,'#ffe5b0','#9e2a19');
  for(let s of [-1,1]){
   const ear=s<0?cow.leftEar:cow.rightEar;
   for(let i=0;i<2;i++)createCinematicPart(ear,new THREE.SphereGeometry(1,18,12),new THREE.MeshStandardMaterial({color:i?0xda8274:0x231b1d}),"ear", [s*.32,0,.06*i],[i?.28:.38,i?.115:.176,i?.056:.1],[0,0,.2*s]);
@@ -21821,6 +21821,17 @@ function farmStage(group,cow){
  for(let j=0;j<5;j++)createCinematicPart(cow.head,new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x302224}),'curl',[.085*(j-2),.745+Math.sin(j)*.04,.27],[.095,.19,.155],[.65,0,-.48]);
  cow.head.scale.setScalar(1.15);cow.root.position.set(0,.28,-.88);
  cow.cup.scale.setScalar(1.24);
+ group.add(cow.cup,cow.rightHoof,cow.rightForearm);
+ for(const m of group.children)if(m.geometry?.type==='CylinderGeometry'&&m.position.x===0&&m.position.z===0)m.visible=false;
+ for(const m of group.children)if(m.name.startsWith('CinematicChicken')){
+  const h=m.getObjectByName('chicken-head-mesh').parent;
+  for(let s of [-1,1])createCinematicPart(h,new THREE.SphereGeometry(.062,10,8),new THREE.MeshBasicMaterial({color:0x241511}),'eye',[s*.18,.075,.322]);
+  m.rotation.y=m.position.x>0?-.45:.42
+ }
+ for(let d of [-1,1]){
+  const h=cow.head.getObjectByName('horn-base-'+d);h.rotation.z=-d*.49;h.position.set(d*.088,.145,.05)
+ }
+ 
  cow.root.getObjectByName('eye-patch').scale.set(.81,.95,.35);
  for(let n of ['snout-box','cranium-jaw','smirk-line','ear-mesh-l','ear-mesh-r','horn-tip-1','horn-tip--1'])cow.root.getObjectByName(n).visible=false;
  for(let i=0;i<2;i++){
@@ -21839,7 +21850,7 @@ function drawFarm(){
  sky.position.copy(camera.position);
  const old=tornadoGroup.parent,pos=tornadoGroup.position.clone(),scale=tornadoGroup.scale.clone();
  set.add(tornadoGroup);tornadoGroup.position.set(22,0,-56);tornadoGroup.scale.setScalar(1.3);
- renderer.render(set,camera);
+ const oldExposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.39;renderer.render(set,camera);renderer.toneMappingExposure=oldExposure;
  old.add(tornadoGroup);tornadoGroup.position.copy(pos);tornadoGroup.scale.copy(scale)
 }
 
@@ -21911,7 +21922,7 @@ function startOpeningCinematic() {
     skipBtn.onclick = (e) => { e.stopPropagation(); skipOpeningCinematic(); };
     document.body.appendChild(skipBtn);
   }
-  document.body.appendChild(skipBtn);skipBtn.style.right='auto';skipBtn.style.left='50%';skipBtn.style.transform='translateX(-50%)';skipBtn.style.display='block';
+  document.body.appendChild(skipBtn);skipBtn.style.right='auto';skipBtn.style.left='auto';skipBtn.style.right='5px';skipBtn.style.transform='none';skipBtn.style.display='block';
   skipBtn.style.opacity = '1';
 
   const letterbox = document.getElementById('cinematicLetterbox');
@@ -22037,23 +22048,29 @@ function updateOpeningCinematic(dt) {
  const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
  const look=ease((t-3.4)/.66)-ease((t-7.7)/.48),sip=ease((t-8.15)/.78)-ease((t-9.5)/.62);
  cow.hips.position.x=0;cow.torso.rotation.set(0,0,0);cow.hips.rotation.z=0;
- cow.head.rotation.set(-.03-.13*look+.08*sip,.1+1.35*look-.13*sip,.04+.1*look);
+ cow.head.rotation.set(-.03-.13*look+.08*sip,.1+.99*look-.13*sip,.04+.1*look);
  for(let i=0;i<2;i++){
   const e=cow.head.getObjectByName('eye-white-'+i);
   e.scale.y=1.16-.99*Math.max(0,1-Math.abs(t-2.95)*8,1-Math.abs(t-9.1)*4);
   e.getObjectByName('pupil-'+i).position.x=look*.05-.027;
  }
  cow.leftEar.rotation.z=.12*Math.sin(t*3)-.26*look;cow.rightEar.rotation.z=-.2*Math.sin(t*2.8);
- cow.rightArm.rotation.set(-.92-.54*sip,0,-.1-.12*sip);
- cow.rightForearm.rotation.set(-1.25-.18*sip,.17+.51*sip,-.15);
- cow.cup.rotation.set(2.17+.98*sip,-.14,-.09);
- cow.leftArm.rotation.x=-.29;
+ cow.cup.position.set(.94-.76*sip,2.79+.52*sip,.38+.26*sip);
+ cow.cup.rotation.set(.71*sip,-.14,.08*sip);
+ const wrist=cow.cup.position.clone().add(new THREE.Vector3(.25,-.09,0));
+ cow.rightHoof.position.copy(wrist);
+ const elbow=new THREE.Vector3(1.04-.13*sip,2.52+.32*sip,-.27+.49*sip);
+ const start=cow.rightArm.getWorldPosition(new THREE.Vector3());
+ const point=(p,a,b)=>{p.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),b.clone().sub(a).normalize());p.scale.y=a.distanceTo(b)/.57};
+ point(cow.rightArm,start,elbow);cow.rightForearm.position.copy(elbow);
+ cow.rightForearm.children[0].position.z=0;point(cow.rightForearm,elbow,wrist);
+  cow.leftArm.rotation.x=-.29;
  const stage=openingCinematicState.stage;
  stage.sun.intensity=2.35-1.28*ease((t-3)/3)+4*Math.exp(-(((t-6.22)/.08)**2));
  if(t<2.55){let u=ease(t/2.55);camera.position.set(2.6-1.4*u,2.4+.3*u,10-2*u);camera.lookAt(-.7,2.9,-1)}
  else if(t<5.9){let u=ease((t-2.55)/3.35);camera.position.set(1.35-u,3.85,4.7-u*.8);camera.lookAt(.29,3.54,-.48)}
- else if(t<8.15){let u=ease((t-5.9)/2.25);camera.position.set(-.23,3.86,2.55);camera.lookAt(6.8+u,6.7,-15)}
- else if(t<10.15){camera.position.set(1.21,3.95,3.68);camera.lookAt(.23,3.56,-.25)}
+ else if(t<8.15){let u=ease((t-5.9)/2.25);camera.position.set(.25,4.16,3.44);camera.lookAt(8.7+u,6.9,-15)}
+ else if(t<10.15){camera.position.set(1.26,3.94,3.74);camera.lookAt(.23,3.56,-.25)}
  else if(time<SW_CINEMATIC_DURATION){let u=ease((time-10.15)/2.25);camera.position.set(2+u*10,3+u*10,9-19*u);camera.lookAt(3+u*19,4+u*9,-8-48*u)}
  else finishOpeningCinematic();
 }
