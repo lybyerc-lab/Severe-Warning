@@ -21684,7 +21684,7 @@ function buildArticulatedBipedalCow17(root) {
   // Moo Brew Coffee Mug
   const cup = createCinematicPivot(rightForearm, 'cow17-cup-pivot', [0, -0.58, 0.45]);
   createCinematicPart(cup, new THREE.CylinderGeometry(0.22, 0.18, 0.52, 16), matCup, 'cup-body', [0, 0, 0]);
-  createCinematicPart(cup, new THREE.CylinderGeometry(0.19, 0.19, 0.04, 16), matCoffee, 'cup-coffee', [0, 0.22, 0]);
+  createCinematicPart(cup, new THREE.CylinderGeometry(0.19, 0.19, 0.04, 16), matCoffee, 'cup-coffee', [0, 0.245, 0]);
   createCinematicPart(cup, new THREE.TorusGeometry(0.15, 0.04, 8, 12), matCup, 'cup-handle', [0.24, 0, 0]);
   createCinematicPart(cup, new THREE.CylinderGeometry(0.225, 0.205, 0.26, 16), matWhite, 'cup-band', [0, 0, 0]);
 
@@ -21810,8 +21810,8 @@ function farmStage(group,cow){
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));m.position.set(x,y,z);parent.add(m)
  }
- label(cow.leftEar,'17',.235,.19,-.51,-.17,.082,'#261507','#ffbf29');
- label(cow.cup,'MOO',.33,.154,0,0,.225,'#912414','#fff4cf');
+ label(cow.leftEar,'17',.216,.178,-.52,-.185,.067,'#261507','#ffbf29');
+ label(cow.cup,'MOO',.277,.128,0,0,.222,'#912414','#fff4cf');
  label(group,'MOO BREW',2.7,.66,-4.25,1.69,.18,'#ffe5b0','#9e2a19');
  for(let s of [-1,1]){
   const ear=s<0?cow.leftEar:cow.rightEar;
@@ -22055,8 +22055,8 @@ function updateOpeningCinematic(dt) {
   e.getObjectByName('pupil-'+i).position.x=look*.05-.027;
  }
  cow.leftEar.rotation.z=.12*Math.sin(t*3)-.26*look;cow.rightEar.rotation.z=-.2*Math.sin(t*2.8);
- cow.cup.position.set(.94-.76*sip,2.79+.52*sip,.38+.26*sip);
- cow.cup.rotation.set(.71*sip,-.14,.08*sip);
+ cow.cup.position.set(.94-.76*sip,2.79+.49*sip,.38+.44*sip);
+ cow.cup.rotation.set(-.65*sip,-.14,.08*sip);
  const wrist=cow.cup.position.clone().add(new THREE.Vector3(.25,-.09,0));
  cow.rightHoof.position.copy(wrist);
  const elbow=new THREE.Vector3(1.04-.13*sip,2.52+.32*sip,-.27+.49*sip);
