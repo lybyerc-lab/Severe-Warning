@@ -11188,7 +11188,7 @@ for (let i = 0; i < terrainPositions.count; i++) {
 terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
 terrainGeo.computeVertexNormals();
 const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 });
-const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+terrainMat.color.setHex(0xa09a64);const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
 terrainMesh.rotation.x = -Math.PI / 2;
 terrainMesh.receiveShadow = true;
 groundGroup.add(terrainMesh);
@@ -11642,7 +11642,7 @@ function surfaceMap(kind, repeatX, repeatY) {
 }
 
 const roadMat = new THREE.MeshStandardMaterial({ color: '#202b3b', map: surfaceMap('asphalt', 3, 150), roughness: 0.46, metalness: 0.22, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
-const shoulderMat = new THREE.MeshStandardMaterial({ color: '#64748b', map: surfaceMap('gravel', 4, 190), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 });
+const shoulderMat = new THREE.MeshStandardMaterial({ color: '#756347', map: surfaceMap('gravel', 4, 190), roughness: 0.88, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 });
 const laneMat = new THREE.MeshBasicMaterial({ color: '#f8d568' });
 const powerPoles = [];
 const activeGridZapEffects = [];
@@ -11736,10 +11736,10 @@ lcRiver();
 const polePositions = [];
 
 for (let r = -320; r <= 320; r += 80) {
-  createTerrainRoad(17, 800, 0, r, true, shoulderMat, SHOULDER_LIFT);
-  createTerrainRoad(12, 800, 0, r, true, roadMat, ROAD_LIFT);
-  createTerrainRoad(17, 800, r, 0, false, shoulderMat, SHOULDER_LIFT);
-  createTerrainRoad(12, 800, r, 0, false, roadMat, ROAD_LIFT);
+  createTerrainRoad((Math.abs(r)>=160?9:13), 800, 0, r, true, shoulderMat, SHOULDER_LIFT);
+  createTerrainRoad((Math.abs(r)>=160?7:10), 800, 0, r, true, roadMat, ROAD_LIFT);
+  createTerrainRoad((Math.abs(r)>=160?9:13), 800, r, 0, false, shoulderMat, SHOULDER_LIFT);
+  createTerrainRoad((Math.abs(r)>=160?7:10), 800, r, 0, false, roadMat, ROAD_LIFT);
 
   for (let m = -360; m <= 360; m += 32) {
     eastWestLaneDashes.push({ x: m, y: terrainHeightAt(m, r) + LANE_DASH_LIFT, z: r });
@@ -12782,11 +12782,17 @@ const baseOuterPos = new Float32Array(outerPosAttr.array);
 const dustBowlGroup = new THREE.Group();
 dustBowlGroup.position.y = 4.2;
 const dustPuffs = [];
-const dustMat = new THREE.MeshStandardMaterial({ color: '#b17842', transparent: true, opacity: 0.5, roughness: 1.0, metalness: 0.0, depthWrite: false });
+const lcHaze=new Uint8Array(96*96*4);
+for(let i=0;i<96*96;i++){
+ const x=(i%96-48)/48,y=((i/96|0)-48)/48;
+ const r=Math.hypot(x,y),n=.78+.13*Math.sin(14*x+Math.cos(y*16))+.09*Math.cos(29*y+Math.sin(x*28));
+ lcHaze.set([255,255,255,Math.max(0,1-r*r)**2*n*255],4*i)
+}
+const lcMist=new THREE.DataTexture(lcHaze,96,96);lcMist.magFilter=lcMist.minFilter=THREE.LinearFilter;lcMist.needsUpdate=true;
+const dustMat=new THREE.SpriteMaterial({map:lcMist,color:0xbb6f32,transparent:true,opacity:.77,depthWrite:false});
 for (let i = 0; i < 8; i++) {
   const pSize = 3.5 + Math.random() * 3.0;
-  const pGeo = new THREE.DodecahedronGeometry(pSize, 1);
-  const pMesh = new THREE.Mesh(pGeo, dustMat);
+  const pMesh=new THREE.Sprite(dustMat);
   const pAngle = (i / 8) * Math.PI * 2;
   const pDist = 4.0 + Math.random() * 4.0;
   pMesh.position.set(Math.cos(pAngle) * pDist, (Math.random() - 0.5) * 1.5, Math.sin(pAngle) * pDist);
@@ -17791,7 +17797,7 @@ function animate(now) {
     p.mesh.position.set(Math.cos(p.angle) * curDist, 0.8 + Math.sin(p.angle * 2) * 0.4, Math.sin(p.angle) * curDist);
     p.mesh.rotation.y += dt * 2.9;
     const pulseScale = (1.0 + Math.sin(tTime * 6 + p.angle) * 0.2) * (isEf5 ? 1.7 : 1.0);
-    p.mesh.scale.set(pulseScale, pulseScale * 0.4, pulseScale);
+    p.mesh.scale.set(pulseScale*p.baseSize*3.6,pulseScale*p.baseSize*2.2,1);
   });
 
   // 5. Upward Helical Swirling Particle Helices
@@ -18194,12 +18200,12 @@ function animate(now) {
     const a = ridgeShot ? -0.49 : 0.39;
     const x = ridgeShot ? -78 : 199, z = ridgeShot ? -149 : 48;
     const dist = ridgeWedge ? 195 : 132;
-    const eye = a + Math.sin(now * .00021) * .23;
+    const eye = a + Math.sin(now * .00021) * .12;
     const y = terrainHeightAt(x,z);
     tornadoGroup.position.set(x,y,z);
     tornadoGroup.scale.setScalar(ridgeWedge ? 2.2 : 1);
-    camera.position.set(x+dist*Math.sin(eye),y+dist*.346,z+dist*Math.cos(eye));
-    camera.lookAt(x,y+(ridgeWedge?33:17),z);
+    camera.position.set(x+dist*Math.sin(eye),y+dist*.285,z+dist*Math.cos(eye));
+    camera.lookAt(x,y+(ridgeWedge?34:17),z);
     skyDome.position.copy(camera.position);
     const label = 'BLUE CREEK   /   ' + (ridgeWedge?'EF-5':'EF-0') + '   /   ' + fps + ' FPS';
     if (document.getElementById('ridgeLabel').textContent !== label) document.getElementById('ridgeLabel').textContent=label;
@@ -18619,11 +18625,11 @@ function createProductionTornadoLayers() {
   const dustGeometry = new THREE.DodecahedronGeometry(1.0, 0);
   const dustMaterial = productionMaterial('#8a6a49', { transparent: true, opacity: 0.34, depthWrite: false, roughness: 1, flatShading: true });
   for (let i = 0; i < config.dust; i++) {
-    const mesh = new THREE.Mesh(dustGeometry.clone(), dustMaterial.clone());
+    const mesh = new THREE.Sprite(new THREE.SpriteMaterial({map:lcMist,color:0x96512b,depthWrite:false,transparent:true,opacity:.49}));
     const angle = (i / config.dust) * Math.PI * 2;
     const distance = 6.5 + (i % 4) * 2.2;
     const scale = 1.6 + (i % 3) * 0.55;
-    mesh.scale.set(scale * 1.25, scale * 0.62, scale);
+    mesh.scale.set(scale*4,scale*2.2,1);
     mesh.castShadow = false;
     productionTornadoRoot.add(mesh);
     productionDustPuffs.push({ mesh, angle, distance, speed: 0.46 + (i % 5) * 0.065, phase: i * 0.73 });
@@ -19328,7 +19334,7 @@ function updateProductionAtmosphere(dt) {
   const lincoln = productionCurrentCampaignId === 'lincoln-county';
   skyDomeUniforms.uRidge.value = lincoln ? 1 : 0;
   creekMat.color.setHex(lincoln ? 0x2396a1 : 0x164e63);
-  const targetExposure = lincoln ? 1.08-stageFactor*.13 : (currentStage === 1 ? 0.94 : (currentStage === 2 ? 0.86 : 0.78));
+  const targetExposure = lincoln ? .87-stageFactor*.12 : (currentStage === 1 ? 0.94 : (currentStage === 2 ? 0.86 : 0.78));
   renderer.toneMappingExposure = THREE.MathUtils.lerp(renderer.toneMappingExposure, targetExposure, Math.min(1, dt * 0.7));
 
   if (scene.fog && typeof scene.fog.density === 'number') {
@@ -21841,7 +21847,7 @@ function startOpeningCinematic() {
     skipBtn.onclick = (e) => { e.stopPropagation(); skipOpeningCinematic(); };
     document.body.appendChild(skipBtn);
   }
-  skipBtn.style.display = 'block';
+  document.body.appendChild(skipBtn);skipBtn.style.right='auto';skipBtn.style.left='50%';skipBtn.style.transform='translateX(-50%)';skipBtn.style.display='block';
   skipBtn.style.opacity = '1';
 
   const letterbox = document.getElementById('cinematicLetterbox');
