@@ -1,0 +1,46 @@
+name: Lincoln visual check
+on:
+  push:
+    branches: [playtest/lincoln-ef5]
+    paths: ['playtests/blue-creek/**', '.github/workflows/lincoln-check.yml']
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: playtests/blue-creek
+      - name: Capture landscape views
+        run: |
+          set -eu
+          mkdir -p /tmp/testing
+          python3 -m http.server 4198 --directory playtests >/dev/null 2>&1 &
+          cd /tmp/testing
+          npm install --no-audit --no-fund playwright@1.55.0
+          npx playwright install chromium --only-shell
+          node --input-type=module <<'EOF'
+          import {chromium} from 'playwright';
+          const b=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+          const p=await b.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+          const errors=[];
+          p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+          p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
+          const snap=async id=>{
+            await p.waitForTimeout(1100);
+            const jpg=(await p.screenshot({type:'jpeg',quality:78})).toString('base64');
+            for(let i=0;i<jpg.length;i+=1800)console.log('SHOT'+id+' '+jpg.slice(i,i+1800));
+            console.log('RENDER',await p.evaluate(()=>JSON.stringify({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,loaded:actorModelStatus.loaded,models:targets.filter(t=>t.meshData.lc).length})))
+          };
+          await p.goto('http://localhost:4198/blue-creek/');
+          await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-5'));
+          await snap(1);
+          await p.locator('#ridgeAngle').tap();await snap(2);
+          await p.locator('#ridgePlay').tap();await p.locator('#cinematicSkipBtn').tap();await snap(3);
+          await p.evaluate(()=>{const t=targets.find(t=>!t.isTree&&t.meshData.lc);storm.pos.set(t.x,terrainHeightAt(t.x,t.z),t.z);damageTarget(t,t.maxHealth*.4);if(t.damageStage!==1)throw Error('roof');damageTarget(t,t.maxHealth*.32);if(t.damageStage!==2)throw Error('frame');damageTarget(t,500);if(t.meshData.group.parent!==ruinsGroup)throw Error('ruin')});
+          await snap(4);
+          await b.close();if(errors.length)throw Error(errors.join(' '));
+          EOF
