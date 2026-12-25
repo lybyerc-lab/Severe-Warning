@@ -11246,12 +11246,13 @@ function airCam(){
  const c=bovineCowCam.cow;
  if(!bovineCowCam.active||!c?.jet||!runActive)return;
  const j=c.jet,n=Math.hypot(j.vx,j.vz),x=j.vx/n,z=j.vz/n;
- const side=8.4+2.5*j.time/j.duration;
+ const side=13.8+2.5*j.time/j.duration;
  const y=c.groundY+c.altitude;
  camera.position.set(c.x+5*x-side*z,y+3.2,c.z+5*z+side*x);
- camera.lookAt(c.x+.6*x,y+.6,c.z+.6*z);
+ airBox.setFromObject(c.mesh).getCenter(airFocus);camera.lookAt(airFocus);
  skyDome.position.copy(camera.position)
 }
+const airBox=new THREE.Box3(),airFocus=new THREE.Vector3();
 
 function lcReset(){
  airReset();
@@ -26892,7 +26893,7 @@ html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-ite
 #ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
 #ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
 </style>
-<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #chopperCamOverlay,body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
+<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #chopperCamOverlay,body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none!important}body.cow-cam-active:has(#airDesk:not(:empty)) #titleCardPanel .collapsible-content{display:none!important}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
 <script>
 if(ridgePreview){
  document.documentElement.classList.add('ridge');
