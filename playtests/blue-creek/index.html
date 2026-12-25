@@ -11567,6 +11567,7 @@ function lcTick(dt){
  lcPool.instanceMatrix.needsUpdate=true;if(lcPool.instanceColor)lcPool.instanceColor.needsUpdate=true
 }
 function lcLandscape(config){
+ const noise=i=>{const v=Math.sin(i*34.678+3.511)*47883;return v-Math.floor(v)};
  lcFields();
  lcGroves.length=0;
  const trees=[],rocks=[],gleams=[],crops=[],sills=[],shade=[],reeds=[];
@@ -11600,7 +11601,7 @@ function lcLandscape(config){
  const banks=new THREE.Mesh(strip,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
  productionSliceRoot.add(banks);
  batch(new THREE.ConeGeometry(1,1,4),reeds,[0x879638,0x716327,0xb99a43]);
- const noise=i=>{const v=Math.sin(i*34.678+3.511)*47883;return v-Math.floor(v)};
+
  const road=v=>Math.abs(v-80*Math.round(v/80));
  const addTree=(x,z,size)=>{
   if(x>164&&x<270&&z>92&&z<222)return;
