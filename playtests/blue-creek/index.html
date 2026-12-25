@@ -17563,7 +17563,7 @@ function animate(now) {
     remainingSeconds: Number(runTimeRemaining)
   });
   // Compatibility mirrors remain until the legacy loop is fully retired.
-  const runClockDelta = modernClockSample
+  const runClockDelta = (typeof openingCinematicState!=='undefined'&&openingCinematicState.active) ? 0 : modernClockSample
     ? modernClockSample.runDeltaMs / 1000
     : Math.max(0, Math.min(1, (now - runClockLastTimestamp) / 1000));
   lastFrameTime = now;
