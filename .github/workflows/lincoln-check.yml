@@ -41,8 +41,46 @@ jobs:
           await snap(1);await p.locator('#ridgeAngle').tap();await snap(2);
           await p.locator('#ridgePlay').tap();
           await p.waitForTimeout(420);
+          const capture=async (id,jpg)=>{
+            jpg=jpg.split(',')[1];
+            for(let i=0;i<jpg.length;i+=1800)console.log('SHOT'+id+' '+jpg.slice(i,i+1800));
+          };
+          for(const time of [1,4,7,9]){
+            await capture('C'+time,await p.evaluate(t=>{
+              openingCinematicState.elapsed=t;
+              updateOpeningCinematic(.001);drawFarm();
+              return renderer.domElement.toDataURL('image/jpeg',.88)
+            },time));
+          }
+          await p.evaluate(()=>openingCinematicState.elapsed=1);
           const tap=async id=>{const r=await p.locator(id).boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
           await tap('#cinematicSkipBtn');await snap(6);
+          for(const view of ['cow','bank','roof']){
+            await capture(view,await p.evaluate(view=>{
+              const c=animals.find(a=>a.id===17),t=targets.find(t=>t.meshData.lc?.[0]==='BARN'&&!t.destroyed);
+              const cam=camera.clone();
+              const x=view==='cow'?c.x:view==='bank'?lcCreek(125):t.x;
+              const z=view==='cow'?c.z:view==='bank'?125:t.z;
+              const y=terrainHeightAt(x,z);
+              if(view==='cow'){
+                if(!c.mesh.userData.cow17||!c.mesh.geometry.attributes.position.count)throw Error('hero');
+                const a=c.mesh.rotation.y;cam.position.set(x+7*Math.sin(a+.53),y+3,z+7*Math.cos(a+.53));cam.lookAt(x,y+1.45,z)
+              }else{
+                cam.position.set(x+13,y+18,z+(view==='bank'?38:-24));cam.lookAt(x,y+3,z)
+              }
+              renderer.render(scene,cam);return renderer.domElement.toDataURL('image/jpeg',.88)
+            },view))
+          }
+          console.log('PHASE2',await p.evaluate(()=>{
+            const roads=measureRoadGroundAgreement();
+            if(roads.maxLiftError>.001||townCars.some(c=>!Number.isFinite(c.x+c.z)))throw Error('roads');
+            const t=targets.find(t=>t.meshData.lc?.[0]==='BARN'&&!t.destroyed);
+            for(let i=1;i<=3;i++){
+              damageTarget(t,t.maxHealth*.35);
+              if(t.meshData.base.geometry!==lcGeo(...t.meshData.lc,i))throw Error('destruction '+i)
+            }
+            return JSON.stringify({roads,bits:lcBits.length,destroyed:t.destroyed})
+          }));
           await p.evaluate(()=>{const c=animals.find(a=>a.id===17);storm.pos.set(c.x,c.groundY,c.z);for(let i=0;i<65;i++)updateBovineSignature(.02)});
           await tap('#btnAbility2');
           await p.evaluate(()=>{if(!animals.find(c=>c.id===17).jet)throw Error('gust')});
