@@ -246,16 +246,18 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: 31e7273b5301d3acf2ee49db69d5aa795e55225c
+          ref: b376118d80b2dc4d31761c844879ae101889f64b
           path: lincoln-build
           persist-credentials: false
-          sparse-checkout: playtests/lincoln
+          sparse-checkout: playtests
 
       - name: Add verified preview alongside the accepted game
         run: |
           set -euo pipefail
           test -s www/index.html
-          mkdir -p www/lincoln
+          mkdir -p www/lincoln www/blue-creek
+          cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
+          echo 'a4c13fafe145c5f0a588b03da9ad136ccd7186be2a0449897e10fa8032b6599f  www/blue-creek/index.html' | sha256sum -c -
           cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
           echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
 
@@ -272,7 +274,7 @@ jobs:
             const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
             const errors=[];
             page.on('pageerror',e=>errors.push(e.message));
-            await page.goto('http://127.0.0.1:4198/lincoln/');
+            await page.goto('http://127.0.0.1:4198/blue-creek/');
             await page.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'),null,{timeout:60000});
             await page.locator('#ridgeIntensity').tap();
             await page.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-0'));
@@ -312,9 +314,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/lincoln/?v=31e7273"
+          url="${PAGE_URL%/}/blue-creek/?v=b376118"
           for attempt in {1..18}; do
-            if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/lincoln/index.html; then
+            if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
               echo "Verified $url"
               exit 0
             fi
