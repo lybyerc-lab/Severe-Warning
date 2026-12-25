@@ -9190,7 +9190,7 @@ const HEARTLAND_WORLD_BLUEPRINTS = {
     ],
     landmarks: [
       { kind: 'water-tower', name: 'LINCOLN WATER TOWER', icon: 'WATER', x: -145, z: -110, health: 280 },
-      { kind: 'courthouse', name: 'COUNTY COURTHOUSE', icon: 'CLOCK', x: 155, z: 135, health: 330 }
+      { kind: 'courthouse', name: 'COUNTY COURTHOUSE', icon: 'CLOCK', x: 129, z: 125, health: 330 }
     ]
   },
   'prairie-junction': {
@@ -10926,6 +10926,27 @@ function conformPlaneToTerrain(geometry, centerX = 0, centerZ = 0, lift = 0) {
 }
 
 // KSWX 8 / Blue Creek. One vertex-colour draw per destructible lot.
+function lcFitProps(){
+ const occupied=[];
+ function reserve(x,z,w,d){occupied.push({x,z,w,d})}
+ for(const t of [...targets,...chainSetpieces,...substations]){
+   const b=new THREE.Box3().setFromObject(t.meshData.group);
+   reserve((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,(b.max.x-b.min.x)/2,(b.max.z-b.min.z)/2)
+ }
+ reserve(129,125,16,16);reserve(-145,-110,7,7);
+ for(const t of comedyProps.slice().sort((a,b)=>b.meshData.footprint-a.meshData.footprint)){
+   const b=new THREE.Box3().setFromObject(t.meshData.group);
+   const w=Math.max(4,t.x-b.min.x,b.max.x-t.x),d=Math.max(4,t.z-b.min.z,b.max.z-t.z);
+   let best=Infinity,px=t.x,pz=t.z;
+   for(let j=-36;j<=36;j+=2)for(let i=-36;i<=36;i+=2){
+     const x=t.x+i,z=t.z+j,dist=i*i+j*j;
+     if(dist>=best||Math.abs(x-80*Math.round(x/80))<w+10||Math.abs(z-80*Math.round(z/80))<d+10)continue;
+     if(occupied.some(a=>Math.abs(a.x-x)<a.w+w+1.8&&Math.abs(a.z-z)<a.d+d+1.8))continue;
+     best=dist;px=x;pz=z
+   }
+   reserve(px,pz,w,d);t.x=px;t.z=pz;t.meshData.group.position.set(px,terrainHeightAt(px,pz),pz)
+ }
+}
 function lcActive(){return (globalThis.__SW_ACTIVE_CAMPAIGN_WORLD__??0)===0}
 function lcCreek(z){return lcActive()?278+13*Math.sin(z*.027)+6*Math.sin(z*.048+1.6):255}
 const lcLibrary=new Map();
@@ -11007,8 +11028,18 @@ function lcGeo(kind,i,stage=0){
      if(shop||h>6)for(let j=-1;j<=1;j++)B(glass,j*w*.31,h-1.5,front-.14,1.98,1.6,.2);
      if(shop){
       for(let j=0;j<9;j++)B(j%2?trim:[0x97352b,0x226264][i%2],(j-4)*1.6,4.95,front-1.26,1.6,.35,2.65,-.24);
+      for(let x of [-1,1])B(trim,x*7.55,2.67,front-.33,.53,5.1,.56);
+      B(roof,0,6.45,front-.29,12,1.47,.35);
+      for(let j=-4;j<=4;j++)B(j%2?trim:0xffbb40,j*1.15,6.45,front-.49,.74,.27,.15);
       B(trim,0,h+.12,0,w+.75,.55,d+.64);
      }else{
+      for(let x of [-1,1]){
+       const center=x*w*.31;
+       B(trim,center,1.19,front-.3,2.69,.23,.52);
+       for(let side of [-1,1])B(roof,center+side*1.35,2.5,front-.22,.4,2.47,.28)
+      }
+      B(trim,0,.34,front-3.07,3.1,.45,1.04);B(timber,0,.15,front-3.8,3.52,.32,.65);
+      B(glass,0,3.17,front-.42,1.2,1.32,.18);
       B(0xb49774,0,.51,front-1.4,w*.76,.45,2.72);
       B(roof,0,4.32,front-1.27,w*.82,.34,3,-.18);
       for(let j of [-1,1])B(trim,j*w*.34,2.23,front-2.4,.24,3.3,.24)
@@ -11028,7 +11059,18 @@ function lcGeo(kind,i,stage=0){
       B(roof,x*w*.25,h+.5+rise*.5,0,span,.54,d+1.35,0,0,-x*a);
       B(trim,x*w*.25,h+.43+rise*.5,front-.7,span,.38,.23,0,0,-x*a)
      }
-     if(barn){B(trim,0,h+rise+1,0,2.2,2.3,2.2);D(roof,0,h+rise+2.6,0,.1,1.93,1.3,4)}
+     B(roof,0,h+.55+rise,0,.52,.4,d+1.44);
+     for(let side of [-1,1]){
+      B(trim,side*(w*.5+.38),h+.18,0,.27,.34,d+1.36);
+      for(let j of [-1,1]){
+       B(trim,side*w*.5,h*.54-1,j*d*.28,.35,.18,1.9);
+       B(trim,side*w*.5,h*.54,j*d*.28,.29,1.84,.14)
+      }
+     }
+     if(barn){for(let x of [-6,-5,5,6])B(0x771e19,x,h*.52,front-.09,.13,h,.15);
+      B(trim,0,h+1.5,front-.06,2.7,1.89,.26);B(shadow,0,h+1.5,front-.24,2.35,1.64,.22);
+      for(let y of [-.5,0,.5])B(timber,0,h+1.5+y,front-.39,2.4,.14,.16);
+      B(trim,0,h+rise+1,0,2.2,2.3,2.2);D(roof,0,h+rise+2.6,0,.1,1.93,1.3,4)}
      else if(!shed)B(0x8b4837,w*.29,h+2.1,1.9,1.22,4.2,1.28);
     }
    }else{
@@ -11073,7 +11115,30 @@ function lcRiver(){
  })
 }
 let lcPool=null,lcBits=[],lcGroves=[];
+const lcCoffee={count:0,until:0,wins:0,display:''};
+function lcOrder(t){
+ if(!gameStarted||!runActive||ridgePreview||openingCinematicState.active)return;
+ const c=lcCoffee;
+ if(efRunClock>=c.until)c.count=0;
+ if(!c.count)c.until=efRunClock+15;
+ if(++c.count===3){
+  const prev=destructionScore;addScore(750);c.count=0;c.wins++;
+  const pts=destructionScore-prev;
+  spawnScorePopup(t.x,terrainHeightAt(t.x,t.z)+13,t.z,'DRIVE-THRU +'+pts,'#ffd365');
+  publishMediaHeadline('MOO BREW REPORTS RECORD SALES. ALL THREE SHOPS NOW OFFER AIR DELIVERY.',4);
+  showGagToast('DRIVE-THRU  •  3/3  •  +'+pts);
+ }
+ lcOrderHud()
+}
+function lcOrderHud(){
+ const c=lcCoffee,el=document.getElementById('brewRun');
+ if(!el)return;
+ if(c.count&&efRunClock>=c.until)c.count=0;
+ const msg=c.count&&runActive&&!ridgePreview?'MOO BREW  •  SHOPS '+c.count+'/3  •  '+Math.ceil(c.until-efRunClock)+'s':'';
+ if(c.display!==msg){el.textContent=msg;c.display=msg}
+}
 function lcReset(){
+ lcCoffee.count=lcCoffee.wins=lcCoffee.until=0;lcOrderHud();
  lcBits.length=0;lcGroves.length=0;
  if(lcPool){lcPool.count=0}
 }
@@ -11095,6 +11160,7 @@ function lcBurst(t,stage){
 }
 const lcDummy=new THREE.Object3D();
 function lcTick(dt){
+ if(lcCoffee.count||lcCoffee.display)lcOrderHud();
  if(!lcActive())return;
  const q=lcDummy;
  if(!ridgePreview&&runActive&&gameStarted){
@@ -11129,7 +11195,8 @@ function lcLandscape(config){
  const road=v=>Math.abs(v-80*Math.round(v/80));
  const addTree=(x,z,size)=>{
   if(road(z)<10||road(x)<10||Math.abs(x-lcCreek(z))<8.5)return;
-  if(targets.some(t=>!t.isTree&&Math.hypot(x-t.x,z-t.z)<10))return;
+  if(targets.some(t=>Math.hypot(x-t.x,z-t.z)<(t.isTree?6:t.meshData.lc?15:19)))return;
+  if([...landmarks,...comedyProps,...chainSetpieces,...substations].some(t=>Math.hypot(x-t.x,z-t.z)<21)||Math.hypot(x+290,z+220)<24)return;
   trees.push({x,z,y:terrainHeightAt(x,z)-.32,sx:size,sy:size,sz:size,ry:x})
  };
  for(let i=0;i<config.trees*7;i++){
@@ -11162,6 +11229,29 @@ function lcLandscape(config){
    crops.push({x,z,y:terrainHeightAt(x,z)+.24,sx:2.65,sy:.65,sz:10.65,rx:-(terrainHeightAt(x,z+5)-terrainHeightAt(x,z-5))*.1})
   }
  }
+ const fences=[],paths=[],hedges=[];
+ for(let [cx,cz] of [[-280,120],[-200,280],[120,280],[360,120],[360,-40],[40,-280],[-120,-280]]){
+  for(let side of [-1,1])for(let i=-4;i<=4;i++){
+   const x=cx+side*29,z=cz+i*7;
+   fences.push({x,z,y:terrainHeightAt(x,z)+.95,sx:.32,sy:2.1,sz:.32});
+   if(i<4)for(let h of [.81,1.57])fences.push({x,z:z+3.5,y:terrainHeightAt(x,z+3.5)+h,sx:.18,sy:.23,sz:7.1,rx:-(terrainHeightAt(x,z+7)-terrainHeightAt(x,z))/7})
+  }
+ }
+ for(const t of targets){
+  const k=t.meshData.label;
+  if(!['HOME','FARMHOUSE','SHOP'].includes(k))continue;
+  const a=t.meshData.group.rotation.y,c=Math.cos(a),s=Math.sin(a);
+  if(k==='SHOP'){
+   let d=Math.min(11,Math.abs(t.x-80*Math.round(t.x/80))-7,Math.abs(t.z-80*Math.round(t.z/80))-7);
+   const x=t.x-s*(6+d)/2,z=t.z-c*(6+d)/2;
+   paths.push({x,z,y:terrainHeightAt(x,z)+.21,sx:16,sy:.33,sz:Math.max(.1,d-6),ry:a});
+  }else{
+   for(let i of [-1,1])for(let j=0;j<3;j++){
+    const x=t.x+c*i*(3.6+j*.88)-s*6,z=t.z-s*i*(3.6+j*.88)-c*6;
+    hedges.push({x,z,y:terrainHeightAt(x,z)+.56,sx:1.04,sy:.9+j*.1,sz:.86,ry:a})
+   }
+  }
+ }
  for(const t of targets)if(!t.isTree)shade.push({x:t.x,z:t.z,y:terrainHeightAt(t.x,t.z)+.08,sx:8,sy:.06,sz:6.4,ry:t.meshData.group.rotation.y});
  function batch(geometry,items,colors,opts={}){
   const m=makeProductionInstancedMesh(geometry,new THREE.MeshLambertMaterial({color:0xffffff,...opts}),items);
@@ -11169,6 +11259,9 @@ function lcLandscape(config){
   items.forEach((t,i)=>m.setColorAt(i,new THREE.Color(colors[Math.floor(noise(i)*colors.length)])));
   productionSliceRoot.add(m);return m
  }
+ batch(new THREE.BoxGeometry(),fences,[0x774125,0x99643b,0x674029]);
+ batch(new THREE.BoxGeometry(),paths,[0x967d5c,0x8f826a]);
+ batch(new THREE.IcosahedronGeometry(),hedges,[0x356020,0x517124,0x677e2a]);
  const kit=lcKit();
  kit.drum(0x654128,0,1.9,0,.3,.6,4,5);
  for(let j=0;j<4;j++)kit.ball([0x365f23,0x57812b,0x79953b,0x99a93b][j],Math.sin(j*2.3)*1.5,4+j*.9,Math.cos(j*2.3)*1.2,2.8,2.65,2.7,0,j);
@@ -11754,7 +11847,9 @@ for (let r = -320; r <= 320; r += 80) {
   }
 
   for (let px = -300; px <= 300; px += 50) {
-    polePositions.push({ x: px, z: r + 13.5 });
+    if(lcActive()){
+      if(px<100){const x=-306+(px+300)*1.6;if(Math.abs(x-lcCreek(r))>20)polePositions.push({x,z:r+8.1})}
+    }else polePositions.push({ x: px, z: r + 13.5 });
   }
 }
 
@@ -14973,6 +15068,7 @@ function destroyTarget(target, source = 'storm') {
   }else explodeStructure(target.x, target.z, target.color, false, false, target.meshData.footprint || 5,
     target.meshData.modelActor ? target.meshData.modelActor.wreck : null);
   checkBlockClear(target.blockId);
+  if(target.meshData.label==="SHOP"&&lcActive())lcOrder(target);
 }
 
 function damageTarget(target, amount, source = 'storm') {
@@ -16032,7 +16128,7 @@ function spawnChainSetpieces() {
     { kind: 'gas', stage: 1, x: 40, z: -200, name: 'LAST CHANCE GAS', gag: 'LAST CHANCE GAS BECOMES FIRST CHANCE FIRE.' },
     { kind: 'carwash', stage: 2, x: -40, z: -200, name: 'TWISTER SHINE CAR WASH', gag: 'FREE UNDERCARRIAGE CLEANING EXTENDED TO THE ENTIRE COUNTY.' },
     { kind: 'propane', stage: 2, x: -200, z: 120, name: 'HANKS PROPANE', gag: 'HANKS PROPANE INTRODUCES SAME-DAY AIR DELIVERY.' },
-    { kind: 'fireworks', stage: 3, x: 240, z: 160, name: 'TOTALLY LEGAL FIREWORKS', gag: 'THE COUNTY FAIR ADDS AN UNPLANNED NIGHT SHOW.' }
+    { kind: 'fireworks', stage: 3, x: lcActive()?200:240, z: lcActive()?280:160, name: 'TOTALLY LEGAL FIREWORKS', gag: 'THE COUNTY FAIR ADDS AN UNPLANNED NIGHT SHOW.' }
   ];
   definitions.forEach((definition, index) => {
     const meshData = createChainSetpieceMesh(definition.kind);
@@ -16361,7 +16457,10 @@ function buildLivingCounty() {
       } else {
         houseYaw = offX < 0 ? -Math.PI / 2 : Math.PI / 2;
       }
-      if(lcActive()&&district===3)houseYaw+=(shiftNoise-.5)*.47;
+      if(lcActive()){
+        if(Math.abs(offX)>Math.abs(offZ))houseYaw=-houseYaw;
+        if(district===3)houseYaw+=(shiftNoise-.5)*.16;
+      }
       meshData.group.rotation.y = isTree ? (turnNoise - 0.5) * 2 * Math.PI : houseYaw;
       meshData.group.position.set(x, terrainHeightAt(x, z), z);
       scene.add(meshData.group);
@@ -16445,7 +16544,7 @@ const railSteelMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughnes
 const railTieMat = new THREE.MeshStandardMaterial({ color: '#3f2415', roughness: 0.92 });
 
 function addIndustrialRailSpur() {
-  const spurZ = 96;
+  const spurZ = lcActive()?90:96;
   const startX = -280;
   const endX = -40;
   const length = endX - startX;
@@ -16489,6 +16588,7 @@ function addIndustrialRailSpur() {
 // Rustic split-rail cedar fencing enclosing agricultural pastures in District 3.
 const fenceWoodMat = new THREE.MeshStandardMaterial({ color: '#785438', roughness: 0.92 });
 function addPastureFencing() {
+  if(lcActive())return;
   const fencePosts = [];
   const corners = [
     { x1: 52, z1: 52, x2: 188, z2: 52 },
@@ -16597,8 +16697,8 @@ function addCountyDriveways() {
     const offsetX = target.x - Math.round(target.x / 80) * 80;
     const offsetZ = target.z - Math.round(target.z / 80) * 80;
     const alongZ = Math.abs(offsetZ) <= Math.abs(offsetX);
-    const gap = (alongZ ? Math.abs(offsetZ) : Math.abs(offsetX))
-      - DRIVEWAY_SHOULDER_EDGE - DRIVEWAY_HOUSE_EDGE;
+    const verge=lcActive()?(Math.abs(Math.round((alongZ?target.z:target.x)/80))>=2?4.42:6.42):DRIVEWAY_SHOULDER_EDGE;
+    const gap = (alongZ ? Math.abs(offsetZ) : Math.abs(offsetX))-verge-DRIVEWAY_HOUSE_EDGE;
     if (gap < 2.0) return;
     const direction = (alongZ ? offsetZ : offsetX) >= 0 ? -1 : 1;
     const centre = DRIVEWAY_HOUSE_EDGE + gap / 2;
@@ -16707,6 +16807,7 @@ function init3DWorld() {
     { x: -60, z: -60, activeAfter: 18 },
     { x: 120, z: 120, activeAfter: 38 }
   ];
+  if(lcActive())Object.assign(subCoords[2],{x:100,z:100});
   subCoords.forEach(c => {
     const subMesh = createSubstationMesh();
     subMesh.group.position.set(c.x, terrainHeightAt(c.x, c.z), c.z);
@@ -16776,6 +16877,7 @@ function init3DWorld() {
   });
 
   spawnTownComedyProps();
+  if(lcActive())lcFitProps();
   spawnTownCars();
   spawnMapPickups();
   applyUnlockedCosmetic();
@@ -18732,6 +18834,12 @@ function createProductionDressing() {
   if (getActiveCampaignLevel().id === 'lincoln-county') {
     palette.crop = '#e7aa38';
     dressLincolnBanks(config);lcLandscape(config);
+    if(lcActive()){
+      productionDressingStats.trees=lcGroves.length;
+      productionDressingStats.cropRows=105;
+      productionDressingStats.streetProps=targets.filter(t=>t.meshData.label==='SHOP').length;
+      return;
+    }
   }
   const cropTransforms = [];
   for (let i = 0; i < config.cropRows; i++) {
@@ -26652,7 +26760,7 @@ html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-ite
 #ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
 #ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
 </style>
-<div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
+<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><div id="brewRun"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
 <script>
 if(ridgePreview){
  document.documentElement.classList.add('ridge');
