@@ -246,7 +246,7 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: b376118d80b2dc4d31761c844879ae101889f64b
+          ref: 193c057424655b4120425bb9f276a1b85b5ede17
           path: lincoln-build
           persist-credentials: false
           sparse-checkout: playtests
@@ -257,15 +257,19 @@ jobs:
           test -s www/index.html
           mkdir -p www/lincoln www/blue-creek
           cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
-          echo 'a4c13fafe145c5f0a588b03da9ad136ccd7186be2a0449897e10fa8032b6599f  www/blue-creek/index.html' | sha256sum -c -
+          echo '139e211008c33c2e2df6bde418a75d4aab5f53c4b82fd6c9d170b342a471f494  www/blue-creek/index.html' | sha256sum -c -
           cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
           echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
 
       - name: Exercise Lincoln County preview in landscape Chromium
         run: |
           set -euo pipefail
-          python3 -m http.server 4198 --directory www >/dev/null 2>&1 &
+          python3 -m http.server 4198 --directory www &
           pid=$!
+          mkdir -p "$RUNNER_TEMP/blue-browser"
+          cd "$RUNNER_TEMP/blue-browser"
+          npm install --no-audit --no-fund playwright@1.55.0
+          npx playwright install chromium --only-shell
           trap 'kill "$pid" || true' EXIT
           node --input-type=module <<'TEST'
           import { chromium } from 'playwright';
@@ -273,13 +277,14 @@ jobs:
           try {
             const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
             const errors=[];
-            page.on('pageerror',e=>errors.push(e.message));
-            await page.goto('http://127.0.0.1:4198/blue-creek/');
-            await page.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'),null,{timeout:60000});
+            page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+            const response=await page.goto('http://localhost:4198/blue-creek/'); if (!response.ok()) throw Error('Preview failed '+response.status());
+            await page.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'),null,{timeout:100000});
             await page.locator('#ridgeIntensity').tap();
             await page.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-0'));
             await page.locator('#ridgePlay').tap();
-            await page.locator('#cinematicSkipBtn').waitFor({state:'visible'});
+            await page.locator('#cinematicSkipBtn').tap({timeout:45000});
+            await page.locator('#cinematicSkipBtn').waitFor({state:'hidden'});
             if(errors.length) throw Error(errors.join(' | '));
             console.log('Lincoln EF-5, EF-0 and Play county passed');
           } finally { await browser.close(); }
@@ -314,7 +319,7 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/blue-creek/?v=b376118"
+          url="${PAGE_URL%/}/blue-creek/?v=193c057"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
               echo "Verified $url"
