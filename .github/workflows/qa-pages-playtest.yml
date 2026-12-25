@@ -246,7 +246,7 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: a56c3cb707b44debab03d645ac65556b92d9ef88
+          ref: 26223fdc599c6f949107f69183effd4ffb8dff0c
           path: lincoln-build
           persist-credentials: false
           sparse-checkout: playtests
@@ -257,7 +257,7 @@ jobs:
           test -s www/index.html
           mkdir -p www/lincoln www/blue-creek
           cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
-          echo 'b14406905e3347b28e1dfe7c2c68769e3cffae00e59bd92424ff75bbfc483890  www/blue-creek/index.html' | sha256sum -c -
+          echo 'f30f047ef81872f57cbc8ac7e56b956a38b4f541d5435dcdaf41a01efab7f1a7  www/blue-creek/index.html' | sha256sum -c -
           cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
           echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
 
@@ -320,7 +320,7 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/blue-creek/?v=a56c3cb"
+          url="${PAGE_URL%/}/blue-creek/?v=26223fd"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
               echo "Verified $url"
