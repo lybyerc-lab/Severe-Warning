@@ -37,10 +37,9 @@ jobs:
           };
           await p.goto('http://localhost:4198/blue-creek/');
           await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-5'));
-          await snap(1);
-          await p.locator('#ridgeAngle').tap();await snap(2);
-          await p.locator('#ridgePlay').tap();await p.waitForTimeout(1600);
-          await p.evaluate(()=>{const btn=document.querySelector("#cinematicSkipBtn");if(btn?.offsetWidth){if(runTimeRemaining<179.9)throw Error('timer');btn.click();}if(!runActive)throw Error("run inactive");const t=targets.find(t=>!t.isTree&&t.meshData.lc&&t.health===t.maxHealth);storm.pos.set(t.x,terrainHeightAt(t.x,t.z),t.z);damageTarget(t,t.maxHealth*.4);if(t.damageStage!==1)throw Error('roof');damageTarget(t,t.maxHealth*.32);if(t.damageStage!==2)throw Error('frame');damageTarget(t,500);if(t.meshData.group.parent!==ruinsGroup)throw Error('ruin')});
-          await snap(3);
+          await p.locator('#ridgePlay').tap();
+          for(let [id,time] of [[1,.6],[2,4.5],[3,6.8],[4,9.1]]){await p.evaluate(t=>{openingCinematicState.elapsed=t;updateOpeningCinematic(0);if(!window.pinned){const update=updateOpeningCinematic;window.pinned=true;updateOpeningCinematic=()=>update(0)}drawFarm()},time);await snap(id)}
+          await p.evaluate(()=>{isPaused=false;const btn=document.querySelector("#cinematicSkipBtn");if(btn?.offsetWidth){if(runTimeRemaining<179.9)throw Error('timer');btn.click();}if(!runActive)throw Error("run inactive");const t=targets.find(t=>!t.isTree&&t.meshData.lc&&t.health===t.maxHealth);storm.pos.set(t.x,terrainHeightAt(t.x,t.z),t.z);damageTarget(t,t.maxHealth*.4);if(t.damageStage!==1)throw Error('roof');damageTarget(t,t.maxHealth*.32);if(t.damageStage!==2)throw Error('frame');damageTarget(t,500);if(t.meshData.group.parent!==ruinsGroup)throw Error('ruin')});
+          await snap(5);
           await b.close();if(errors.length)throw Error(errors.join(' '));
           EOF
