@@ -18301,7 +18301,8 @@ function renderRadar() {
   });
 }
 
-requestAnimationFrame(animate);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(animate),{once:true});
+else requestAnimationFrame(animate);
 </script>
 <script>
 // [SW:UI:QA_VISIBILITY] Diagnostic labs are opt-in in player-facing builds.
