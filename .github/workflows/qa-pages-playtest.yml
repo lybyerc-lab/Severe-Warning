@@ -283,7 +283,8 @@ jobs:
             await page.locator('#ridgeIntensity').tap();
             await page.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-0'));
             await page.locator('#ridgePlay').tap();
-            await page.locator('#cinematicSkipBtn').tap({timeout:45000});
+            await page.locator('#cinematicSkipBtn').waitFor({state:'visible'});
+            const box=await page.locator('#cinematicSkipBtn').boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
             await page.locator('#cinematicSkipBtn').waitFor({state:'hidden'});
             if(errors.length) throw Error(errors.join(' | '));
             console.log('Lincoln EF-5, EF-0 and Play county passed');
