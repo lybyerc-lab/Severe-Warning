@@ -11137,7 +11137,114 @@ function lcOrderHud(){
  const msg=c.count&&runActive&&!ridgePreview?'MOO BREW  •  SHOPS '+c.count+'/3  •  '+Math.ceil(c.until-efRunClock)+'s':'';
  if(c.display!==msg){el.textContent=msg;c.display=msg}
 }
+// Lincoln County Air Show. A record counts only on touchdown.
+const airKey='sw.blueCreek.flight17.v1';
+const air={shots:[],best:0,peak:0,longest:0,links:0,aimX:0,aimZ:-1,last:null,until:0};
+function airReset(){
+ for(const s of air.shots)scene.remove(s.mesh);
+ Object.assign(air,{shots:[],peak:0,longest:0,links:0,aimX:0,aimZ:-1,last:null,until:0});
+ const el=document.getElementById('airDesk');if(el)el.textContent='';
+ try{const n=Number(localStorage.getItem(airKey));if(Number.isFinite(n)&&n>0&&n<=1200)air.best=Math.max(n,air.best)}catch{}
+}
+function airGust(){
+ if(!lcActive()||openingCinematicState.active)return;
+ const c=animals.find(a=>a.id===17);
+ if(!c||!c.airborne||c.jet||Math.hypot(c.x-storm.pos.x,c.z-storm.pos.z)>storm.radius*1.8)return;
+ const power=1+c.altitude/40+Math.min(.55,(efMultiplier-1)*.18);
+ const speed=36*power,vy=20*power;
+ c.jet={x:c.x,z:c.z,h:c.altitude,vx:air.aimX*speed,vz:air.aimZ*speed,vy,time:0,duration:(vy+Math.sqrt(vy*vy+40*(c.altitude-.8)))/20};
+ if(!bovineCowCam.active)activateCowCam(c,true);
+ bovineCowCam.timer=c.jet.duration+.15;
+ publishMediaHeadline('MOO BREW AIR • FLIGHT 17 CLEARED FOR TAKEOFF',2.5);
+}
+function airMove(c,dt){
+ const j=c.jet,step=Math.min(dt,j.duration-j.time);
+ j.time+=step;c.flightTime+=step;bovineRound.combinedAirtime+=step;
+ const t=j.time,clip=n=>Math.min(370,Math.max(-370,n));
+ c.x=clip(j.x+j.vx*t);c.z=clip(j.z+j.vz*t);
+ c.altitude=Math.max(.8,j.h+j.vy*t-10*t*t);
+ c.groundY=terrainHeightAt(c.x,c.z);
+ c.mesh.position.set(c.x,c.groundY+c.altitude,c.z);
+ c.mesh.rotation.set(Math.PI*2*t/j.duration,Math.atan2(j.vx,j.vz),.21*Math.sin(t*4));
+ c.flightDisplacement=Math.hypot(c.x-c.launchX,c.z-c.launchZ);
+ c.flightMaxAltitude=Math.max(c.flightMaxAltitude,c.altitude);
+ bovineRound.cow17MaxAltitude=Math.max(bovineRound.cow17MaxAltitude,c.altitude);
+ if(t>=j.duration-1e-6){
+  c.jet=null;c.mesh.rotation.x=c.mesh.rotation.z=0;
+  if(bovineCowCam.active)finishCowCam();
+  landBovineFlight(c)
+ }
+}
+function airLand(c,hay){
+ const yd=Math.round(c.flightDisplacement*1.09361),ft=Math.round(c.flightMaxAltitude*3.28084);
+ const nearRoad=v=>Math.abs(v)<=326&&Math.abs(v-80*Math.round(v/80))<5;
+ const place=hay?'HAY BALE • PERFECT 10':nearRoad(c.z)||nearRoad(c.x)?'CURBSIDE PICKUP':Math.abs(c.x-lcCreek(c.z))<7?'SPLASHDOWN':targets.some(t=>!t.destroyed&&!t.isTree&&Math.hypot(t.x-c.x,t.z-c.z)<7)?'ROOFTOP VIP':'PASTURE CLASS';
+ const pb=yd>air.best;
+ if(pb){air.best=yd;try{localStorage.setItem(airKey,String(yd))}catch{}}
+ air.peak=Math.max(air.peak,ft);air.longest=Math.max(air.longest,yd);
+ air.last={yd,ft,place,pb};air.until=efRunClock+4;
+ publishMediaHeadline('FLIGHT 17 • '+place+' • '+yd+' YD'+(pb?' • NEW RECORD!':''),4);
+ playSound('moo');
+}
+function airLink(from){
+ const kind=from.kind==='gas'?'carwash':from.kind==='propane'?'fireworks':null;
+ const to=chainSetpieces.find(t=>t.kind===kind&&!t.destroyed);
+ if(!to)return;
+ if(!air.shell){
+  const k=lcKit();k.drum(0xe33d1f,0,0,0,1.6,1.6,5);
+  for(let s of [-1,1]){k.drum(0xffdf99,0,s*1.63,0,1.68,1.68,.56);k.ball(0x95332a,0,s*2.41,0,1.55,.75,1.55)}
+  air.shell=new THREE.Mesh(k.done(),new THREE.MeshBasicMaterial({vertexColors:true}));
+  for(let i=0;i<8;i++){
+   const dot=new THREE.Sprite(new THREE.SpriteMaterial({map:lcMist,color:i<3?0xffbd3b:0xd19871,opacity:1-i*.09,transparent:true,depthWrite:false}));
+   dot.scale.setScalar(6+i);air.shell.add(dot)
+  }
+ }
+ const mesh=air.shell.clone();mesh.position.set(from.x,terrainHeightAt(from.x,from.z)+5,from.z);scene.add(mesh);
+ air.shots.push({from,to,mesh,age:0,duration:kind==='fireworks'?3.8:1.95});
+ publishMediaHeadline(kind==='fireworks'?'HANK’S PROPANE • EXPRESS DELIVERY TO TOTALLY LEGAL FIREWORKS':'LAST CHANCE GAS JUST ORDERED A CAR WASH',2.7);
+}
+function airTick(dt){
+ if(!lcActive()||!runActive||isPaused||ridgePreview||openingCinematicState.active)return;
+ for(let i=air.shots.length-1;i>=0;i--){
+  const s=air.shots[i],{from,to,mesh}=s;
+  s.age+=dt;
+  const u=Math.min(1,s.age/s.duration),height=s.duration*14;
+  const at=(v,p)=>{const x=from.x+(to.x-from.x)*v,z=from.z+(to.z-from.z)*v;p.set(x,terrainHeightAt(x,z)+4+height*4*v*(1-v),z)};
+  at(u,mesh.position);mesh.rotation.z=u*18;
+  mesh.children.forEach((dot,k)=>{at(Math.max(0,u-(k+1)*.011),dot.position);dot.position.sub(mesh.position).applyAxisAngle(airAxis,-mesh.rotation.z)});
+  if(u>=1||to.destroyed){
+   scene.remove(mesh);air.shots.splice(i,1);
+   if(!to.destroyed){
+    destroyChainSetpiece(to);air.links++;const pre=destructionScore;addScore(1000);
+    showGagToast('CHAIN REACTION  •  +'+(destructionScore-pre));
+    publishMediaHeadline(to.kind==='fireworks'?'COUNTY MOVES FOURTH OF JULY TO RIGHT NOW':'TWISTER SHINE ADDS A BLOW-DRY CYCLE',4)
+   }
+  }
+ }
+ const c=animals.find(a=>a.id===17),el=document.getElementById('airDesk');
+ let msg='';
+ if(c?.airborne){
+  msg='17  •  '+Math.round(c.flightDisplacement*1.09361)+' yd  /  '+Math.round(c.altitude*3.28084)+' ft';
+  if(!c.jet&&currentStorm==='tornado'&&cooldowns.secondary.current<=0)msg+='  •  GUST TO LAUNCH';
+ }else if(air.last&&efRunClock<air.until)msg=(air.last.pb?'NEW BEST':'FLIGHT 17')+'  •  '+air.last.yd+' yd  /  '+air.last.ft+' ft';
+ if(el&&el.textContent!==msg)el.textContent=msg
+}
+const airAxis=new THREE.Vector3(0,0,1);
+function airRadar(ctx){
+ if(!lcActive())return;
+ ctx.save();
+ const coord=v=>Math.max(11,Math.min(134,72.5+v*.25));
+ for(const {mesh,to} of air.shots){
+  ctx.strokeStyle='#ffbd42';ctx.beginPath();ctx.moveTo(coord(mesh.position.x),coord(mesh.position.z));ctx.lineTo(coord(to.x),coord(to.z));ctx.stroke();
+  ctx.fillStyle='#fff6a8';ctx.fillRect(coord(mesh.position.x)-3,coord(mesh.position.z)-3,6,6)
+ }
+ const c=animals.find(a=>a.id===17);
+ if(c){const x=coord(c.x),y=coord(c.z);if(c.airborne&&!c.jet){ctx.strokeStyle='#ffe188';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+air.aimX*25,y+air.aimZ*25);ctx.stroke()}ctx.fillStyle='#ffcf49';ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fill();ctx.fillStyle='#251604';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('17',x,y+4)}
+ ctx.restore()
+}
+
 function lcReset(){
+ airReset();
  lcCoffee.count=lcCoffee.wins=lcCoffee.until=0;lcOrderHud();
  lcBits.length=0;lcGroves.length=0;
  if(lcPool){lcPool.count=0}
@@ -13494,6 +13601,7 @@ function landBovineFlight(cow) {
     cow.flightCounted = true;
   }
   const hay = bovineHayBales.find(bale => !bale.landed && Math.hypot(cow.x - bale.x, cow.z - bale.z) < 22);
+  if(cow.id===17&&lcActive()&&runActive)airLand(cow,hay);
   if (hay) {
     hay.landed = true;
     bovineRound.hayLandings++;
@@ -13509,6 +13617,7 @@ function updateBovineSignature(dt) {
   }
   const cowMotionScale = bovineCowCam.active ? 0.32 : 1;
   animals.forEach(cow => {
+    if(cow.jet){airMove(cow,dt);return}
     const dist = Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z);
     if (dist < storm.radius * 1.8) {
       if (!cow.airborne) beginBovineFlight(cow);
@@ -16168,6 +16277,7 @@ function destroyChainSetpiece(setpiece) {
     if (distance <= 58) damageTarget(target, Math.max(95, 230 - distance * 2.5), 'chain');
   });
   publishMediaHeadline(`BREAKING: ${setpiece.gag}`, 3.8);
+  if(lcActive()&&runActive)airLink(setpiece);
 }
 
 function damageNearbyChainSetpieces(amount, range) {
@@ -16957,7 +17067,7 @@ function triggerAbility(slot) {
     } else if (slot === 'secondary') { // GUST SHOCKWAVE
       playSound('explode');
       addCameraShake(1.8);
-      triggerGustFeedback();
+      triggerGustFeedback();airGust();
       const gustLmDmg = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('gust')) ? 190 : 120;
       const gustTgtDmg = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('gust')) ? 160 : 90;
       const gustRadius = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('gust')) ? (storm.radius * 3.8) : (storm.radius * 3.2);
@@ -17278,6 +17388,7 @@ function renderObjectives() {
 }
 
 function finishRun() {
+  if(bovineCowCam.active)finishCowCam();
   runActive = false;
   stage3Score = destructionScore;
   
@@ -17826,6 +17937,7 @@ function animate(now) {
     targets.forEach(t => {
       const dist = Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z);
       if (dist < storm.radius * 2.5 && !t.destroyed) {
+        if(lcActive()&&!t.isTree&&t.blockName!=='DEALERSHIP LOT'){damageTarget(t,90*dt,'pull');return}
         t.x = THREE.MathUtils.lerp(t.x, storm.pos.x, 0.06);
         t.z = THREE.MathUtils.lerp(t.z, storm.pos.z, 0.06);
         t.meshData.group.position.set(t.x, terrainHeightAt(t.x, t.z), t.z);
@@ -17837,6 +17949,7 @@ function animate(now) {
   // [SW:GAMEPLAY:LOADOUT] CHASER GEARING scales the storm here rather than
   // writing storm.speed, which selectStormClass rewrites for every form.
   const chaserScale = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('chaser')) ? 1.19 : 1;
+  if(runActive&&Math.hypot(moveX,moveZ)>.08){const n=Math.hypot(moveX,moveZ);air.aimX=moveX/n;air.aimZ=moveZ/n}
   storm.pos.x += moveX * storm.speed * chaserScale * dt;
   storm.pos.z += moveZ * storm.speed * chaserScale * dt;
 
@@ -18046,9 +18159,9 @@ function animate(now) {
   } else if (!qaCameraParked && !presentationLatched && !cinematicActive) {
     if (bovineCowCam.active && bovineCowCam.cow && bovineCowCam.cow.mesh) {
       const cow = bovineCowCam.cow;
-      const cinematicX = cow.x + 23;
-      const cinematicY = cow.groundY + cow.altitude + 17;
-      const cinematicZ = cow.z + 27;
+      const cinematicX = cow.x + (cow.jet?10:23);
+      const cinematicY = cow.groundY + cow.altitude + (cow.jet?6:17);
+      const cinematicZ = cow.z + (cow.jet?13:27);
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, cinematicX, 0.11);
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, cinematicY, 0.11);
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, cinematicZ, 0.11);
@@ -18157,7 +18270,9 @@ function animate(now) {
   // News vans and storm chasers are invincible witnesses, never hostile targets.
   updateMediaCrews(dt);
 
-  updateBovineSignature(dt);
+  if(!lcActive()||(runActive&&!openingCinematicState.active)){
+    updateBovineSignature(dt);airTick(dt)
+  }
 
   for (let i = activeGagProps.length - 1; i >= 0; i--) {
     const gag = activeGagProps[i];
@@ -18401,6 +18516,7 @@ function renderRadar() {
       rCtx.beginPath(); rCtx.arc(crewX, crewZ, 2.8, 0, Math.PI * 2); rCtx.fill();
     }
   });
+  airRadar(rCtx);
 }
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(animate),{once:true});
@@ -21608,6 +21724,12 @@ function refreshNewspaperResults() {
   // disagreeing with itself.
   if (typeof updateHudMoolah === 'function') updateHudMoolah();
 
+  if(copyEl&&lcActive()){
+    const report=document.createElement('div');
+    report.style.cssText='border-top:2px solid currentColor;margin-top:8px;padding-top:6px;font:bold 13px/1.4 Georgia;white-space:pre-line';
+    report.textContent='MOO BREW AIR  •  COW 17\n'+(air.last?'Longest landing '+air.longest+' yd   ·   Peak '+air.peak+' ft\nLast stop   '+air.last.place:'Circle the gold 17 on radar, then tap Gust.')+'\nPersonal best   '+air.best+' yd   ·   Chain hits   '+air.links+'/2';
+    copyEl.prepend(report);report.style.marginBottom='8px'
+  }
   // [SW:UI:RESULTS_SCROLL] Measured after the paper is filled in, because whether
   // it overflows depends on the content that was just written into it.
   const bodyEl = document.querySelector('.np-results-body');
@@ -26760,7 +26882,7 @@ html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-ite
 #ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
 #ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
 </style>
-<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><div id="brewRun"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
+<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
 <script>
 if(ridgePreview){
  document.documentElement.classList.add('ridge');

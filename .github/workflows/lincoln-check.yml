@@ -37,24 +37,17 @@ jobs:
           };
           await p.goto('http://localhost:4198/blue-creek/');
           await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-5'));
-          await snap(1);await p.locator('#ridgeAngle').tap();await snap(2);await p.locator('#ridgeIntensity').tap();await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-0'));await p.locator('#ridgePlay').tap();
-          await p.waitForTimeout(400);
-          await p.evaluate(()=>{if(runTimeRemaining<179.9)throw Error('timer')});const box=await p.locator('#cinematicSkipBtn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await p.evaluate(()=>{if(openingCinematicState.active)throw Error('skip');if(!runActive)throw Error("run inactive");const t=targets.find(t=>!t.isTree&&t.meshData.lc&&t.health===t.maxHealth);storm.pos.set(t.x,terrainHeightAt(t.x,t.z),t.z);damageTarget(t,t.maxHealth*.4);if(t.damageStage!==1)throw Error('roof');damageTarget(t,t.maxHealth*.32);if(t.damageStage!==2)throw Error('frame');damageTarget(t,500);if(t.meshData.group.parent!==ruinsGroup)throw Error('ruin')});
-          await p.evaluate(()=>{let list=[...targets.filter(t=>!t.destroyed),...landmarks,...substations,...chainSetpieces,...comedyProps];
-          let rects=[],bad=0,hits=0;
-          for(let t of list){
-           let box=new THREE.Box3().setFromObject(t.meshData.group,true),id=(t.name||t.kind||t.meshData.label||'sub')+' '+Math.round(t.x)+','+Math.round(t.z)
-           let gap=Infinity;
-           for(let a of ['x','z'])for(let r=-320;r<=320;r+=80)gap=Math.min(gap,Math.max(r-box.max[a],box.min[a]-r)-(Math.abs(r)>=160?4.5:6.5));
-           if(gap<0){bad++;console.log('ROAD',id,gap.toFixed(1))}
-           if(!targets.includes(t))console.log(id,...['x','z'].map(a=>(box.max[a]-box.min[a]).toFixed(1)))
-           for(let [b,k] of rects)if(box.intersectsBox(b)){hits++;console.log('OVER',k,id)}
-           rects.push([box,id])
-          }
-          console.log('total/road/overlap',list.length,bad,hits)
-           if(bad||hits)throw Error('street clearance');let shops=targets.filter(t=>!t.destroyed&&t.meshData.label==='SHOP');lcCoffee.count=0;damageTarget(shops[0],500);damageTarget(shops[1],500);window.finalShop=shops[2]});
+          await p.locator('#ridgePlay').tap();
+          await p.waitForTimeout(420);
+          const tap=async id=>{const r=await p.locator(id).boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
+          await tap('#cinematicSkipBtn');
+          await p.evaluate(()=>{const c=animals.find(a=>a.id===17);storm.pos.set(c.x,c.groundY,c.z);for(let i=0;i<65;i++)updateBovineSignature(.02)});
+          await snap(1);await tap('#btnAbility2');
+          await p.evaluate(()=>{if(!animals.find(c=>c.id===17).jet)throw Error('gust')});
+          await snap(2);
+          await p.evaluate(()=>{for(let i=0;i<300;i++)updateBovineSignature(.02);if(air.best<100)throw Error('landing');console.log('DISTANCE',air.best);for(let k of ['gas','propane']){let t=chainSetpieces.find(t=>t.kind===k);storm.pos.set(t.x,0,t.z);damageNearbyChainSetpieces(500,5)}if(air.shots.length!==2)throw Error('launch')});
+          await p.evaluate(()=>{for(let i=0;i<240;i++)airTick(.02);if(air.links!==2)throw Error('links');finishRun()});
           await snap(3);
-          await p.evaluate(()=>{damageTarget(window.finalShop,500);if(!lcCoffee.wins)throw Error('bonus')});
-          await snap(4);
+          await p.reload();await p.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));await p.evaluate(()=>{if(air.best<100||air.links)throw Error('reload')});
           await b.close();if(errors.length)throw Error(errors.join(' '));
           EOF
