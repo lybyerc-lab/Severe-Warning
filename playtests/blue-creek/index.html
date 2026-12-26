@@ -8874,6 +8874,7 @@ const METRO_CAMPAIGN = [
 ];
 
 let selectedCampaignRegion = 0;
+let preservePreviewStop = ridgePreview;
 let campaignProgress = { schema: 1, unlockedLevel: 0, selectedLevel: 0, levels: {}, regionUnlocked: {} };
 let selectedCampaignIndex = 0;
 
@@ -8973,7 +8974,7 @@ function saveCampaignProgress() {
   // clamps it to the Heartland list and boot restores it into region 0. Writing
   // a Coastal or Metro index into it would silently move the player's Heartland
   // selection, so only region 0 writes here.
-  if (selectedCampaignRegion === 0) campaignProgress.selectedLevel = selectedCampaignIndex;
+  if (selectedCampaignRegion === 0 && !preservePreviewStop) campaignProgress.selectedLevel = selectedCampaignIndex;
   try { localStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(campaignProgress)); } catch (_) {}
 }
 
@@ -9138,6 +9139,7 @@ function selectCampaignLevel(index) {
     return false;
   }
   selectedCampaignIndex = index;
+  preservePreviewStop = false;
   saveCampaignProgress();
   renderCampaignMap();
   if (typeof updateTvMenuDisplays === 'function') updateTvMenuDisplays();
@@ -10131,6 +10133,7 @@ function startNextCampaignLevel() {
   const nextIndex = selectedCampaignIndex + 1;
   if (nextIndex >= regionList.length || campaignLevelLocked(selectedCampaignRegion, nextIndex)) return false;
   selectedCampaignIndex = nextIndex;
+  preservePreviewStop = false;
   saveCampaignProgress();
   getCachedEl('resultsOverlay').classList.remove('active');
   resetWarningRun();
@@ -22795,23 +22798,11 @@ function finishOpeningCinematic() {
   if (easBanner) easBanner.style.display = '';
 }
 
-window.addEventListener('keydown', (e) => {
-  if (openingCinematicState.active) {
-    skipOpeningCinematic();
-  }
+// Only an explicit Skip or Escape dismisses the opening. Touch events from
+// fullscreen, a second tap or the joystick must never fast-forward it.
+window.addEventListener('keydown', e => {
+  if (openingCinematicState.active && e.key === 'Escape' && !e.repeat) skipOpeningCinematic();
 });
-
-window.addEventListener('pointerdown', (e) => {
-  if (openingCinematicState.active && openingCinematicState.elapsed > 0.15) {
-    skipOpeningCinematic();
-  }
-}, { capture: true });
-
-window.addEventListener('touchstart', (e) => {
-  if (openingCinematicState.active && openingCinematicState.elapsed > 0.15) {
-    skipOpeningCinematic();
-  }
-}, { capture: true });
 
 globalThis.getOpeningCinematicQaState = function getOpeningCinematicQaState() {
   return Object.freeze({
@@ -27336,7 +27327,7 @@ html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-ite
 #ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
 #ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
 </style>
-<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #chopperCamOverlay,body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none!important}body.cow-cam-active:has(#airDesk:not(:empty)) #titleCardPanel .collapsible-content{display:none!important}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play county</button></div></div>
+<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #chopperCamOverlay,body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none!important}body.cow-cam-active:has(#airDesk:not(:empty)) #titleCardPanel .collapsible-content{display:none!important}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div><div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play Lincoln County</button></div></div>
 <script>
 if(ridgePreview){
  document.documentElement.classList.add('ridge');
@@ -27346,6 +27337,11 @@ if(ridgePreview){
  control('ridgeTier').textContent=productionQuality;
  control('ridgeTier').onclick=function(){cycleProductionQuality();this.textContent=productionQuality};
  control('ridgePlay').onclick=function(){
+   if(!ridgePreview)return;
+   // This preview always opens Lincoln. Remember the player's campaign stop
+   // until they explicitly choose a county or advance via Next Stop.
+   selectedCampaignRegion=0;
+   selectedCampaignIndex=0;
    ridgePreview=false;
    document.documentElement.classList.remove('ridge');
    tornadoGroup.scale.setScalar(1);
