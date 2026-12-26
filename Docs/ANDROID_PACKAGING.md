@@ -1,5 +1,7 @@
 # Android Packaging Handoff
 
+> **History.** The build-machine steps below still apply, but the version and branch are from July 2026. Package from the branch that `AGENTS.md` names.
+
 Last updated: 2026-07-31
 
 ## Current state

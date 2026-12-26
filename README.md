@@ -15,27 +15,13 @@ The active production game is the Three.js/WebGL build rooted at `MechanicsLab/S
 
 “Heartland” is campaign terminology, not a replacement title for the game.
 
-## Current candidate
+## Start here
 
-Draft PR #15, `agent/threejs-production-slice`, builds the V5.1 Three.js production visual slice on top of the V5 Heartland campaign foundation.
-
-Its current accepted automated gate is tied to commit:
-
-`c49ba1c52ac58d3bd1c6e1d60d7e84cd28a16c72`
-
-GitHub Actions run `30868496726` completed successfully, including:
-
-- accepted gameplay patch-chain verification
-- V5 foundation verification
-- V5.1 structural verification
-- offline web packaging
-- deterministic desktop browser QA
-- deterministic mobile-landscape browser QA
-- Android asset synchronization
-- debug APK assembly
-- test-package creation and artifact upload
-
-PR #15 remains draft and unmerged until the packaged browser build and APK receive hands-on gameplay acceptance.
+- **Working on the game?** Read `AGENTS.md`. Its first section has a one-line check
+  that you are on the current game and not an older copy.
+- **Playing it?** https://lybyerc-lab.github.io/Severe-Warning/blue-creek/
+- **Building it?** `pnpm install`, then `pnpm run build` for the standard game in
+  `www/`, or `pnpm run build:playtest` for the one-page version behind the link above.
 
 ## Protected gameplay baseline
 
@@ -63,11 +49,9 @@ Modernization and visual work must preserve the accepted behavior already proven
 - No engine rewrite is justified by visual dissatisfaction alone.
 - The immediate strategy is to improve the Three.js asset, art, destruction, rendering, and authoring pipeline.
 
-## Next milestone: production modernization
+## Production modernization (planned August 2026, partly done)
 
-The current patch-chain and single-file construction method are slowing development. The next engineering milestone is a controlled modernization that preserves the working game while replacing prototype scaffolding.
-
-Planned direction:
+The patch chain is gone: the game file is edited directly and packed by one build. The run economy and the modern shell have moved to TypeScript in `src/`. The direction for the rest is unchanged:
 
 - Vite-based build and development server
 - strict TypeScript
@@ -83,9 +67,9 @@ The modernization must be performed as a controlled migration, not a ground-up g
 
 ## QA and hosting boundary
 
-The current workflow packages a complete `web-preview` and QA evidence bundle. It does **not** currently publish a permanent hosted QA site.
+The play page is hosted on GitHub Pages and published by `.github/workflows/qa-pages-playtest.yml` on `main`, which pins one exact commit and checks the published page against it byte for byte.
 
-- Use GitHub Actions and an approved GitHub Pages preview workflow for hosted QA.
+- Publishing is the owner's call every time. Ask first.
 - Do not use Netlify for this project unless the owner explicitly changes that decision.
 - Do not describe a packaged preview as a deployed site.
 
@@ -101,12 +85,6 @@ The current workflow packages a complete `web-preview` and QA evidence bundle. I
 
 ## Required reading before implementation
 
-1. `CURRENT_STATUS.md`
-2. `Docs/SEVERE_WEATHER_MASTER_CONTEXT_HANDOFF.md`
-3. `Docs/MODERNIZATION_PLAN.md`
-4. `Docs/DECISION_2026-08-03_PRODUCTION_DIRECTION.md`
-5. `Docs/NO_DRIFT_POLICY.md`
-6. `Docs/PRODUCT_VISION_AND_ROADMAP.md`
-7. `Docs/DEVICE_TEST_LOG.md`
+`AGENTS.md` holds the list and the order, so it is kept in one place.
 
 The repository is the durable project record. Chat is working context until the resulting decisions and evidence are committed here.

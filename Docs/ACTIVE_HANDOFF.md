@@ -1,28 +1,33 @@
 # Active Handoff
 
-Last updated: 2026-09-05 America/Chicago
+Last updated: 2026-12-26 America/Chicago
 Repository: `lybyerc-lab/Severe-Warning`
-Working branch: **`qa`** — this is the default branch and where work lands.
-Current milestone: **`v5.2.0 Hand It To Someone`** — the declared finish line.
-Shipped milestone: `v5.1.0 Three.js Production Slice`.
+Working branch: **`claude/lincoln-into-source`**, until the owner has played it and `qa` (GitHub's default) has been moved up to it. `AGENTS.md` opens with a one-line check that you are on the current game.
 
-**Next action: the device run. It is the last item nobody else can do.**
-Four of the five finish-line items in `Docs/BACKLOG.md` are done or armed; item 3
-is a physical test and the code side has gone as far as it can. A prepared entry
-waits at the end of `Docs/DEVICE_TEST_LOG.md` — the build to install, ten things
-that have never been on a device, and the four areas unproven since 2026-08-26.
-Fill it in on the Galaxy and item 3 closes.
+**Next action: the owner plays the game built from this branch.** If he is happy, `qa` fast-forwards to it (this branch starts at the tip of `qa`, so nothing is lost), `main` gets a note pointing here, and the play page is published from this source instead of from hand-packed copies. Each of those needs his yes.
 
-v5.2.0 is a list, not a quality bar (`Docs/DECISIONS.md` D-012). Anything found
-that is not one of the five goes on the `NOT IN v5.2` list directly beneath them,
-by default — that list is the point, not a parking lot.
+## Where things stand
+
+- **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
+- **The source and the play page are the same game again.** The packed page rebuilt from here matches the one that was live on 2026-12-26 line for line, apart from the seven places that decide where files are loaded from.
+- **The play page gains two things when it is next published from here:** the recorded storm sounds and the game's own fonts. The hand-packed copies had the older synthetic sounds and missing fonts.
+- **Not touched:** the other nine counties' art, Android packaging, the shop and the campaign rules.
+- **Not measured:** frame rate on a real phone. Lincoln draws slightly fewer objects than before the last round and 4 to 10% more triangles.
+
+## Before Lincoln: the v5.2.0 plan as of 2026-09-05
+
+The September milestone was `v5.2.0 Hand It To Someone`, a list and not a quality
+bar (`Docs/DECISIONS.md` D-012). Four of its five items were done or armed. The
+fifth, a logged run on the Galaxy, was still waiting when work moved to Lincoln.
+The prepared entry at the end of `Docs/DEVICE_TEST_LOG.md` names a September
+commit, so point it at a current build before using it.
 
 > **Read `Docs/BACKLOG.md` first.** It is the living work board and it is kept
 > current in the same commit as the work. Everything below the next section is
 > historical narrative from the v5.0.0 campaign push and is retained for the
 > reasoning, not as a description of the present.
 
-## Current state — 2026-08-28
+## State as of 2026-08-28
 
 - **All three workflows are green.** Validate project, Build Signed Android QA
   APK, and QA Automated Full Round. The latter two had been red for at least a
@@ -117,7 +122,7 @@ On 2026-08-03, the user explicitly approved advancing directly to V5 instead of 
 - QA-6 APK SHA-256: `eb7299af09b1888307cc91507028b44d00b3ae5b01a90969a67c28a8eb23a0d8`
 - Important boundary: inherited v4.5.0 gameplay is protected behavior, but the v4.5.0 milestone was not retroactively declared physically accepted
 
-## Start here
+## Startup sequence used in August 2026 (history)
 
 The repository is the authoritative project memory. Do not restart diagnosis from chat history.
 
@@ -130,7 +135,7 @@ Required startup sequence:
 5. Inspect the latest QA Pages and Android workflows before changing code.
 6. Continue from the exact state below.
 
-## Active branches and pull request
+## Branches and pull request in August 2026 (history, all archived)
 
 - V5 integration branch: `agent/v500-heartland-campaign`
 - Gameplay branch: `agent/v450-storm-feel-overhaul`
@@ -244,7 +249,7 @@ Workflow behavior:
 - Update-in-place verified: yes, QA-3 to QA-5 on Galaxy S26 Ultra
 - Packaging continuity gate: complete for the QA application ID
 
-## Immediate next action
+## Next action in August 2026 (history)
 
 1. Download and install signed QA-6 over QA-5; do not uninstall QA-5 first.
 2. Play one full Galaxy S26 Ultra run focused on Cow-Cam timing, report readability, cattle visibility, frame pacing, heat, and battery.
@@ -295,4 +300,4 @@ Do not regress:
 
 ## New-chat prompt
 
-> Open `lybyerc-lab/Severe-Warning`. Read `AGENTS.md` and every file it lists, including `Docs/V5_BUILD_TRAIN.md`. Inspect `agent/v500-heartland-campaign`, branch `qa`, and the latest workflows. Continue V5 browser QA without weakening inherited storm gameplay. Do not describe V5 as physically accepted until the exact APK passes on the Galaxy S26 Ultra.
+> Open `lybyerc-lab/Severe-Warning` and check out `claude/lincoln-into-source`. Read `AGENTS.md`, run the one-line check at its top, then read `Docs/ACTIVE_HANDOFF.md` and `Docs/BACKLOG.md`. Change the game in `MechanicsLab/SevereWeather_Warning.html`, never in a packed page. Ask before publishing.

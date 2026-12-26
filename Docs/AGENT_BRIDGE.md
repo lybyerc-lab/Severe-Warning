@@ -1,5 +1,7 @@
 # Severe Weather Warning Cross-Agent Project Bridge
 
+> **History.** Last used in August 2026; the branches it names are archived. Start with `AGENTS.md`.
+
 **Last updated:** 2026-08-05T16:19:00-05:00  
 **Purpose:** Live coordination bridge between Antigravity and ChatGPT for Severe Weather Warning.
 

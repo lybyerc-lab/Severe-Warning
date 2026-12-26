@@ -4,11 +4,13 @@ The HTML/WebGL build is the active gameplay source and the planned foundation fo
 
 ## Current build
 
-- `SevereWeather_Warning.html`
-- Version: `4.0.0 Living County Edition`
-- Runtime: self-contained Three.js/WebGL game with locally bundled fonts
+- `SevereWeather_Warning.html`, edited directly. `AGENTS.md` explains how it is laid out and built.
+- Version: the one in `package.json`
+- Runtime: Three.js/WebGL, with its models in `../assets/models`, pictures in `../assets/art` and fonts bundled by the build
 - Primary target: Android landscape through the Capacitor project in `../android/`
 - Mode: single-player only
+
+## How it got here, up to version 4.0.0
 
 Version 4.0.0 contains a three-district arcade run:
 

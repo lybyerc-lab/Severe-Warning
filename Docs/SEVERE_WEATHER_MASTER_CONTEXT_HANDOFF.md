@@ -1,5 +1,7 @@
 # Severe Weather Warning - Master Project Context Handoff
 
+> **History.** Written in August 2026. The product direction is still useful; its branches, builds and next steps are not. Start with `AGENTS.md`.
+
 **Living handoff last updated:** 2026-08-03 Central Time  
 **Repository:** `lybyerc-lab/Severe-Warning`  
 **Canonical product name:** **Severe Weather Warning**  

@@ -1,7 +1,9 @@
 # Repository Bootstrap
 
+> **History.** These are the July 2026 steps for a Unity version that was set aside. The game is the Three.js build. Start with `AGENTS.md`.
+
 Repository: `lybyerc-lab/Severe-Warning`
-Default branch: `main`
+Default branch: `qa` (it was `main` when this was written)
 Bootstrap status: complete
 
 The active checkout is already connected to:

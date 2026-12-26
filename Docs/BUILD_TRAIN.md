@@ -1,5 +1,7 @@
 # Severe Weather Build Train
 
+> **History.** The stages below ended in August 2026. The live order of work is `Docs/BACKLOG.md`. The rules about not skipping ahead or asking for an APK early still stand.
+
 Last updated: 2026-08-03
 Current milestone: `v5.0.0 Heartland Campaign Foundation`
 Authority: repository memory

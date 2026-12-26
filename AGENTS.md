@@ -2,26 +2,35 @@
 
 This repository is the durable project memory. Chat history is working context only.
 
-## Read this before anything else: which branch
+## Read this before anything else: is this the current game?
 
-**The working branch is `qa`. It is the default branch and it is where every
-current change lands.** Check out `qa` and read the documents below from `qa`.
-
-Other branches here are historical. Several carry hundreds of commits and look
-plausible, so an agent that picks one by name gets a coherent but months-out-of-
-date picture and will report finished work as if it were still queued. In
-particular `claude/pull-repo-cw2mn8` diverged on 2026-08-20: it is 281 commits
-behind `qa`, has 140 commits of its own that were never merged, and does **not**
-contain `Docs/BACKLOG.md` at all — so reading the backlog from there silently
-falls back to older documents and yields a v4-era task list.
-
-Confirm the branch before starting:
+One command tells you, whatever the branch is called:
 
 ```
-git fetch origin qa && git checkout qa && git pull --ff-only
-git log -1 --format='%h %ad %s' --date=short    # should be recent
-test -f Docs/BACKLOG.md && echo "on the right branch"
+grep -c "SW:LINCOLN:KIT" MechanicsLab/SevereWeather_Warning.html
 ```
+
+**`1` or more: this is the current game. Carry on.** `0`, or no such file: this is
+an older game. Switch before reading or changing anything:
+
+```
+git fetch origin claude/lincoln-into-source
+git checkout -b claude/lincoln-into-source FETCH_HEAD
+```
+
+This check looks at the game and not at the branch name because the name has been
+wrong before. In December 2026 the Lincoln County rebuild was made inside one
+packed page on `playtest/lincoln-ef5` while the source here stayed at the
+September game, so every tool that started from the source worked on the wrong
+one. They became one again on 2026-12-26 (`Docs/DECISIONS.md` D-014).
+
+| Branch | What it is |
+| --- | --- |
+| `claude/lincoln-into-source` | The current game. Work lands here until the owner has played it and `qa` has been moved up to it. |
+| `qa` | GitHub's default branch. The September game until that move, the trunk again after it. |
+| `main` | Publishes the owner's play page (`.github/workflows/qa-pages-playtest.yml`). Its game files are older still. Do not build on them. |
+| `playtest/lincoln-ef5` | Packed copies of the play page, kept for publishing. Never edit the game there. |
+| `claude/pull-repo-cw2mn8` | August history: 140 commits that were never merged, and no `Docs/BACKLOG.md`. |
 
 ## Required reading before changing code
 
@@ -133,7 +142,18 @@ no patch step in any workflow, and no anchor text to preserve. If you need to ch
 the game, change the file.
 
 Navigate it with the `[SW:AREA:NAME]` region tags listed in the header comment at
-the top of the gameplay script.
+the top of the gameplay script. Lincoln County has its own art kit under
+`[SW:LINCOLN:*]`: read `Docs/LINCOLN_ART_KIT.md` before adding to it.
+
+It loads three things from beside it: the models in `assets/models`, the painted
+sky and leaves in `assets/art`, and the sound that `pnpm run audio:generate` puts
+in `assets/audio`.
+
+**One source, two builds.** `pnpm run build` makes the standard game in `www/`,
+which is what Android packages. `pnpm run build:playtest` then packs that same
+build into the single page the owner plays on a phone
+(`qa-artifacts/playtest/index.html`). Never edit a packed page, not even for a
+one-line fix: change the source and pack it again.
 
 Logic that began life as separate modules — the Three.js production slice and the
 four modernization bridges — lives inside `// [SW:SOURCE:<name>]` regions of that
@@ -181,6 +201,11 @@ it; the prelude *is* the game's logic. Prefer extraction over another mirror.
 no extra dependencies. Every `verify-*.mjs` check is a string match against the
 source and cannot see anything; roads on causeways, a sand checkerboard, black
 metals and cars buried in asphalt all shipped with them green.
+
+`node scripts/qa-lincoln-play-page.mjs` opens the packed play page on a
+phone-sized screen and plays through it: opening, damage, the cow launch, results,
+reload. `.github/workflows/lincoln-play-page.yml` runs it on every push that
+touches the game and keeps the finished page as a download.
 
 `node scripts/visual-regression-gate.mjs` renders the build against the previous
 one and fails when the picture moves. It fails on **intended** changes too — put

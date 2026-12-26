@@ -1,5 +1,7 @@
 # Severe Weather Context Checkpoint
 
+> **History.** A snapshot of the Unity version, which was set aside. Start with `AGENTS.md`.
+
 Checkpoint date: 2026-07-30
 Repository: `lybyerc-lab/Severe-Warning`
 Canonical branch: `main`

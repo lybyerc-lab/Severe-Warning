@@ -1,5 +1,7 @@
 # V5 Heartland Campaign Build Train
 
+> **History.** V5 shipped and its branch is archived. The live order of work is `Docs/BACKLOG.md`.
+
 Last updated: 2026-08-03
 Milestone: `v5.0.0 Heartland Campaign Foundation`
 Active branch: `agent/v500-heartland-campaign`

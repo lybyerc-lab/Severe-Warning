@@ -1,11 +1,18 @@
 # Severe Weather Warning Current Status
 
-**Last updated:** 2026-08-04 10:55 Central Time  
+**Last updated:** 2026-12-26 (this block; everything from "Canonical memory order" down is from 2026-08-04)  
 **Repository:** `lybyerc-lab/Severe-Warning`  
 **Production renderer:** Three.js r128  
 **Primary target:** single-player Android landscape  
-**Active gameplay source:** `MechanicsLab/SevereWeather_Warning.html` plus the verified modernization bridge layers  
+**Active gameplay source:** `MechanicsLab/SevereWeather_Warning.html`, with `assets/models`, `assets/art` and `src/`  
 **Android packaging:** Capacitor 8.5.0 with offline local assets
+
+## Right now
+
+- **Lincoln County is rebuilt and playable from source.** New art for every building, vehicle, sign and prop, a new opening, new PULL, GUST and ZAP effects, and rain that falls. See `Docs/BACKLOG.md`.
+- **The gate is the owner playing it.** After that, `qa` moves up to this branch.
+- **Is this the current game?** The first section of `AGENTS.md` has a one-line check.
+- The other nine counties still have the older art.
 
 ## Canonical identity
 
@@ -49,6 +56,8 @@ Do not add a bypass. If a future actor needs to be destructible, it is not a
 moving actor and does not get marked.
 
 ## Canonical memory order
+
+> From here down this file is history from 2026-08-04, kept for the reasoning. The first law above still stands.
 
 Use this order when sources conflict:
 
