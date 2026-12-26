@@ -8600,7 +8600,7 @@ function startRunFromMenu() {
   resetWarningRun();
 
   // [SW:CINEMATIC:PLAYABLE_OPENING_V1] Play Moo Brew opening sequence on first run start
-  if (typeof startOpeningCinematic === 'function') {
+  if (lcActive() && typeof startOpeningCinematic === 'function') {
     startOpeningCinematic();
   }
 }
@@ -22198,7 +22198,7 @@ globalThis.getNewspaperPresentationQaState = function getNewspaperPresentationQa
 // Full Articulated Bipedal Cow 17 & Chickens Moo Brew Opening Cinematic
 // ============================================================================
 const SW_CIN_003_MARKER = 'SW_CIN_003_PLAYABLE_OPENING_V1';
-const SW_CINEMATIC_DURATION = 12.4;
+const SW_CINEMATIC_DURATION = 16.4;
 // Farm anchor for the opening cutscene. These live at module scope because both
 // startOpeningCinematic (which places the set) and updateOpeningCinematic (which
 // flies the camera around it) need them; they used to be locals inside start(),
@@ -22412,30 +22412,18 @@ function buildCinematicChicken(root, id, side) {
 }
 
 function farmStage(group,cow){
- const set=new THREE.Scene();
- set.fog=new THREE.FogExp2(0x637988,.009);
- set.add(group,new THREE.HemisphereLight(0xcdd9ff,0x89695a,1.06));
- const sun=new THREE.DirectionalLight(0xffc27c,2.35);sun.position.set(-8,6,4);set.add(sun);
- const rim=new THREE.DirectionalLight(0x9ad7ff,1.45);rim.position.set(5,4,-6);set.add(rim);
- const sky=skyDome.clone();set.add(sky);
- const mat=new THREE.MeshLambertMaterial({vertexColors:true});
- function lot(type,i,x,z,r,s){const m=new THREE.Mesh(lcGeo(type,i),mat);m.position.set(x,0,z);m.rotation.y=r;m.scale.setScalar(s);group.add(m)}
- lot('BARN',0,-13,-17,3.54,.85);lot('TOWER',0,-6,-43,0,.58);
- for(let i=0;i<28;i++)lot('TREE',i%4,Math.sin(i*1.7)*61,-36-i%5*6,0,.6+Math.sin(i)*.25);
- const {box:B,ball:F,drum:D,done}=lcKit();
- B(0x947429,0,-.54,-45,320,1,160);
- for(let i=0;i<85;i++){
-  let x=i*1.25-52;B(i%2?0xde982d:0xb67c20,x,0,-25,1,.36,35);
-  F(0x435844,x,0,-69-i%3,8,4+3*Math.sin(i*.21),8)
+ const x=202,z=150,y=terrainHeightAt(x,z-.88);
+ group.position.set(x,y,z);scene.add(group);
+ const trees=[];
+ for(const row of lcGroves){
+  if(row.x<148||row.x>315||row.z<35||row.z>225)continue;
+  const base=new THREE.Matrix4();row.mesh.getMatrixAt(row.i,base);
+  trees.push({row,base,flex:base.clone()})
  }
- for(let i=0;i<840;i++){
-  let x=18*Math.sin(i*23.12),z=6-14*((i*.618)%1),h=.13+.24*(i%7)/7;
-  if(Math.abs(x)<3.6&&z>-.6)continue;
-  B([0xb89531,0xd3b154,0x797328,0x666326][i%4],x,h*.4,z,.048,h,.04,0,i,.35*Math.sin(i))
- }
- for(let i=0;i<28;i++){let x=4+i*1.6;B(0x532f22,x,1,-6,.18,2,.18);B(0xca9352,x,1.25,-6,1.7,.15,.14)}
- for(let i=0;i<7;i++){let x=2.4*(i-3);B(0x503924,x,2.08,0,.27,.19,.28);for(let y of [1,1.95])D(0xeaba78,x,y+.09,.12,.04,.04,.06,6)}
- group.add(new THREE.Mesh(done(),mat));
+ const pole=polePositions.reduce((a,b)=>Math.hypot(b.x-82,b.z-90)<Math.hypot(a.x-82,a.z-90)?b:a);
+ const sparks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xfff6c0,toneMapped:false}),30);
+ sparks.position.set(pole.x-x,terrainHeightAt(pole.x,pole.z)+10.2-y,pole.z-z);
+ sparks.frustumCulled=false;sparks.visible=false;group.add(sparks);
  function label(parent,str,w,h,x,y,z,ink,bg){
   const c=document.createElement('canvas');c.width=512;c.height=180;
   const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,180);ctx.fillStyle=ink;ctx.font='900 130px sans-serif';ctx.textAlign='center';ctx.fillText(str,256,137,464);
@@ -22444,7 +22432,7 @@ function farmStage(group,cow){
  }
  label(cow.leftEar,'17',.216,.178,-.52,-.185,.067,'#261507','#ffbf29');
  label(cow.cup,'MOO',.277,.128,0,0,.222,'#912414','#fff4cf');
- label(group,'MOO BREW',2.7,.66,-4.25,1.69,.18,'#ffe5b0','#9e2a19');
+ label(group,'MOO BREW',2.7,.66,3.8,1.65,.18,'#ffe5b0','#9e2a19');
  for(let s of [-1,1]){
   const ear=s<0?cow.leftEar:cow.rightEar;
   for(let i=0;i<2;i++)createCinematicPart(ear,new THREE.SphereGeometry(1,18,12),new THREE.MeshStandardMaterial({color:i?0xda8274:0x231b1d}),"ear", [s*.32,0,.06*i],[i?.28:.38,i?.115:.176,i?.056:.1],[0,0,.2*s]);
@@ -22496,21 +22484,24 @@ function farmStage(group,cow){
  }
  for(const child of group.children)if(child.geometry?.type==='CylinderGeometry'&&child.position.z===1.8){child.position.x-=3.3;child.position.z=-1.5}
  const shade=new THREE.MeshBasicMaterial({map:lcMist,color:0x211211,transparent:true,opacity:.86,depthWrite:false});
- for(let [x,z,r] of [[0,-.8,3],[-2,1.2,1.7],[2,1.4,1.7],[-13,-17,24],[-5,-1,5]]){
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(r*1.38,r),shade);sh.rotation.x=-Math.PI/2;sh.position.set(x,-.02,z);group.add(sh)
- }
+ const shadows=[cow.root,...group.children.filter(o=>o.name.startsWith('CinematicChicken'))].map((actor,i)=>{
+  const r=i?1.65:3;
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(r*1.38,r),shade);sh.rotation.x=-Math.PI/2;group.add(sh);
+  return {actor,sh}
+ });
  // A gust of straw sweeps past the fence as the warning arrives.
  const straw=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xecc170}),64);
- straw.frustumCulled=false;set.add(straw);
- return {set,sky,sun,rim,straw,scratch:new THREE.Object3D()}
+ straw.frustumCulled=false;group.add(straw);
+ return {trees,shadows,sparks,straw,scratch:new THREE.Object3D()}
 }
 function drawFarm(){
- const {set,sky}=openingCinematicState.stage;
- sky.position.copy(camera.position);
- const old=tornadoGroup.parent,pos=tornadoGroup.position.clone(),scale=tornadoGroup.scale.clone();
- set.add(tornadoGroup);tornadoGroup.position.set(22,0,-56);tornadoGroup.scale.setScalar(1.3);
- const oldExposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.39;renderer.render(set,camera);renderer.toneMappingExposure=oldExposure;
- old.add(tornadoGroup);tornadoGroup.position.copy(pos);tornadoGroup.scale.copy(scale)
+ skyDome.position.copy(camera.position);
+ renderer.render(scene,camera)
+}
+function followTouchdown(){
+ camera.position.set(storm.pos.x,storm.pos.y+currentCamY,storm.pos.z+currentCamZ);
+ camera.lookAt(storm.pos.x,storm.pos.y+activeStormFraming().lookAtY,storm.pos.z);
+ skyDome.position.copy(camera.position)
 }
 
 function startOpeningCinematic() {
@@ -22521,19 +22512,6 @@ function startOpeningCinematic() {
 
   const group = new THREE.Group();
   group.name = 'MooBrewOpeningCinematicGroup';
-
-  // 3-Rail Rustic Wooden Pasture Fence
-  const fenceMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 });
-  for (let i = -3; i <= 3; i++) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.6, 6), fenceMat);
-    post.position.set(i * 2.4, 1.3, 0);
-    group.add(post);
-  }
-  for (let r = 0; r < 2; r++) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 0.12), fenceMat);
-    rail.position.set(0, 1.0 + r * 0.95, 0);
-    group.add(rail);
-  }
 
   // Build the bipedal Cow 17 and Chickens
   const cow = buildArticulatedBipedalCow17(group);
@@ -22553,17 +22531,6 @@ function startOpeningCinematic() {
     steamPuffs.push(puff);
   }
 
-  // Golden Hay Bales
-  const hayMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.9 });
-  for (let h = 0; h < 3; h++) {
-    const bale = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.6, 12), hayMat);
-    bale.rotation.z = Math.PI / 2;
-    bale.position.set(-4.5 + h * 1.8, 0.8, 1.8);
-    group.add(bale);
-  }
-
-  const farmX = SW_CINEMATIC_FARM_X;
-  const farmZ = SW_CINEMATIC_FARM_Z;
   openingCinematicState.stage=farmStage(group,cow);  openingCinematicState.cinematicGroup = group;
   openingCinematicState.cow = cow;
   openingCinematicState.chickenA = chickenA;
@@ -22605,7 +22572,7 @@ function updateOpeningCinematic(dt) {
   if (!openingCinematicState.active || openingCinematicState.completed) return;
   openingCinematicState.elapsed += dt;
   const time = openingCinematicState.elapsed;
-  const t = Math.min(12, Math.max(0, time));
+  const t = Math.min(12, Math.max(0, time-2.7));
 
   const cow = openingCinematicState.cow;
   const cA = openingCinematicState.chickenA;
@@ -22633,7 +22600,7 @@ function updateOpeningCinematic(dt) {
   // Sound cues on beats
   const cues = openingCinematicState.playedCues;
   if (cues) {
-    if (t >= 0.1 && !cues.has('start')) { cues.add('start'); playSound('click'); }
+    if (time >= 0.1 && !cues.has('start')) { cues.add('start'); playSound('click'); }
     if (t >= 5.9 && !cues.has('doubletake')) { cues.add('doubletake'); playSound('warning'); }
     if (t >= 8.15 && !cues.has('sip')) { cues.add('sip'); playSound('click'); }
     if (t >= 10.15 && !cues.has('touchdown')) { cues.add('touchdown'); playSound('collapse'); }
@@ -22641,7 +22608,7 @@ function updateOpeningCinematic(dt) {
 
   // Update Letterbox Subtitles
   const subEl = document.getElementById('cinSubtitle');
-  if(subEl)subEl.innerHTML=t<2.55?'<b>MOO BREW FARMS</b> &nbsp; • &nbsp; LINCOLN COUNTY':t<5.9?'“That cloud’s getting mighty low.”':t<8.15?'<b>TORNADO WARNING</b> &nbsp; • &nbsp; TOUCHDOWN AT BLUE CREEK':t<10.15?'“One last sip.”':'<b>SEVERE WEATHER WARNING</b>';
+  if(subEl)subEl.innerHTML=time<2.7?'<b>BLUE CREEK</b> &nbsp; • &nbsp; LINCOLN COUNTY':t<2.55?'<b>MOO BREW FARMS</b> &nbsp; • &nbsp; LINCOLN COUNTY':t<5.9?'“That cloud’s getting mighty low.”':t<8.15?'<b>TORNADO WARNING</b> &nbsp; • &nbsp; TOUCHDOWN AT BLUE CREEK':t<10.15?'“One last sip.”':'<b>SEVERE WEATHER WARNING</b>';
   if (cow && cA && cB) {
     const clampE = v => Math.min(1, Math.max(0, v));
     const ease = v => { const x = clampE(v); return x * x * (3 - 2 * x); };
@@ -22697,13 +22664,6 @@ function updateOpeningCinematic(dt) {
     cB.root.position.x = 2.0 + 2.8 * escape;
   }
 
-  // Cinematic Camera Spline overlooking peaceful pasture & distant tornado touchdown
-  // Camera lives on the -Z side and looks back toward +Z, so the barn's doors sit
-  // behind Cow 17. It also sits higher than it used to: at the old eye height the
-  // distant ground apron (a 760x210 plane about 168 units out) filled the left of
-  // frame as a shapeless green mass. Looking slightly down puts it back on the
-  // horizon where it belongs.
-
  const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
  const look=ease((t-3.4)/.66)-ease((t-7.7)/.48),sip=ease((t-8.15)/.78)-ease((t-9.5)/.62);
  cow.hips.position.x=0;cow.torso.rotation.set(0,0,0);cow.hips.rotation.z=0;
@@ -22722,7 +22682,7 @@ function updateOpeningCinematic(dt) {
  const wrist=cow.cup.position.clone().add(new THREE.Vector3(.25,-.09,0));
  cow.rightHoof.position.copy(wrist);
  const elbow=new THREE.Vector3(1.04-.13*sip,2.52+.32*sip,-.27+.49*sip);
- const start=cow.rightArm.getWorldPosition(new THREE.Vector3());
+ const start=openingCinematicState.cinematicGroup.worldToLocal(cow.rightArm.getWorldPosition(new THREE.Vector3()));
  const point=(p,a,b)=>{p.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),b.clone().sub(a).normalize());p.scale.y=a.distanceTo(b)/.57};
  point(cow.rightArm,start,elbow);cow.rightForearm.position.copy(elbow);
  cow.rightForearm.children[0].position.z=0;point(cow.rightForearm,elbow,wrist);
@@ -22740,15 +22700,58 @@ function updateOpeningCinematic(dt) {
   scratch.updateMatrix();straw.setMatrixAt(j,scratch.matrix)
  }
  straw.instanceMatrix.needsUpdate=true;
- stage.rim.intensity=1.25+flash*5.6+look*.74;
- stage.set.fog.density=.007+.004*look;
- stage.sun.intensity=2.35-1.28*ease((t-3)/3)+4*Math.exp(-(((t-6.22)/.08)**2));
- if(t<2.55){let u=ease(t/2.55);camera.position.set(2.6-1.4*u,2.4+.3*u,10-2*u);camera.lookAt(-.7,2.9,-1)}
- else if(t<5.9){let u=ease((t-2.55)/3.35);camera.position.set(1.35-u,3.85,4.7-u*.8);camera.lookAt(.29,3.54,-.48)}
- else if(t<8.15){let u=ease((t-5.9)/2.25);camera.position.set(-1.9+u*4,3.95+u*1.6,3.56-u*4);camera.lookAt(7.2+u*2.4,7.6+u*2,-20)}
- else if(t<10.15){let u=ease((t-8.15)/2);camera.position.set(.96-.45*u,3.89,3.95-.44*u);camera.lookAt(.18,3.61,-.25)}
- else if(time<SW_CINEMATIC_DURATION){let u=ease((time-10.15)/2.25);camera.position.set(2+u*10,3+u*10,9-19*u);camera.lookAt(3+u*19,4+u*9,-8-48*u)}
- else finishOpeningCinematic();
+ const scatter=ease((t-3.65)/1.32);
+ for(const [i,ch] of [cA,cB].entries()){
+  const dir=i?1:-1;
+  ch.root.position.x=dir*(2+scatter*(i?6.4:5.3));
+  ch.root.position.z=1.25+scatter*(i?1.9:1.3);
+  ch.root.rotation.y=dir*(-.4+1.58*scatter);
+  ch.body.position.y+=.32*Math.abs(Math.sin(t*15))*scatter;
+  ch.leftWing.rotation.z-=scatter*(.5+.5*Math.sin(t*25));ch.rightWing.rotation.z=-ch.leftWing.rotation.z
+ }
+ for(const {actor,sh} of stage.shadows){
+  const {x,z}=actor.position,h=terrainHeightAt(farmX+x,farmZ+z)-farmY;
+  sh.position.set(x,h+.07,z);if(actor!==cow.root)actor.position.y=h
+ }
+ const out=ease((time-12.85)/3.55);
+ for(const {row,base,flex} of stage.trees){
+  flex.elements[4]=base.elements[4]+row.scale*(.025+.145*gust)*(.73+.27*Math.sin(time*4+row.z*.13))*(1-out);
+  row.mesh.setMatrixAt(row.i,flex);row.mesh.instanceMatrix.needsUpdate=true
+ }
+ const burst=t-6.24;
+ stage.sparks.visible=burst>0&&burst<.82;
+ if(stage.sparks.visible){
+  for(let j=0;j<30;j++){
+   const a=j*2.4,w=burst*(4+j%8);
+   scratch.position.set(Math.cos(a)*w,Math.sin(a)*w-12*burst*burst,j%4*burst);
+   scratch.rotation.set(0,0,a-.7*burst);scratch.scale.set(1.3*(1-burst),.18,.18);
+   scratch.updateMatrix();stage.sparks.setMatrixAt(j,scratch.matrix)
+  }
+  stage.sparks.instanceMatrix.needsUpdate=true
+ }
+ const eye=(x,y,z,a,b,c)=>{camera.position.set(x,y,z);camera.lookAt(a,b,c)};
+ const local=(x,y,z,a,b,c)=>eye(farmX+x,farmY+y,farmZ+z,farmX+a,farmY+b,farmZ+c);
+ const sp=storm.pos;
+ // Descend across the bridge and finish at the working pasture gate.
+ if(time<4.65){
+  const u=ease(time/4.65),v=1-u;
+  local(2.75+v*91,3.35+v*34,10+v*63,-.7+v*47,2.65+v*.4,-1-v*26);
+ }else if(t<5.9){
+  const u=ease((t-1.95)/3.95);
+  local(2.75-1.58*u,3.35+.51*u,10-5.78*u,-.7+.95*u,2.65+.87*u,-1+.52*u)
+ }else if(t<8.15){
+  const u=ease((t-5.9)/2.25);
+  eye(134-38*u,18+u*10,130-18*u,sp.x+13,sp.y+26,sp.z+16)
+ }else if(t<10.15){
+  const u=ease((t-8.15)/2);
+  local(.96-.45*u,3.89,3.95-.44*u,.18,3.61,-.25)
+ }else if(time<SW_CINEMATIC_DURATION){
+  // Pull straight out of the close-up, clear the rooftops, then settle on the live follow rig.
+  const u=out,v=1-u,pan=ease((time-13.23)/2.94);
+  const x=(farmX+.51)*v+sp.x*u, y=(farmY+3.89)*v+(sp.y+currentCamY)*u+Math.sin(u*Math.PI)*27;
+  const z=(farmZ+3.51)*v+(sp.z+currentCamZ)*u+Math.sin(u*Math.PI)*70;
+  eye(x,y,z,(farmX+.18)*(1-pan)+sp.x*pan,(farmY+3.61)*(1-pan)+(sp.y+activeStormFraming().lookAtY)*pan,(farmZ-.25)*(1-pan)+sp.z*pan)
+ }else finishOpeningCinematic();
 }
 function skipOpeningCinematic() {
   if (!openingCinematicState.active && openingCinematicState.completed) return;
@@ -22760,14 +22763,20 @@ function finishOpeningCinematic() {
   openingCinematicState.completed = true;
   if (openingCinematicState.cinematicGroup) {
     const stage=openingCinematicState.stage;
-    const shared=new Set(lcLibrary.values());
+    const actors=openingCinematicState.cinematicGroup;
+    scene.remove(actors);
     if(stage){
-      stage.set.remove(stage.sky);
-      stage.set.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map&&o.material.map!==lcMist)o.material.map.dispose();o.material.dispose()}});
+      for(const {row,base} of stage.trees){
+       row.mesh.setMatrixAt(row.i,base);row.mesh.instanceMatrix.needsUpdate=true
+      }
+      const disposed=new Set([lcMist]);
+      const release=obj=>{if(obj&&!disposed.has(obj)){disposed.add(obj);obj.dispose?.()}};
+      actors.traverse(o=>{if(!o.isSprite)release(o.geometry);release(o.material?.map);release(o.material);if(o.isInstancedMesh)release(o)});
       openingCinematicState.stage=null
     }
-    camera.position.set(storm.pos.x,storm.pos.y+28,storm.pos.z+49);camera.lookAt(storm.pos.x,storm.pos.y+7,storm.pos.z);
-
+    followTouchdown();
+    openingCinematicState.cow=openingCinematicState.chickenA=openingCinematicState.chickenB=null;
+    openingCinematicState.steamPuffs=[];
     openingCinematicState.cinematicGroup = null;
   }
   const letterbox = document.getElementById('cinematicLetterbox');

@@ -45,14 +45,20 @@ jobs:
             jpg=jpg.split(',')[1];
             for(let i=0;i<jpg.length;i+=1800)console.log('SHOT'+id+' '+jpg.slice(i,i+1800));
           };
-          for(const time of [1,4,7,9]){
+          for(const time of [1,4,7,9,11.8,14,16]){
             await capture('C'+time,await p.evaluate(t=>{
+              if(openingCinematicState.cinematicGroup?.parent!==scene||runTimeRemaining<179.99)throw Error('county intro or timer');
               openingCinematicState.elapsed=t;
               updateOpeningCinematic(.001);drawFarm();
               return renderer.domElement.toDataURL('image/jpeg',.88)
             },time));
           }
-          await p.evaluate(()=>openingCinematicState.elapsed=1);
+          await p.evaluate(()=>{
+            if(!openingCinematicState.playedCues.has('sip'))throw Error('missing last sip');
+            updateOpeningCinematic(.5);
+            if(openingCinematicState.active||scene.getObjectByName('MooBrewOpeningCinematicGroup')||Math.abs(camera.position.z-storm.pos.z-currentCamZ)>.001)throw Error('handoff');
+            startOpeningCinematic();openingCinematicState.elapsed=1;
+          });
           const tap=async id=>{const r=await p.locator(id).boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)};
           await tap('#cinematicSkipBtn');await snap(6);
           for(const view of ['cow','bank','roof']){
