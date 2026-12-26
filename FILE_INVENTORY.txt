@@ -10,6 +10,7 @@
 .github/workflows/delete-archived-branches.yml
 .github/workflows/deploy-qa-pages.yml
 .github/workflows/deploy-threejs-qa-overlay.yml
+.github/workflows/lincoln-play-page.yml
 .github/workflows/qa-autoplay-full-round.yml
 .github/workflows/threejs-production-slice.yml
 .github/workflows/validate-project.yml
@@ -341,6 +342,7 @@ scripts/lib/qa-visual-rig.mjs
 scripts/measure-scene-occlusion.mjs
 scripts/play-and-inspect.mjs
 scripts/qa-candidate-contract.mjs
+scripts/qa-lincoln-play-page.mjs
 scripts/qa-modernization-phase2-clocks.mjs
 scripts/qa-modernization-phase3-input-abilities.mjs
 scripts/qa-modernization-phase4-scoring-campaign.mjs

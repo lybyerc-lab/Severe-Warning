@@ -1,0 +1,72 @@
+name: Lincoln play page
+
+# Builds the one-page play version from source and plays through it on a
+# phone-sized screen. The page it uploads is the one to publish: nothing is packed
+# by hand any more. It takes over from lincoln-check.yml on playtest/lincoln-ef5.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - qa
+      - claude/lincoln-into-source
+    paths:
+      - '.github/workflows/lincoln-play-page.yml'
+      - 'MechanicsLab/**'
+      - 'assets/**'
+      - 'playtests/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'vendor/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'vite.config.ts'
+      - 'vite.prelude.config.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lincoln-play-page-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install project tools
+        run: |
+          npm install --global pnpm@11.9.0
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+
+      - name: Check the project
+        run: |
+          python3 Tools/validate_project.py
+          pnpm test
+          pnpm run verify:v500
+          pnpm run verify:orientation
+
+      - name: Build the game and pack the play page
+        run: pnpm run build:playtest
+
+      - name: Play through it
+        run: node scripts/qa-lincoln-play-page.mjs
+
+      - name: Keep the finished page and its screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lincoln-play-page
+          path: qa-artifacts/playtest
+          if-no-files-found: warn
+          retention-days: 30
