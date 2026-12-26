@@ -10520,6 +10520,25 @@ function lcFarm(){
  mesh.receiveShadow=true;productionSliceRoot.add(mesh)
 }
 const herdCache=[];
+// Shared by the world builder here and the opening cinematic in the next script.
+function createCinematicPart(parent, geometry, material, name, position = [0, 0, 0], scale = [1, 1, 1], rotation = [0, 0, 0]) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  mesh.scale.set(...scale);
+  mesh.rotation.set(...rotation);
+  parent.add(mesh);
+  return mesh;
+}
+
+function createCinematicPivot(parent, name, position = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  group.position.set(...position);
+  parent.add(group);
+  return group;
+}
+
 // One face for the animated performance and the baked pasture mesh.
 function lincolnHero(cow,field=false){
  const {head,leftEar,rightEar}=cow;
@@ -22317,24 +22336,6 @@ let openingCinematicState = {
   chickenA: null,
   chickenB: null
 };
-
-function createCinematicPart(parent, geometry, material, name, position = [0, 0, 0], scale = [1, 1, 1], rotation = [0, 0, 0]) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = name;
-  mesh.position.set(...position);
-  mesh.scale.set(...scale);
-  mesh.rotation.set(...rotation);
-  parent.add(mesh);
-  return mesh;
-}
-
-function createCinematicPivot(parent, name, position = [0, 0, 0]) {
-  const group = new THREE.Group();
-  group.name = name;
-  group.position.set(...position);
-  parent.add(group);
-  return group;
-}
 
 function buildArticulatedBipedalCow17(root) {
   const matWhite = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65 });
