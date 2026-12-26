@@ -35,12 +35,24 @@ jobs:
             for(let i=0;i<jpg.length;i+=1800)console.log('SHOT'+id+' '+jpg.slice(i,i+1800));
             console.log('RENDER',await p.evaluate(()=>JSON.stringify({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,tier:productionQuality,models:targets.filter(t=>t.meshData.lc).length})))
           };
+          await p.addInitScript(()=>{
+            if(!localStorage.getItem('ridge_demo_campaign_v1'))
+              localStorage.setItem('ridge_demo_campaign_v1',JSON.stringify({schema:1,selectedLevel:1,unlockedLevel:3,levels:{}}));
+          });
           await p.goto('http://localhost:4198/blue-creek/');
           await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-5'));
           await p.waitForFunction(()=>lcSky.image?.width>0&&lcLeaf.image?.width>0);
           await snap(1);await p.locator('#ridgeAngle').tap();await snap(2);
           await p.locator('#ridgePlay').tap();
-          await p.waitForTimeout(420);
+          await p.waitForTimeout(1100);
+          const state=()=>({level:getActiveCampaignLevel().id,active:openingCinematicState.active,elapsed:openingCinematicState.elapsed,clock:runTimeRemaining,models:targets.filter(t=>t.meshData.lc).length});
+          const start=await p.evaluate(state);
+          console.log('RETURNING PLAYER',JSON.stringify(start));
+          if(!start.active||!start.models||start.level!=='lincoln-county'||start.clock<179.99)throw Error('Wrong returning player launch');
+          await p.touchscreen.tap(350,170);
+          await p.waitForTimeout(450);
+          const after=await p.evaluate(state);
+          if(!after.active||after.elapsed<=start.elapsed)throw Error('Opening interrupted or stalled');
           const capture=async (id,jpg)=>{
             jpg=jpg.split(',')[1];
             for(let i=0;i<jpg.length;i+=1800)console.log('SHOT'+id+' '+jpg.slice(i,i+1800));
