@@ -246,7 +246,7 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: 460078216f61f1e1673ade594bb61e3213e98e6e
+          ref: b13f28fcfe7aaa9e2e5e9e3752cdc17e0245c448
           path: lincoln-build
           persist-credentials: false
           sparse-checkout: playtests
@@ -257,7 +257,7 @@ jobs:
           test -s www/index.html
           mkdir -p www/lincoln www/blue-creek
           cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
-          echo 'c81439d648a282c126363f57799eb7de883910aae8e4fb81890ce472856b374c  www/blue-creek/index.html' | sha256sum -c -
+          echo 'a19f971683e4bdba12205cdfef5acf279292504c1b1a45d50e78ca8578162099  www/blue-creek/index.html' | sha256sum -c -
           cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
           echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
 
@@ -278,12 +278,15 @@ jobs:
             const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
             const errors=[];
             page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+            await page.addInitScript(()=>localStorage.setItem('ridge_demo_campaign_v1', JSON.stringify({schema:1,selectedLevel:1,unlockedLevel:3,levels:{}})));
             const response=await page.goto('http://localhost:4198/blue-creek/'); if (!response.ok()) throw Error('Preview failed '+response.status());
             await page.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'),null,{timeout:100000});
             await page.locator('#ridgeIntensity').tap();
             await page.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-0'));
             await page.locator('#ridgePlay').tap();
             await page.locator('#cinematicSkipBtn').waitFor({state:'visible'});
+            await page.waitForFunction(()=>openingCinematicState.active && openingCinematicState.elapsed>.8);
+            if(!await page.evaluate(()=>getActiveCampaignLevel().id==='lincoln-county' && runTimeRemaining===180 && targets.some(t=>t.meshData.lc))) throw Error('Returning player launch failed');
             const box=await page.locator('#cinematicSkipBtn').boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
             await page.locator('#cinematicSkipBtn').waitFor({state:'hidden'});
             if(errors.length) throw Error(errors.join(' | '));
@@ -320,7 +323,7 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/blue-creek/?v=4600782"
+          url="${PAGE_URL%/}/blue-creek/?v=b13f28f"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
               echo "Verified $url"
