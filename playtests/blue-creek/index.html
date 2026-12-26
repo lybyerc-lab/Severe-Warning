@@ -10520,10 +10520,116 @@ function lcFarm(){
  mesh.receiveShadow=true;productionSliceRoot.add(mesh)
 }
 const herdCache=[];
+// One face for the animated performance and the baked pasture mesh.
+function lincolnHero(cow,field=false){
+ const {head,leftEar,rightEar}=cow;
+ head.clear();leftEar.clear();rightEar.clear();head.add(leftEar,rightEar);
+ const ink=0x211d26,cream=0xfff1d7,rose=0xf58f77;
+ const mat=(color,lit=true)=>lit?new THREE.MeshStandardMaterial({color,roughness:.73}):new THREE.MeshBasicMaterial({color});
+ const oval=(o,c,p,s,name='hide',angle=0,lit=true)=>createCinematicPart(o,new THREE.SphereGeometry(1,field?14:24,field?10:16),mat(c,lit),name,p,s,[0,0,angle]);
+ // Paint the coat directly on the surface, including a crooked blaze between the eyes.
+ function coat(o,p,s,mask){
+  const g=new THREE.SphereGeometry(1,field?56:88,field?36:56),a=g.attributes.position,colors=[];
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+   const c=new THREE.Color(mask(x,y,z)?ink:cream);colors.push(c.r,c.g,c.b)
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return createCinematicPart(o,g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88}),'Holstein',p,s)
+ }
+ coat(head,[0,.18,0],[.782,.756,.664],(x,y,z)=>z<-.15||x>.205+.12*Math.sin(y*5)-.08*y&&y>-.34+.13*Math.sin(z*7)||x<-.54+.19*y+.08*Math.sin(y*6)&&y>-.11);
+ const nose=oval(head,rose,[0,-.104,.661],[.622,.335,.438],'cow17-snout');
+ nose.material.roughness=.48;
+ for(const d of [-1,1]){
+  const idx=d<0?0:1,ear=d<0?leftEar:rightEar;
+  ear.position.set(.60*d,.46,.01);
+  oval(ear,ink,[.365*d,0,0],[.46,.208,.133],'ear',d*.27);
+  oval(ear,0xeb887a,[.39*d,.005,.076],[.35,.141,.082],'inner',d*.27);
+  const eye=oval(head,0xfff9e8,[.307*d,.268,.586],[.188,.214,.127],'eye-white-'+idx,0,false);
+  eye.geometry.scale(.188,.214,.127);eye.scale.set(1,1.13,1);
+  const iris=oval(eye,0x743819,[-.028*d,0,.093],[.143,.164,.066],'pupil-'+idx,0,false);
+  oval(iris,0x150f19,[0,.01,.47],[.82,.84,.76],'pupil',0,false);
+  oval(iris,0xffffff,[-.27,.39,1.11],[.25,.216,.24],'glint',0,false);
+  oval(iris,0xffdda0,[.39,-.29,1.09],[.115,.105,.16],'spark',0,false);
+  oval(head,ink,[.322*d,.554,.54],[.171,.047,.055],'brow'+d,-.19*d);
+  oval(head,0xb9544a,[d*.252,-.042,1.043],[.113,.077,.036],'rim',d*.36);
+  oval(head,0x49222a,[d*.25,-.053,1.062],[.084,.052,.028],'nostril',d*.36);
+  for(let j=0;j<3;j++)oval(head,0xc56150,[d*(.365+j*.045),-.136+(j%2)*.048,1.018-j*.03],[.014,.014,.012]);
+  const path=new THREE.CatmullRomCurve3([[.45,.63,0],[.64,.765,0],[.745,.913,.015],[.768,1.074,.055]].map(([x,y,z])=>new THREE.Vector3(x*d,y,z)));
+  const g=new THREE.TubeGeometry(path,14,.147,12,false),v=g.attributes.position;
+  for(let j=0;j<v.count;j++){
+   const u=Math.floor(j/13)/14,p=new THREE.Vector3().fromBufferAttribute(v,j).lerp(path.getPointAt(u),u**1.28);
+   v.setXYZ(j,p.x,p.y,p.z)
+  }
+  g.computeVertexNormals();createCinematicPart(head,g,mat(0xffdfa2),'ivory');
+ }
+ for(let j=-1;j<=1;j++)oval(head,0x33242a,[j*.152,.888-.045*Math.abs(j),.304],[.124,.227,.132],'forelock',-.62+j*.21);
+ const lip=new THREE.CatmullRomCurve3([[-.306,-.248,.983],[-.14,-.294,1.009],[.077,-.295,1.016],[.25,-.249,1.002],[.344,-.178,1.016]].map(p=>new THREE.Vector3(...p)));
+ createCinematicPart(head,new THREE.TubeGeometry(lip,20,.019,7,false),mat(0x67282c),'grin');
+ const tag=createCinematicPivot(leftEar,'cow17-tag-17',[-.479,-.171,.176]);tag.rotation.set(0,-.24,.115);
+ createCinematicPart(tag,new THREE.BoxGeometry(.322,.395,.047),mat(0xffac14,false),'gold-tag');
+ oval(tag,0x673124,[0,.135,.028],[.035,.035,.018]);
+ for(const [x,y,w,h,r] of [[-.077,-.032,.038,.205,0],[-.101,.046,.078,.036,.52],[.058,.054,.127,.04,0],[.059,-.045,.041,.201,-.403]])
+  createCinematicPart(tag,new THREE.BoxGeometry(w,h,.012),mat(ink,false),'17',[x,y,.029],[1,1,1],[0,0,r]);
+ if(field)return {tag,coat,oval};
+ // Replace the stack of round belly parts with a single pear-shaped coat.
+ for(const n of ['hips-core','torso-barrel','belly-sphere','torso-spot-left','torso-spot-right-back','torso-spot-chest','cowbell'])cow.root.getObjectByName(n).visible=false;
+ const body=coat(cow.torso,[0,.163,0],[.914,1.177,.775],(x,y,z)=>x<-.42+.15*Math.sin(6*y)&&y>-.53+.13*Math.sin(7*x)||x>.55+.11*Math.sin(8*y)&&y<.34||z<-.45);
+ const a=body.geometry.attributes.position;
+ for(let j=0;j<a.count;j++){const k=1-.185*a.getY(j);a.setXYZ(j,k*a.getX(j),a.getY(j),k*a.getZ(j))}
+ body.geometry.computeVertexNormals();
+ const collar=cow.root.getObjectByName('cow17-collar');
+ const strap=cow.root.getObjectByName('collar-strap');strap.material.color.setHex(0xca301e);strap.scale.set(1,1,2.2);
+ createCinematicPart(collar,new THREE.CylinderGeometry(.121,.214,.284,16),mat(0xffb421),'brass',[0,-.243,.65],[1,1,1],[-.24,0,0]);
+ oval(collar,0x763013,[0,-.399,.7],[.079,.073,.079]);
+ return {tag}
+}
+function pastureStar(mesh){
+ if(!herdCache[3]){
+  const root=new THREE.Group(),head=new THREE.Group();
+  const {coat,oval}=lincolnHero({head,leftEar:new THREE.Group(),rightEar:new THREE.Group()},true);
+  root.add(head);head.position.set(0,.55,1.69);head.scale.setScalar(.844);head.rotation.x=.15;
+  coat(root,[0,.624,-.095],[.884,.844,1.57],(x,y,z)=>z<-.48+.15*Math.sin(6*x+3*y)||z>.22+.17*Math.cos(5*y+x)&&y>-.47||x<-.69&&y>.08);
+  const K=0x211d26,W=0xfff1d7;
+  oval(root,W,[0,.73,1.126],[.56,.62,.67]);
+  for(let d of [-1,1])for(let h of [-1,1]){
+   const x=.477*d,z=.912*h;
+   oval(root,h===d?W:K,[x,.297,z],[.313,.596,.37]);
+   oval(root,W,[x,-.286,z],[.166,.493,.17]);
+   for(let toe of [-1,1])oval(root,K,[x+.066*toe,-.695,z+.034],[.111,.124,.204])
+  }
+  oval(root,K,[.095,.283,-1.599],[.058,.662,.061],'tail',.2);
+  oval(root,K,[.217,-.319,-1.6],[.117,.211,.122]);
+  const part=(g,c,p,r)=>createCinematicPart(root,g,new THREE.MeshLambertMaterial({color:c}),'trim',p,[1,1,1],r);
+  part(new THREE.TorusGeometry(.624,.088,8,30),0xd52d19,[0,.618,1.202],[.21,0,0]);
+  part(new THREE.CylinderGeometry(.116,.21,.25,16),0xffb31b,[0,-.149,1.302]);
+  oval(root,0x6b2e12,[0,-.295,1.322],[.076,.075,.077]);
+  // Bake the posed actor once, retaining smooth normals and vertex coat colours.
+  const p=[],n=[],c=[],indices=[],v=new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse(m=>{
+   if(!m.isMesh)return;
+   const {position,normal,color}=m.geometry.attributes,idx=m.geometry.index,base=p.length/3;
+   const normalMatrix=new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+   for(let j=0;j<position.count;j++){
+    v.fromBufferAttribute(position,j).applyMatrix4(m.matrixWorld);p.push(v.x,v.y,v.z);
+    v.fromBufferAttribute(normal,j).applyMatrix3(normalMatrix).normalize();n.push(v.x,v.y,v.z);
+    if(color)c.push(color.getX(j),color.getY(j),color.getZ(j));else c.push(...m.material.color.toArray())
+   }
+   for(let j=0;j<(idx?idx.count:position.count);j++)indices.push(base+(idx?idx.getX(j):j))
+  });
+  const g=new THREE.BufferGeometry();
+  for(const [name,data] of Object.entries({position:p,normal:n,color:c}))g.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
+  g.setIndex(indices);g.computeBoundingSphere();
+  herdCache[3]={g,mat:new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x161017})}
+ }
+ mesh.geometry=herdCache[3].g;mesh.material=herdCache[3].mat
+}
 function pastureCow(m,i){
- const id=i===0?3:i%3;
+ if(i===0)return pastureStar(m);
+ const id=i%3;
  if(!herdCache[id]){
-  const k=lcKit(),F=id===3?k.round:k.ball,B=k.box,D=k.drum,W=0xfff2da,K=id===1?0x361912:0x13151e;
+  const k=lcKit(),F=k.ball,B=k.box,D=k.drum,W=0xfff2da,K=id===1?0x361912:0x13151e;
   F(W,0,.63,0,.81,.87,1.39);
   F(W,0,.59,-.74,.81,.82,.88);
   F(K,0,.77,.83,.72,.73,.73);
@@ -10544,18 +10650,8 @@ function pastureCow(m,i){
    F(K,s*.5,.79,1.79,.32,.13,.16,0,0,.39*s);
    F(0xf5d394,s*.25,1,1.78,.09,.23,.1,0,0,-.32*s);
    F(0x16121b,s*.18,.18,2.39,.061,.05,.04);
-   if(id===3){
-    F(0xffefd5,s*.284,.566,2.149,.105,.123,.077);
-    F(0x25170e,s*.286,.56,2.20,.082,.101,.06);
-    F(0xfffaff,s*.286-.023,.601,2.255,.029,.03,.02);
-    F(0xe49683,s*.564,.821,1.88,.213,.076,.08,0,0,.39*s);
-    F(0xffe2ad,s*.29,1.083,1.765,.084,.24,.087,0,0,-.5*s);
-    F(K,s*.09,.954,1.99,.13,.14,.14);
-    F(0x3a2221,s*.173,.156,2.415,.062,.05,.04);
-    F(0xb5331e,s*.44,.49,1.24,.18,.67,.12,-.25)
-   }else F(0xffeeae,s*.344,.57,2.035,.046,.05,.05)
+   F(0xffeeae,s*.344,.57,2.035,.046,.05,.05)
   }
-  if(id===3){D(0xffb532,0,-.21,1.55,.131,.207,.265);F(0x5e390e,0,-.36,1.55,.07,.07,.07)}
   B(K,.1,.37,-1.54,.1,1.38,.094,.08,0,.19);
   F(K,.24,-.31,-1.61,.13,.22,.13);
   herdCache[id]={g:k.done(),mat:new THREE.MeshLambertMaterial({vertexColors:true})}
@@ -13849,11 +13945,6 @@ function configureBovineAnimal(cowMesh, index, x, z, groundY) {
     if(id===17){
       cowMesh.userData.cow17=cowMesh.userData.v510Decorated=true;
       cowMesh.rotation.y=.75;
-      const tag=createSignMaterial('17','#ffba23','#21150f');
-      for(const side of [-1,1]){
-        const tab=addCowPart(cowMesh,new THREE.BoxGeometry(.4,.42,.065),'#ffb21c',side*.654,.68,1.91,tag);
-        tab.rotation.y=side*.58;tab.rotation.z=side*.16;
-      }
     }
   }else decorateBovineMesh(cowMesh, id);
   const productionScale = id === 17 ? 1.32 : (lcActive()&&(id===2||id===3)?1.3:1);
@@ -22433,40 +22524,10 @@ function farmStage(group,cow){
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));m.position.set(x,y,z);parent.add(m)
  }
- label(cow.leftEar,'17',.216,.178,-.52,-.185,.067,'#261507','#ffbf29');
  label(cow.cup,'MOO',.277,.128,0,0,.222,'#912414','#fff4cf');
  label(group,'MOO BREW',2.7,.66,3.8,1.65,.18,'#ffe5b0','#9e2a19');
- for(let s of [-1,1]){
-  const ear=s<0?cow.leftEar:cow.rightEar;
-  for(let i=0;i<2;i++)createCinematicPart(ear,new THREE.SphereGeometry(1,18,12),new THREE.MeshStandardMaterial({color:i?0xda8274:0x231b1d}),"ear", [s*.32,0,.06*i],[i?.28:.38,i?.115:.176,i?.056:.1],[0,0,.2*s]);
-  const brow=createCinematicPart(cow.head,new THREE.SphereGeometry(1,16,8),new THREE.MeshStandardMaterial({color:0x281815}),'brow'+s,[s*.27,.54,.553],[.148,.037,.044],[0,0,-s*.25]);
- }
- for(let j=0;j<5;j++)createCinematicPart(cow.head,new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x302224}),'curl',[.085*(j-2),.745+Math.sin(j)*.04,.27],[.095,.19,.155],[.65,0,-.48]);
- // Soft silhouette, curved bone tips and a continuous lip line for close shots.
- const feature=name=>cow.root.getObjectByName(name);
- const soften=(name,x,y,z)=>{
-  const m=feature(name);m.geometry=new THREE.SphereGeometry(1,32,22);m.scale.set(x,y,z)
- };
- soften('hips-core',.79,.56,.67);soften('torso-barrel',.84,.86,.7);
- soften('cranium-sphere',.68,.727,.635);soften('snout-round',.526,.287,.345);
- soften('hoof-hand-l',.2,.157,.21);soften('hoof-hand-r',.198,.164,.21);
- const sn=feature('cow17-snout');sn.position.y=-.112;
- const lip=new THREE.CatmullRomCurve3([[-.26,-.145,.365],[-.12,-.18,.379],[.095,-.18,.38],[.226,-.135,.392],[.284,-.084,.395]].map(p=>new THREE.Vector3(...p)));
- createCinematicPart(sn,new THREE.TubeGeometry(lip,22,.014,7,false),new THREE.MeshStandardMaterial({color:0x662828}),'lip');
- for(const d of [-1,1]){
-   let n=feature(d<0?'nostril-l':'nostril-r');n.scale.set(1.24,.86,.62);n.rotation.z=d*.35;
-   const horn=feature('horn-base-'+d);
-   horn.visible=false;
-   const path=new THREE.CatmullRomCurve3([[.38,.51,0],[.54,.64,0],[.653,.789,.022],[.695,.96,.044]].map(([x,y,z])=>new THREE.Vector3(x*d,y,z)));
-   const g=new THREE.TubeGeometry(path,18,.135,12,false),v=g.attributes.position;
-   for(let j=0;j<v.count;j++){
-    const u=Math.floor(j/13)/18;
-    const p=new THREE.Vector3().fromBufferAttribute(v,j).lerp(path.getPointAt(u),u**1.42);
-    v.setXYZ(j,p.x,p.y,p.z)
-   }
-   g.computeVertexNormals();createCinematicPart(cow.head,g,horn.material,'horn');
- }
- cow.head.scale.setScalar(1.15);cow.root.position.set(0,.28,-.88);
+ lincolnHero(cow);
+ cow.head.scale.setScalar(1.12);cow.root.position.set(0,.28,-.88);
  cow.cup.scale.setScalar(1.24);
  group.add(cow.cup,cow.rightHoof,cow.rightForearm);
  for(const m of group.children)if(m.geometry?.type==='CylinderGeometry'&&m.position.x===0&&m.position.z===0)m.visible=false;
@@ -22474,16 +22535,6 @@ function farmStage(group,cow){
   const h=m.getObjectByName('chicken-head-mesh').parent;
   for(let s of [-1,1])createCinematicPart(h,new THREE.SphereGeometry(.062,10,8),new THREE.MeshBasicMaterial({color:0x241511}),'eye',[s*.18,.075,.322]);
   m.rotation.y=m.position.x>0?-.45:.42
- }
- for(let d of [-1,1]){
-  const h=cow.head.getObjectByName('horn-base-'+d);h.rotation.z=-d*.49;h.position.set(d*.088,.145,.05)
- }
- 
- cow.root.getObjectByName('eye-patch').scale.set(.81,.95,.35);
- for(let n of ['snout-box','cranium-jaw','smirk-line','ear-mesh-l','ear-mesh-r','horn-tip-1','horn-tip--1'])cow.root.getObjectByName(n).visible=false;
- for(let i=0;i<2;i++){
-  const eye=cow.head.getObjectByName('eye-white-'+i);eye.position.set(i?.27:-.27,.287,.565);
-  const nostril=cow.head.getObjectByName(i?'nostril-l':'nostril-r');nostril.position.z=.432;
  }
  for(const child of group.children)if(child.geometry?.type==='CylinderGeometry'&&child.position.z===1.8){child.position.x-=3.3;child.position.z=-1.5}
  const shade=new THREE.MeshBasicMaterial({map:lcMist,color:0x211211,transparent:true,opacity:.86,depthWrite:false});
@@ -22674,9 +22725,9 @@ function updateOpeningCinematic(dt) {
  for(let i=0;i<2;i++){
   const e=cow.head.getObjectByName('eye-white-'+i);
   e.scale.y=1.13-.98*Math.max(.87*sip,0,1-Math.abs(t-2.95)*8,1-Math.abs(t-9.1)*4);
-  e.getObjectByName('pupil-'+i).position.x=look*.05-.014;
+  e.getObjectByName('pupil-'+i).position.x=look*.045+(i?-.024:.024);
   const brow=cow.head.getObjectByName('brow'+(i?1:-1));
-  brow.position.y=.538+look*(i?.108:.035)-sip*.042;
+  brow.position.y=.566+look*(i?.108:.035)-sip*.042;
   brow.rotation.z=(i?1:-1)*(.16-.49*look);
  }
  cow.leftEar.rotation.z=.12*Math.sin(t*3)-.26*look;cow.rightEar.rotation.z=-.2*Math.sin(t*2.8);
