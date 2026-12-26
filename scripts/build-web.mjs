@@ -16,6 +16,7 @@ const sourceHtml = process.env.SEVERE_WEATHER_SOURCE_PATH
 const packageJsonPath = path.join(projectRoot, 'package.json');
 const sourceAudioDir = path.join(projectRoot, 'assets', 'audio');
 const sourceModelsDir = path.join(projectRoot, 'assets', 'models');
+const sourceArtDir = path.join(projectRoot, 'assets', 'art');
 const modernDistDir = path.join(projectRoot, 'modern-dist');
 const modernEntryPath = path.join(modernDistDir, 'modern-shell.js');
 const economyPreludePath = path.join(modernDistDir, 'sw-economy-prelude.js');
@@ -28,6 +29,7 @@ const outputAudio = path.join(outputDir, 'audio');
 // The game requests './assets/models/' at runtime (see ACTOR_MODEL_PATH in the
 // source), so that is the one and only place models are written.
 const outputAssetsModels = path.join(outputDir, 'assets', 'models');
+const outputAssetsArt = path.join(outputDir, 'assets', 'art');
 const outputModern = path.join(outputDir, 'modern');
 
 const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8'));
@@ -147,6 +149,7 @@ await rm(outputDir, { recursive: true, force: true });
 await mkdir(outputFonts, { recursive: true });
 await mkdir(outputAudio, { recursive: true });
 await mkdir(outputAssetsModels, { recursive: true });
+await mkdir(outputAssetsArt, { recursive: true });
 await writeFile(path.join(outputDir, 'index.html'), html, 'utf8');
 
 for (const [packagePath, outputName] of fontFiles) {
@@ -277,6 +280,16 @@ if (missingModels.length) {
 
 const modelsTotalBytes = models.reduce((sum, entry) => sum + entry.bytes, 0);
 
+// [SW:BUILD:ART] Painted textures (the Lincoln sky and leaves). The game names
+// them as plain quoted strings in lcArt('...'); a missing one would leave a black
+// sky and bare trunks with no error anywhere, so a name with no file fails here.
+const art = [];
+for (const artName of [...new Set([...html.matchAll(/\blcArt\(\s*'([^']+)'/g)].map(match => match[1]))].sort()) {
+  const bytes = await readFile(path.join(sourceArtDir, artName));
+  await copyFile(path.join(sourceArtDir, artName), path.join(outputAssetsArt, artName));
+  art.push({ file: `assets/art/${artName}`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+}
+
 const sourceSha256 = createHash('sha256').update(html).digest('hex');
 const audioSha256 = createHash('sha256').update(await readFile(path.join(sourceAudioDir, 'storm-feel-sprite.wav'))).digest('hex');
 const modernShellSha256 = createHash('sha256').update(await readFile(modernEntryPath)).digest('hex');
@@ -296,6 +309,7 @@ await writeFile(
     gltfLoaderSha256: createHash('sha256').update(gltfLoaderSource).digest('hex'),
     models,
     modelsTotalBytes,
+    art,
     inlinedRegions
   }, null, 2)}\n`,
   'utf8'

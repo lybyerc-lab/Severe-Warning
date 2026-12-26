@@ -15,6 +15,7 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "modern:build": "vite build && vite build --config vite.prelude.config.ts",
     "build": "pnpm run inventory:check && pnpm run lint:hygiene && pnpm run audio:generate && pnpm run modern:typecheck && pnpm run modern:build && node scripts/build-web.mjs",
+    "build:playtest": "pnpm run build && node scripts/build-playtest.mjs",
     "verify:v500": "node scripts/verify-v500-campaign.mjs",
     "verify:v510": "node scripts/verify-v510-production-slice.mjs",
     "verify:phase2": "node scripts/verify-modernization-phase2-clocks.mjs",

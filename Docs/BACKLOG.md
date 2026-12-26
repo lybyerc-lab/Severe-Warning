@@ -22,16 +22,41 @@ Rules for keeping it alive:
 - Numbers in here are measured, not estimated. If a figure cannot be measured
   right now, say so instead of guessing.
 
-State at last update: a run can now be lost (funnel integrity, 2026-08-29).
+State at last update: Lincoln County is rebuilt and back in source (2026-12-26).
+The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
 Displace-before-adding was lifted on 2026-08-29; see Standing rules.
-3 branches, 0 open PRs, 127 archive tags. `qa` is the default and the working
-branch.
+127 archive tags. `qa` is the default branch; `AGENTS.md` lists the branches and
+says which one is the current game.
 
 ---
 
+## Right now — Lincoln County (December 2026)
+
+The director has been rebuilding Lincoln since late December, played as a page on
+his phone. What is queued:
+
+- [ ] **He plays the game built from `claude/lincoln-into-source`.** Everything
+  below waits on that.
+- [ ] **Move `qa` up to it.** A fast-forward: the branch starts at the tip of `qa`.
+  Pushing to `qa` also builds a signed APK and runs the full round, so do it once.
+- [ ] **Publish the play page from source.** `.github/workflows/qa-pages-playtest.yml`
+  on `main` still copies hand-packed pages from `playtest/lincoln-ef5`. It also
+  rebuilds and re-tests an August game each time, and one of those old tests is a
+  coin flip: it waits 150 ms for a screen that refreshes every 180 ms. It stopped
+  two publishes on 2026-12-26.
+- [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
+  that no longer exists.
+
+Worth asking him about, not started: the other nine counties still have the old
+art, and GUST and ZAP now score two to three times more in Lincoln, so its 45,000
+target may be easy.
+
 ## The finish line — v5.2.0 "Hand It To Someone"
+
+> Written in September. Items 1 and 2 are done. Item 4 would tag a September
+> commit, without Lincoln: ask the director before tagging anything.
 
 Declared 2026-09-04. See `Docs/DECISIONS.md` D-012 for why.
 
@@ -501,6 +526,28 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **Lincoln County rebuilt, and put back into source.** 2026-12-23 to 26. Played by
+  the director as a page on his phone and approved round by round.
+
+  What changed in the game: new art for every building, vehicle, sign, prop and
+  tree; Hart Farm; four marked landing pads off the road; a 16-second Moo Brew
+  opening filmed in the playable county; new PULL, GUST and ZAP effects; sidewalks
+  that stop at the road, painted crosswalks and a railroad. Launching Cow 17 with
+  GUST and the three-shop Moo Brew order are new to play. Measured per press: PULL
+  about 690 points (unchanged), GUST 115 to 250, ZAP 115 to 370.
+
+  What was wrong and is fixed: rain ran upward, in every county. The news
+  helicopter flew up to 178 degrees off its own heading, also in every county. ZAP
+  could never chain, because poles stand 80 apart and it reached 78. Most flying
+  debris was black. One pickup sat inside a store. The windmill stood in the barn
+  wall. Cars blinked out when the storm took them; now they are flung.
+
+  Why it had to be put back: the work was done inside a packed copy of the game,
+  so the source stayed three months behind and every tool that read it was wrong.
+  The packed page is now built from source by `scripts/build-playtest.mjs`, and the
+  result was compared with the live page line by line before the copy was retired.
+  The 128 models and all of `src/` turned out to be identical in both.
 
 - **The four menu cosmetics, promoted off the NOT IN list by the director.**
   2026-09-05. All four measured rather than eyeballed, and each had a cause worth

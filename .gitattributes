@@ -16,6 +16,8 @@
 
 # Common binary asset formats.
 *.png binary
+*.webp binary
+*.glb binary
 *.jpg binary
 *.jpeg binary
 *.tga binary

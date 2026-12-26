@@ -12,34 +12,30 @@ Responsibilities:
 - storm controls and abilities
 - destruction, scoring, combo, districts, objectives, UI, audio routing, and QA hooks
 
+Loads from beside it:
+- `assets/models/*.glb`, `assets/art/*.webp`, `assets/audio/*`
+
 Current risk:
-- The file is large and patch scripts use exact text replacement. Stable anchors should be added before broader modularization.
-
-### Deterministic source patches
-
-Location:
-- `scripts/apply-v431-source-patch.mjs`
-- `scripts/apply-v440-source-patch.mjs`
-- `scripts/apply-v441-source-patch.mjs`
-- `scripts/apply-v442-source-patch.mjs`
-- `scripts/fix-v450-parser.mjs`
-- `scripts/apply-v450-source-patch.mjs`
-- `scripts/apply-v450-rampage-music-patch.mjs`
-
-Purpose:
-- Reconstruct the current web game deterministically during CI.
-
-Rule:
-- Patch scripts must be idempotent where practical and fail loudly on missing or duplicate anchors.
+- The file is large, and most of it runs in one scope. Navigate by the `[SW:...]` tags. The patch scripts that used to rewrite it are gone.
 
 ### Web build
 
 Primary script:
-- `scripts/build-web.mjs`
+- `scripts/build-web.mjs` (`pnpm run build`)
 
 Output:
-- `www/index.html`
-- `www/audio/*`
+- `www/index.html`, with `www/assets/models`, `www/assets/art`, `www/audio`, `www/fonts` and `www/modern`
+
+### One-page play version
+
+Primary script:
+- `scripts/build-playtest.mjs` (`pnpm run build:playtest`), which packs `www/` into one file and adds `playtests/preview-deck.html`
+
+Output:
+- `qa-artifacts/playtest/index.html`
+
+Check:
+- `scripts/qa-lincoln-play-page.mjs`, run by `.github/workflows/lincoln-play-page.yml`
 
 ### Audio generation
 
@@ -73,34 +69,24 @@ Current problem:
 - The legacy debug application and signed QA application can coexist as two icons because they have different application IDs.
 - Signed QA continuity itself is proven: QA-5 updated QA-3 in place on the Galaxy S26 Ultra.
 
-### Browser QA
-
-Branch:
-- `qa`
-
-Workflow:
-- `.github/workflows/deploy-qa-pages.yml`
+### The play page
 
 URL:
-- `https://lybyerc-lab.github.io/Severe-Warning/`
+- `https://lybyerc-lab.github.io/Severe-Warning/blue-creek/`
 
-Build identity:
-- `scripts/stamp-qa-pages.mjs`
-- visible QA run number and short commit SHA
+Published by:
+- `.github/workflows/qa-pages-playtest.yml` on `main`. It pins one commit of `playtest/lincoln-ef5` and its checksum, and compares the published page with it byte for byte.
 
 Purpose:
-- Fast phone testing without APK installation.
+- Fast phone testing without APK installation. Publishing is the owner's call every time.
 
-### Pull requests and branches
+### Branches
 
-- `main`: accepted production history
-- `agent/v450-storm-feel-overhaul`: active gameplay milestone
-- PR `#10`: draft v4.5.0 integration
-- `qa`: browser QA delivery branch
-- `agent/v500-heartland-campaign`: active V5 integration branch based on tested QA gameplay plus current main infrastructure
-- `agent/project-memory-foundation`: repository-memory documentation
+`AGENTS.md` holds the list, so it is kept in one place.
 
 ### V5 campaign layer
+
+> History from August 2026: these patches were folded into the game file.
 
 Primary patch:
 - `scripts/apply-v500-campaign-patch.mjs`

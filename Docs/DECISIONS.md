@@ -160,3 +160,19 @@ Decision:
 Rationale:
 - Region gating would have taken away access the director already had, for a structure the game does not need: the counties inside a region already form a chain.
 - The icon was the clearest evidence that binary assets without a generator rot silently. Nothing in twenty-one active days noticed that the app's own icon belonged to the tooling, because there was nothing to notice with.
+
+## D-014: One source for the game; the play page is packed from it
+
+Date: 2026-12-26
+Status: cleanup approved by director; the switch waits on his playtest
+
+Context:
+- From 2026-12-23 the Lincoln County work was done inside one packed 6.5 MB page. The source stayed at the September game, and tools that started from it kept failing on work they could not see.
+
+Decision:
+- `MechanicsLab/SevereWeather_Warning.html` is the only copy of the game anyone edits. Pictures are files in `assets/art`, models in `assets/models`.
+- `scripts/build-playtest.mjs` packs the finished standard build into the one-page play version. It may move files into the page, add the preview screen and rename the save slots. It may not change the game. If the play page needs different behaviour, the game gets a switch for it.
+- Notes that say "start here" test for the game's content, not for a branch name.
+
+Rationale:
+- The project already retired 24 build-time patches because nobody could tell what shipped. A hand-packed page was the same problem again with no script to read.

@@ -101,6 +101,9 @@ try {
       isPaused = true;
       return {
         ...window.getCampaignWorldQaState(),
+        // Lincoln is dressed by its own art kit now, not by the shared scenery
+        // pieces, so it is counted by what the kit built.
+        lincolnKit: targets.filter(target => target.meshData?.lc).length,
         bovine: typeof window.getBovineQaState === 'function' ? window.getBovineQaState() : null
       };
     }, index);
@@ -140,7 +143,7 @@ const checks = {
   uniqueTerrainSamples: terrainSet.size === 4,
   twoLandmarksPerStop: states.every(state => Array.isArray(state.landmarks) && state.landmarks.length === 2),
   eightUniqueLandmarks: landmarkNames.length === 8 && new Set(landmarkNames).size === 8,
-  authoredSceneryPresent: states.every(state => state.sceneryCount >= 10),
+  authoredSceneryPresent: states.every(state => state.sceneryCount >= 10 || (state.levelId === 'lincoln-county' && state.lincolnKit >= 100)),
   animatedSpectaclePresent: states.slice(1).every(state => state.animatedCount >= 1),
   uniqueRegionalChallenges: challengeSet.size === 4,
   uniqueBroadcastIdentity: broadcastSet.size === 4,

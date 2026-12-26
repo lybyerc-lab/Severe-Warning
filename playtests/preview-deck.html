@@ -1,0 +1,33 @@
+<!-- The play page's opening screen: a live look at Lincoln County with a Play button.
+     scripts/build-playtest.mjs adds it to the one-file play page only. -->
+<style>
+html.ridge body > :not(#webgl):not(#ridgeDeck):not(#rotateGate):not(style):not(script){display:none!important}
+#ridgeDeck{display:none}
+html.ridge #ridgeDeck{display:flex;position:fixed;inset:0;z-index:9000;align-items:flex-start;justify-content:space-between;padding: max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none;font:800 12px system-ui;color:white;letter-spacing:.08em}
+#ridgeLabel{background:#081722dc;border-left:4px solid #ffc851;padding:9px 12px}
+#ridgeControls{position:absolute;right:max(15px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
+#ridgeDeck button{font:800 12px system-ui;border:1px solid #fffc;border-radius:6px;background:#0c1e30e8;color:white;padding:12px 16px;min-height:44px;touch-action:manipulation}
+#ridgeDeck #ridgePlay{background:#ffcb55;color:#132032;border-color:#ffcb55}
+</style>
+<div id="ridgeDeck"><div id="ridgeLabel">LINCOLN COUNTY</div><div id="ridgeControls"><button id="ridgeIntensity">EF-0</button><button id="ridgeAngle">Water tower</button><button id="ridgeTier">Visuals</button><button id="ridgePlay">Play Lincoln County</button></div></div>
+<script>
+if(ridgePreview){
+ document.documentElement.classList.add('ridge');
+ const control=id=>document.getElementById(id);
+ control('ridgeIntensity').onclick=function(){ridgeWedge=!ridgeWedge;this.textContent=ridgeWedge?'EF-0':'EF-5'};
+ control('ridgeAngle').textContent='Main Street';control('ridgeAngle').onclick=function(){ridgeShot=1-ridgeShot;this.textContent=ridgeShot?'Farm':'Main Street'};
+ control('ridgeTier').textContent=productionQuality;
+ control('ridgeTier').onclick=function(){cycleProductionQuality();this.textContent=productionQuality};
+ control('ridgePlay').onclick=function(){
+   if(!ridgePreview)return;
+   // This preview always opens Lincoln. Remember the player's campaign stop
+   // until they explicitly choose a county or advance via Next Stop.
+   selectedCampaignRegion=0;
+   selectedCampaignIndex=0;
+   ridgePreview=false;
+   document.documentElement.classList.remove('ridge');
+   tornadoGroup.scale.setScalar(1);
+   startRunFromMenu();
+ };
+}
+</script>
