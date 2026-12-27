@@ -13,7 +13,8 @@
 // Run `pnpm run build:playtest`. Output: qa-artifacts/playtest/index.html.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,14 +38,21 @@ for (const dir of ['assets/models', 'assets/art']) {
 }
 files['audio/storm-feel-manifest.json'] = (await readFile(path.join(www, 'audio', 'storm-feel-manifest.json'))).toString('base64');
 const sprite = path.join(www, 'audio', 'storm-feel-sprite.wav');
-// The browser reads the format from the bytes, so the packed copy can be Opus
-// under the same name: 2 MB of WAV becomes about half a megabyte.
+// The browser reads the format from the bytes, so the packed copy can be an MP3 under
+// the same name: 11 MB of WAV becomes under 2. It was Opus until it was remembered that
+// an iPhone from before iOS 18.4 cannot open one and plays the whole game in silence.
+// An MP3 starts late by an amount no two browsers agree on; alignStormAudio() in the
+// game measures that and takes it off again.
 let sound;
+const pressed = path.join(await mkdtemp(path.join(tmpdir(), 'storm-sound-')), 'sprite.mp3');
 try {
-  sound = execFileSync('ffmpeg', ['-v', 'error', '-i', sprite, '-c:a', 'libopus', '-b:a', '64k', '-f', 'ogg', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', sprite, '-c:a', 'libmp3lame', '-b:a', '80k', '-map_metadata', '-1', pressed]);
+  sound = await readFile(pressed);
 } catch {
   console.warn('ffmpeg is not available; packing the WAV as it is.');
   sound = await readFile(sprite);
+} finally {
+  await rm(path.dirname(pressed), { recursive: true, force: true });
 }
 files['audio/storm-feel-sprite.wav'] = sound.toString('base64');
 

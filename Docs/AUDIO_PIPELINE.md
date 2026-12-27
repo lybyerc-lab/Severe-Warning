@@ -1,5 +1,23 @@
 # Production Audio Pipeline
 
+## How it works now
+
+`assets/sounds` holds the recordings and `sources.json`, which says who made each one,
+where it came from and on what terms. A file that is not listed there will not build.
+`pnpm run audio:generate` turns them into one sound file in `assets/audio`:
+
+1. `scripts/generate-storm-audio.mjs` cuts, bends, layers and levels them at 32 kHz.
+2. `scripts/append-rampage-music.mjs` adds the score.
+
+To add a sound: put the recording in `assets/sounds`, credit it, `add('name_1', ...)` in
+the script, name it in `AUDIO_VARIANTS` in the game, and raise the clip count in
+`verify-qa-package.mjs`. That check also fails if the game asks for a name with no clip.
+
+The game plays it through four buses into a limiter. `STORM_BEDS` is what each storm
+sounds like on its own, `ABILITY_SOUNDS` is the buttons, `SOUND_LEVELS` the rest and
+`SOUND_GAPS` how soon a thing may be heard again. Keep the weight of a sound between 200
+and 2,000 Hz: below that a phone speaker plays nothing at all.
+
 ## Principle
 
 Continuous weather can use procedural layers. Physical impacts require real recorded or professionally authored source material.

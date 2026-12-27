@@ -40,8 +40,8 @@ Check:
 ### Audio generation
 
 Scripts:
+- `assets/sounds/` (the recordings, and `sources.json` with who made them)
 - `scripts/generate-storm-audio.mjs`
-- `scripts/apply-recorded-storm-effects.mjs`
 - `scripts/append-rampage-music.mjs`
 
 Output:

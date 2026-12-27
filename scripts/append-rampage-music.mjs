@@ -10,8 +10,11 @@ const audioDir = process.env.SEVERE_WEATHER_AUDIO_DIR
 const spritePath = path.join(audioDir, 'storm-feel-sprite.wav');
 const manifestPath = path.join(audioDir, 'storm-feel-manifest.json');
 const licensePath = path.join(audioDir, 'LICENSE.md');
+// The score is worked out at 16 kHz, which is most of its character, and put on to the
+// end of a sound file that runs at twice that.
 const sampleRate = 16000;
-const gapSamples = Math.round(sampleRate * 0.085);
+const spriteRate = 32000;
+const gapSamples = Math.round(spriteRate * 0.1);
 let seed = 0x450a11ce;
 
 function random() {
@@ -45,7 +48,7 @@ function parsePcm16Wav(buffer) {
     }
     cursor = payload + length + (length % 2);
   }
-  if (!format || dataStart < 0 || format.audioFormat !== 1 || format.channels !== 1 || format.bits !== 16 || format.rate !== sampleRate) {
+  if (!format || dataStart < 0 || format.audioFormat !== 1 || format.channels !== 1 || format.bits !== 16 || format.rate !== spriteRate) {
     throw new Error(`Unsupported WAV format: ${JSON.stringify(format)}`);
   }
   const output = new Float64Array(Math.floor(dataLength / 2));
@@ -62,8 +65,8 @@ function encodePcm16Wav(signal) {
   output.writeUInt32LE(16, 16);
   output.writeUInt16LE(1, 20);
   output.writeUInt16LE(1, 22);
-  output.writeUInt32LE(sampleRate, 24);
-  output.writeUInt32LE(sampleRate * 2, 28);
+  output.writeUInt32LE(spriteRate, 24);
+  output.writeUInt32LE(spriteRate * 2, 28);
   output.writeUInt16LE(2, 32);
   output.writeUInt16LE(16, 34);
   output.write('data', 36, 'ascii');
@@ -121,10 +124,30 @@ function highpass(input, cutoff) {
   return output;
 }
 
+// One half-band filter, both ways across the gap between the two rates.
+const halfBand = Array.from({ length: 63 }, (_, i) => {
+  const n = i - 31, window = 0.42 + 0.5 * Math.cos(Math.PI * n / 32) + 0.08 * Math.cos(2 * Math.PI * n / 32);
+  return (n === 0 ? 0.5 : Math.sin(Math.PI * n / 2) / (Math.PI * n)) * window;
+});
+function halfRate(input) {
+  const output = new Float64Array(Math.floor(input.length / 2));
+  for (let i = 0; i < output.length; i++) for (let k = 0; k < halfBand.length; k++) output[i] += (input[i * 2 + k - 31] ?? 0) * halfBand[k];
+  return output;
+}
+// `round` for a loop: what comes before the start of it is the end of it.
+function doubleRate(input, round = false) {
+  const output = new Float64Array(input.length * 2), size = input.length;
+  for (let i = 0; i < output.length; i++) for (let k = (i + 31) % 2; k < halfBand.length; k += 2) {
+    const from = (i + k - 31) / 2;
+    output[i] += 2 * halfBand[k] * (round ? input[((from % size) + size) % size] : input[from] ?? 0);
+  }
+  return output;
+}
+
 function sliceClip(sprite, definition) {
-  const start = Math.max(0, Math.round(definition.offset * sampleRate));
-  const length = Math.max(1, Math.round(definition.duration * sampleRate));
-  return sprite.slice(start, Math.min(sprite.length, start + length));
+  const start = Math.max(0, Math.round(definition.offset * spriteRate));
+  const length = Math.max(1, Math.round(definition.duration * spriteRate));
+  return halfRate(sprite.slice(start, Math.min(sprite.length, start + length)));
 }
 
 function addSignal(target, signal, offsetSeconds, gain = 1) {
@@ -200,7 +223,7 @@ function hat(gain = 1, open = false) {
 }
 
 function tom(frequency = 118, gain = 1) {
-  const output = oscillator(0.30, frequency, 'sine', frequency * 0.62);
+  const output = oscillator(0.30, frequency, 'sine', frequency * 0.65);
   for (let i = 0; i < output.length; i++) output[i] *= Math.exp(-(i / sampleRate) * 10.5) * gain;
   return output;
 }
@@ -233,7 +256,7 @@ function createLowDriveLoop() {
 
   const notePattern = [55, 55, 65.406, 55, 49, 49, 55, 65.406, 55, 55, 73.416, 65.406, 49, 55, 65.406, 55];
   notePattern.forEach((frequency, index) => addSignal(output, bassNote(frequency, 0.39, index % 4 === 0 ? 0.34 : 0.27), index * 0.5));
-  return normalize(loopGuard(softClip(lowpass(output, 6200), 1.18)), 0.78);
+  return normalize(loopGuard(softClip(lowpass(output, 6500), 1.18)), 0.78);
 }
 
 function createHighDriveLoop(metalClip) {
@@ -265,7 +288,7 @@ function createRampageStinger(concreteClip, metalClip, crackleClip) {
   const output = new Float64Array(Math.round(duration * sampleRate));
   const boom = oscillator(0.95, 71, 'sine', 36);
   for (let i = 0; i < boom.length; i++) boom[i] *= Math.exp(-(i / sampleRate) * 4.2);
-  addSignal(output, boom, 0, 0.62);
+  addSignal(output, boom, 0, 0.65);
   addSignal(output, lowpass(concreteClip, 2600), 0.015, 0.52);
   addSignal(output, highpass(metalClip, 340), 0.075, 0.36);
   addSignal(output, highpass(crackleClip, 1100), 0.20, 0.20);
@@ -276,7 +299,7 @@ function createRampageStinger(concreteClip, metalClip, crackleClip) {
 
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const sprite = parsePcm16Wav(await readFile(spritePath));
-if (manifest.sampleRate !== sampleRate) throw new Error(`Expected ${sampleRate} Hz sprite, found ${manifest.sampleRate}.`);
+if (manifest.sampleRate !== spriteRate) throw new Error(`Expected ${spriteRate} Hz sprite, found ${manifest.sampleRate}.`);
 for (const name of ['music_drive_low', 'music_drive_high', 'music_rampage_stinger']) {
   if (manifest.clips && manifest.clips[name]) throw new Error(`Music clip already exists: ${name}`);
 }
@@ -289,24 +312,29 @@ const metalClip = sliceClip(sprite, manifest.clips.material_metal_1);
 const concreteClip = sliceClip(sprite, manifest.clips.material_concrete_2);
 const crackleClip = sliceClip(sprite, manifest.clips.grid_crackle_1);
 const musicClips = new Map([
-  ['music_drive_low', createLowDriveLoop()],
-  ['music_drive_high', createHighDriveLoop(metalClip)],
-  ['music_rampage_stinger', createRampageStinger(concreteClip, metalClip, crackleClip)]
+  ['music_drive_low', doubleRate(createLowDriveLoop(), true)],
+  ['music_drive_high', doubleRate(createHighDriveLoop(metalClip), true)],
+  ['music_rampage_stinger', doubleRate(createRampageStinger(concreteClip, metalClip, crackleClip))]
 ]);
+const looped = new Set(['music_drive_low', 'music_drive_high']), margin = Math.round(spriteRate * 0.08);
 
 let appendLength = 0;
-for (const signal of musicClips.values()) appendLength += gapSamples + signal.length;
+for (const signal of musicClips.values()) appendLength += gapSamples + signal.length + margin * 2;
 const combined = new Float64Array(sprite.length + appendLength);
 combined.set(sprite, 0);
 let cursor = sprite.length;
-manifest.musicRevision = 1;
+manifest.musicRevision = 2;
 manifest.musicDesign = 'Original adaptive industrial storm-chase score generated by scripts/append-rampage-music.mjs';
 manifest.generatedBy = `${manifest.generatedBy || 'unknown'} + scripts/append-rampage-music.mjs`;
 for (const [name, signal] of musicClips.entries()) {
-  cursor += gapSamples;
-  manifest.clips[name] = { offset: cursor / sampleRate, duration: signal.length / sampleRate };
+  cursor += gapSamples + margin;
+  manifest.clips[name] = { offset: cursor / spriteRate, duration: signal.length / spriteRate, ...(looped.has(name) ? { loop: true } : {}) };
   combined.set(signal, cursor);
-  cursor += signal.length;
+  if (looped.has(name)) {
+    combined.set(signal.slice(signal.length - margin), cursor - margin);
+    combined.set(signal.slice(0, margin), cursor + signal.length);
+  }
+  cursor += signal.length + margin;
 }
 
 const existingLicense = await readFile(licensePath, 'utf8');
@@ -316,5 +344,5 @@ await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 await writeFile(licensePath, `${existingLicense.trimEnd()}\n${musicLicenseSection}`, 'utf8');
 
 const clipCount = Object.keys(manifest.clips || {}).length;
-if (clipCount !== 44) throw new Error(`Expected 44 final clips after music append, found ${clipCount}.`);
+if (clipCount !== 65) throw new Error(`Expected 65 final clips after music append, found ${clipCount}.`);
 console.log(`Appended ${musicClips.size} original dynamic music clips. Final manifest: ${clipCount} clips.`);

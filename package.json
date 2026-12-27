@@ -10,7 +10,7 @@
     "inventory:check": "node scripts/check-inventory.mjs",
     "lint:hygiene": "node scripts/check-hygiene.mjs",
     "models:validate": "node tools/asset-pipeline/model-validator.mjs",
-    "audio:generate": "node scripts/generate-storm-audio.mjs && node scripts/apply-recorded-storm-effects.mjs && node scripts/append-rampage-music.mjs",
+    "audio:generate": "node scripts/generate-storm-audio.mjs && node scripts/append-rampage-music.mjs",
     "modern:typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "modern:build": "vite build && vite build --config vite.prelude.config.ts",

@@ -101,6 +101,38 @@ try {
   await shot('playing');
   console.log('PASS the opening plays to the end, hands over, and can be skipped');
 
+  step = 'sound';
+  await p.waitForFunction(() => stormAudioReady, null, { timeout: 60_000 });
+  await p.evaluate(() => {
+    // Some browsers leave a little silence in front of an MP3. The tick says how much.
+    const real = stormAudioBuffer, late = 0.047, rate = real.sampleRate, head = new Float32Array(Math.round(rate * 0.4)), was = stormAudioManifest.clips.bolt_1.offset;
+    head.set(real.getChannelData(0).slice(0, Math.round(rate * 0.3)), Math.round(rate * late));
+    stormAudioBuffer = { sampleRate: rate, getChannelData: () => head };
+    alignStormAudio();
+    stormAudioBuffer = real;
+    const moved = stormAudioManifest.clips.bolt_1.offset - was;
+    for (const clip of Object.values(stormAudioManifest.clips)) clip.offset -= moved;
+    if (Math.abs(moved - late) > 0.001) throw new Error(`the sound file was ${late} s late and the game made it ${moved}`);
+    for (const name of new Set([...Object.values(AUDIO_VARIANTS).flat(), ...Object.values(STORM_BEDS).flat().map(layer => layer[0])])) if (!(decodedClipEnergy(name) > 0.004)) throw new Error(`${name} is silent`);
+  });
+  const buttons = await p.evaluate(() => {
+    const heard = [], was = currentStorm;
+    for (const storm of ['supercell', 'derecho', 'tornado']) {
+      selectStormClass(storm);
+      for (const slot of ['primary', 'secondary', 'tertiary']) {
+        cooldowns[slot].current = 0;
+        recentAudioEvents.length = 0;
+        triggerAbility(slot);
+        const sound = recentAudioEvents.filter(event => event.trigger.startsWith('ability:')).pop();
+        heard.push(sound && sound.status === 'played' ? sound.trigger.slice(8) : `${storm} ${slot}: nothing`);
+        cooldowns[slot].current = 0;
+      }
+    }
+    selectStormClass(was);
+    return heard.join(' ');
+  });
+  check(buttons === 'hail blast bolt sweep burst gale pull gust bolt', `every storm has its own three sounds (${buttons})`);
+
   step = 'damage';
   await p.evaluate(() => {
     if (measureRoadGroundAgreement().maxLiftError > 0.001 || townCars.some(car => !Number.isFinite(car.x + car.z))) throw new Error('roads');

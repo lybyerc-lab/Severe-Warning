@@ -32,6 +32,7 @@ End marker:
 - `[SW:AUDIO:MATERIAL_ROUTING]`
 - `[SW:AUDIO:EVENT_LOG]`
 - `[SW:AUDIO:QA_PANEL]`
+- `[SW:AUDIO:STORM_BEDS]` — the layers behind each storm; `ABILITY_SOUNDS` beside it is the buttons
 
 ### Gameplay
 
@@ -57,6 +58,8 @@ End marker:
 - `[SW:UI:PAPERS]` — the sheet both newspapers are set on; `pressFit` picks the type size
 - `[SW:UI:NEWSPAPER_PRESENTATION_V1]` — every headline, story and caption in the game
 - `[SW:UI:START]` — the start screen's folded paper and storm card
+- `[SW:UI:STORM_PICKER]` — three posters, written from `STORM_PICKS`
+- `[SW:UI:WEATHER_MAP]` — the ten counties as the paper's weather page
 - `[SW:UI:ORIENTATION_LOCK]` — landscape lock and the portrait stand-by gate
 
 ### World
@@ -86,6 +89,7 @@ All of these are described in `Docs/LINCOLN_ART_KIT.md`.
 
 - `[SW:BUILD:PACKED]` — how the one-page play version hands the game its files
 - `[SW:BUILD:ART]` — pictures copied by the build
+- `[SW:BUILD:STORM_SOUNDS]` — recordings in, one sound file out (`scripts/generate-storm-audio.mjs`)
 - `[SW:BUILD:IDENTITY]`
 - `[SW:BUILD:AUDIO_MANIFEST]`
 - `[SW:RUNTIME:LIFECYCLE]`

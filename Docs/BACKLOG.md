@@ -24,6 +24,7 @@ Rules for keeping it alive:
 
 State at last update: Lincoln County is rebuilt and back in source, and growth,
 money, the radar and the other two storms have been redone (2026-12-27).
+The storms have real sounds and the last two old menu screens are gone (2026-12-27).
 The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
@@ -535,6 +536,40 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **Real sounds, and the two menu screens that were missed.** 2026-12-27. The
+  director's words: "at some point we need to add the correct sound files for this", and,
+  over a picture of the old storm picker, "yes and we missed this in the menu".
+
+  *The sounds* start from recordings now: a train close by in the desert for the tornado,
+  Louisiana rain, hail, a field in Texas in a wind, close thunder, a real siren test, a
+  real cow. All CC0, 64 files and under 3 MB, kept in `assets/sounds` with who made each
+  one in `sources.json`. `scripts/generate-storm-audio.mjs` cuts and layers them at 32 kHz;
+  it was 16. Nothing is fetched during a build any more, which is what had been failing
+  builds with HTTP 503. Each storm has its own background (`[SW:AUDIO:STORM_BEDS]`) and
+  each of the nine buttons its own sound. Flashes inside a cloud are followed by thunder.
+  Landmarks, the wheel and the carousel come down for three seconds, not half of one.
+
+  *What was wrong and is fixed.* Every caption on the ticker turned all other sound down
+  by more than half, and there is nearly always a caption up: the game had been playing at
+  under half volume. A sound asked for by a name that did not exist played falling rubble,
+  so GUST, the tornado warning in the opening and buying something in the shop were all a
+  wall coming down; `verify-qa-package` now fails on that. The old thunder, rumble and moo
+  sat below 60 Hz, which a phone speaker cannot play. Houses, barns and parked cars were
+  all filed as brick. Four cars drove into the parked storm behind the opening, so every
+  run began with 241 points and four crashes over the farm. The play page's sound was
+  Opus, which iPhones before iOS 18.4 cannot open; it is an MP3 now, and
+  `alignStormAudio()` takes out whatever delay the browser adds.
+
+  Levels were set by rendering the game's own mix from the game's own calls and measuring
+  it, not by ear: about -19 LUFS in an ordinary minute with the buttons 5 to 13 dB clear
+  of the background on a phone speaker. **Nobody but the director has listened to it.**
+
+  *The screens.* Changing storm and choosing a county were the two pages still in the old
+  neon. The picker is three posters with what each button does (`[SW:UI:STORM_PICKER]`),
+  and each storm says something when it is tapped. The counties are the paper's weather
+  page (`[SW:UI:WEATHER_MAP]`): one map of all ten, stars and locks on it, and a shut
+  county says what opens it. Both reach the edge of the screen beside the camera hole.
 
 - **Grow, then wreck it. The radar, the money and the other two storms.** 2026-12-27.
   The director's words: "a few play throughs gives you so much money", "everyone says

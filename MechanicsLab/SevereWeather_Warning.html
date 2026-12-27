@@ -261,9 +261,6 @@
     #gagToast { top: calc(27px + var(--safe-top)); font-size: 9px; }
     .menu-card { padding: 16px; width: min(520px, 94vw); }
     .menu-title { font-size: 24px; }
-    .storm-select-grid { gap: 6px; }
-    .storm-card { padding: 8px; }
-    .storm-card h3 { font-size: 12px; }
   }
 
   /* V500_CAMPAIGN_FOUNDATION_V1: Main Menu & Retro CRT TV Console Overlay */
@@ -355,21 +352,7 @@
   }
 
   /* [SW:UI:BROADCAST_MENU] CH 8 is the live feed and its furniture sits over the
-     picture. CH 4 and CH 6 are studio pages -- in 1982 a character generator
-     REPLACED the picture rather than floating over it -- so they black the feed
-     out. Without this they inherited the transparent tube added in stage 2 and
-     the storm cards became washable panels over a moving 3D county. */
-  #campaignMapModal,
-  #stormSelectModal {
-    background: linear-gradient(180deg, #06121c 0%, #030a12 100%);
-    /* The inset shadow is the tube's vignette. The OUTSET ring is the fix for a
-       measured gap: the channel view sits inside the screen's padding, so it
-       covered the picture area 12px short on each side and 5px top and bottom,
-       and the live county went on moving in those strips at the extreme edges.
-       A spread-only shadow paints exactly that margin in the studio's own black,
-       without changing the element's box or disturbing the layout inside it. */
-    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.8), 0 0 0 16px #040d16;
-  }
+     picture. CH 4 and CH 6 replace the picture, edge to edge. */
 
   .tv-glass-glare {
     position: absolute;
@@ -502,19 +485,6 @@
   .tv-storm .tv-act.shop { display: flex; align-items: center; justify-content: center; gap: .5em; background: #ffcf4a; font: 400 clamp(12px, 1.2em, 19px)/1.1 'Alfa Slab One', 'Outfit', serif; }
   .tv-storm .tv-act.shop span { font: 800 .86em/1 'Outfit', sans-serif; }
 
-  /* The station stamp on the map's county card. */
-  .tv-card-badge {
-    font: 800 clamp(7px, 1.4vmin, 8.5px)/1 'Outfit', sans-serif;
-    color: #b91c1c;
-    background: transparent;
-    border: 1.5px solid rgba(185, 28, 28, 0.7);
-    padding: 2px 5px;
-    border-radius: 2px;
-    letter-spacing: 0.08em;
-    transform: rotate(-1.5deg);
-  }
-
-  /* Animated Breaking News Ticker */
   .tv-marquee-container {
     background: #0a0705;
     border: 1.5px solid rgba(245, 158, 11, 0.32);
@@ -716,322 +686,71 @@
   }
   .tv-channel-view.hidden, .tv-channel-view[hidden] { display: none !important; }
 
-  /* Sub-Channel Header */
-  .tv-subchannel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1.5px solid rgba(56, 189, 248, 0.45);
-    padding-bottom: 4px;
-    margin-bottom: 6px;
+  /* The two pages behind the start screen. Each covers the glass to its edges, notch
+     and all, and is set in em off its own size like the two cards that open them. */
+  #campaignMapModal, #stormSelectModal {
+    position: absolute; inset: 0; box-sizing: border-box; height: auto; width: auto;
+    font-size: clamp(8.6px, min(2.8vh, 1.3vw), 17px);
+    padding: max(.9em, env(safe-area-inset-top)) max(1.3em, env(safe-area-inset-right)) .9em max(1.3em, env(safe-area-inset-left));
+    text-align: left; animation: none;
   }
-  .tv-subchannel-title {
-    color: #38bdf8;
-    font: 900 13px/1 'Outfit', sans-serif;
-    letter-spacing: 0.06em;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    text-shadow: 0 0 10px rgba(56,189,248,0.6);
-  }
-  .tv-subchannel-back-btn {
-    background: linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(185, 28, 28, 0.45));
-    border: 1px solid #ef4444;
-    color: #fecaca;
-    border-radius: 5px;
-    padding: 3px 8px;
-    font: 900 9px/1 'Outfit', sans-serif;
-    cursor: pointer;
-    letter-spacing: 0.05em;
-    transition: background 0.15s ease;
-  }
-  .tv-subchannel-back-btn:hover { background: #ef4444; color: white; }
+  #campaignMapModal *, #stormSelectModal * { box-sizing: border-box; margin: 0; }
 
-  /* Geographic Territory Map Layout for Region View (Risk Theme) */
-  .tv-radar-map-wrapper {
-    position: relative;
-    width: 100%;
-    flex: 1;
-    min-height: 0;
-    background: radial-gradient(circle at 50% 50%, #0c2b4d 0%, #07192f 60%, #030c18 100%);
-    border: 2px solid rgba(56, 189, 248, 0.5);
-    border-radius: 12px;
-    overflow: hidden;
-    margin: 2px 0 4px 0;
-    box-shadow: inset 0 0 35px rgba(0,0,0,0.85);
-  }
-  .tv-risk-map-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    pointer-events: auto;
-  }
-  .risk-territory {
-    cursor: pointer;
-    transition: transform 0.15s ease, filter 0.15s ease;
-  }
-  .risk-territory-shape {
-    transition: stroke 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
-  }
-  .risk-territory:hover .risk-territory-shape {
-    filter: brightness(1.2) drop-shadow(0 0 10px rgba(250, 204, 21, 0.7));
-    stroke: #facc15;
-    stroke-width: 4.5px;
-  }
-  .risk-territory.selected .risk-territory-shape {
-    filter: brightness(1.3) drop-shadow(0 0 16px rgba(250, 204, 21, 0.95));
-    stroke: #fde047;
-    stroke-width: 5.5px;
-  }
-  .risk-territory.locked {
-    opacity: 0.55;
-    filter: grayscale(0.65);
-    cursor: not-allowed;
-  }
-  .risk-territory-label {
-    font: 900 11.5px/1 'Outfit', sans-serif;
-    fill: #ffffff;
-    text-anchor: middle;
-    letter-spacing: 0.05em;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
-    pointer-events: none;
-  }
-  .risk-station-label {
-    font: 800 8.5px/1 'Inter', sans-serif;
-    fill: #fef08a;
-    text-anchor: middle;
-    letter-spacing: 0.04em;
-    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.9));
-    pointer-events: none;
-  }
+  /* [SW:UI:STORM_PICKER] Three posters. The whole card is the button, and the discs are
+     the ones that will be under your thumb. setStormPicks writes them. */
+  #stormSelectModal { justify-content: flex-start; gap: .8em; background: #0e1f3d; color: #fff6e4; font-family: 'Outfit', sans-serif; font-weight: 700; }
+  #stormSelectModal > header { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+  #stormSelectModal h2 { font: 400 2.3em/1.05 'Alfa Slab One', 'Outfit', serif; color: #ffcf4a; }
+  #stormSelectModal header .tv-act { background: #f3ead8; color: #14294d; padding: 0 1.4em; }
+  .pick-row { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; }
+  .pick { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; min-height: 0; overflow: hidden; padding: 0 1em .85em; border: .3em solid #35507f; border-radius: .6em; background: #14294d; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .pick img { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - 7.4em); object-fit: cover; object-position: 50% var(--at, 36%); }
+  .pick::before { content: ''; position: absolute; inset: auto 0 7.3em; z-index: 1; height: 5.2em; background: linear-gradient(180deg, transparent, #14294d); }
+  .pick > span, .pick > b { position: relative; z-index: 2; }
+  .pick b { font: 400 2.05em/1.05 'Alfa Slab One', 'Outfit', serif; color: #fff; text-shadow: 0 2px 6px #000a; }
+  .pick .line { margin: .2em 0 .65em; font-size: 1.14em; line-height: 1.25; text-shadow: 0 1px 3px #000a; }
+  .pick .best { position: absolute; top: .5em; right: .5em; padding: .3em .65em .35em; border-radius: .35em; background: #0b1a35d9; font-size: 1.05em; line-height: 1.1; }
+  .pick .yours { position: absolute; top: 0; left: 0; padding: .4em .8em .45em .65em; border-radius: 0 0 .5em 0; background: #ffcf4a; color: #14294d; font-size: 1.05em; font-weight: 800; line-height: 1.1; }
+  .pick .verbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5em; }
+  .pick .verbs > span { display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; font-size: 1.04em; line-height: 1.16; white-space: nowrap; color: #cdd9f0; }
+  .pick i { display: grid; place-items: center; width: 4.3em; height: 4.3em; border: .2em solid #d9a53c; border-radius: 50%; background: #0c1626; color: #fff; font: 800 .92em/1 'Outfit', sans-serif; letter-spacing: .03em; }
+  .pick.on { border-color: #ffcf4a; }
+  .pick:active { transform: scale(.985); }
+  .pick:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-  /* Region Map Stops Grid Overlay (Risk Badges) */
-  .campaign-map-grid {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-  }
-  .campaign-stop {
-    position: absolute;
-    pointer-events: auto;
-    border: 2px solid rgba(255,255,255,0.95);
-    border-radius: 999px;
-    width: 52px;
-    height: 24px;
-    background: rgba(15, 23, 42, 0.95);
-    color: #e2e8f0;
-    text-align: center;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: all 0.15s ease;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.85);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transform: translate(-50%, -50%);
-  }
-  .campaign-stop:hover {
-    border-color: #facc15;
-    transform: translate(-50%, -50%) scale(1.15);
-    background: rgba(30, 41, 59, 0.98);
-    box-shadow: 0 0 14px rgba(250,204,21,0.8);
-  }
-  .campaign-stop.selected {
-    border-color: #facc15;
-    background: linear-gradient(135deg, #d97706, #92400e);
-    box-shadow: 0 0 16px rgba(251,191,36,0.9);
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-  .campaign-stop.locked {
-    opacity: 0.6;
-    filter: grayscale(0.75);
-    cursor: not-allowed;
-  }
-  .campaign-stop strong { display: none; }
-  .campaign-stop small { display: none; }
-  .campaign-stop .campaign-stars { color: #facc15; font: 900 10px/1 'Outfit', sans-serif; letter-spacing: 0.05em; display: inline-block; }
-
-  /* Integrated Cartography Map Cartouche Legend Box */
-  .tv-site-popup {
-    position: absolute;
-    bottom: clamp(6px, 1.2vmin, 10px);
-    left: clamp(8px, 1.5vw, 14px);
-    right: auto;
-    width: auto;
-    max-width: clamp(260px, 45vw, 340px);
-    height: auto;
-    background: rgba(10, 24, 48, 0.94);
-    border: 1.5px solid rgba(56, 189, 248, 0.75);
-    border-radius: 8px;
-    padding: 5px 10px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.85), inset 0 0 10px rgba(56,189,248,0.15);
-    backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    z-index: 10;
-    pointer-events: auto;
-    box-sizing: border-box;
-  }
-  .tv-site-popup-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-  .tv-site-popup-header {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-bottom: 1px;
-  }
-  .tv-site-popup-title {
-    font: 900 clamp(10px, 2.2vmin, 12px)/1 'Outfit', sans-serif;
-    color: #ffffff;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }
-  .tv-site-popup-meta {
-    font: 700 clamp(7px, 1.5vmin, 8.5px)/1.1 'Inter', sans-serif;
-    color: #38bdf8;
-    margin-bottom: 0px;
-    white-space: nowrap;
-  }
-  .tv-site-popup-brief {
-    display: none;
-  }
-  .tv-cartouche-launch-btn {
-    font: 900 clamp(8.5px, 1.8vmin, 10.5px)/1 'Outfit', sans-serif;
-    color: #0f172a;
-    background: linear-gradient(135deg, #fde047 0%, #f97316 100%);
-    border: 1.5px solid #fef08a;
-    padding: 6px 12px;
-    border-radius: 6px;
-    white-space: nowrap;
-    cursor: pointer;
-    letter-spacing: 0.06em;
-    box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
-    transition: transform 0.1s ease, filter 0.1s ease;
-    pointer-events: auto;
-  }
-  .tv-cartouche-launch-btn:hover {
-    transform: scale(1.05);
-    filter: brightness(1.15);
-  }
-  .tv-cartouche-launch-btn:active {
-    transform: scale(0.95);
-  }
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    box-shadow: 0 0 14px rgba(34, 197, 94, 0.5);
-    white-space: nowrap;
-    transition: transform 0.15s ease;
-    flex-shrink: 0;
-  }
-  .tv-deploy-btn:hover { transform: scale(1.03); }
-
-  /* Region Navigation Tabs */
-  .tv-region-tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: clamp(2px, 0.4vmin, 4px);
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
-  .tv-region-tab {
-    background: rgba(3, 7, 18, 0.7);
-    border: 1px solid #475569;
-    color: #94a3b8;
-    border-radius: 5px;
-    padding: clamp(2px, 0.5vmin, 4px) clamp(6px, 1.2vw, 9px);
-    font: 800 clamp(8px, 1.8vmin, 9.5px)/1 'Outfit', sans-serif;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-    transition: all 0.15s ease;
-  }
-  .tv-region-tab.active {
-    background: linear-gradient(135deg, #0284c7, #0369a1);
-    border-color: #38bdf8;
-    color: #ffffff;
-    box-shadow: 0 0 10px rgba(56,189,248,0.4);
-  }
-  .tv-region-tab.locked { opacity: 0.45; cursor: not-allowed; }
-
-  /* Storm Dossier Grid inside TV screen (Full-Screen Edge-to-Edge Responsive) */
-  .tv-storm-dossier-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: clamp(6px, 1.2vw, 10px);
-    flex: 1;
-    min-height: 0;
-    margin: clamp(2px, 0.4vmin, 4px) 0;
-  }
-  .tv-storm-dossier-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: rgba(10, 25, 47, 0.88);
-    border: 1.5px solid #475569;
-    border-radius: clamp(8px, 1.5vmin, 12px);
-    padding: clamp(6px, 1.2vmin, 10px);
-    cursor: pointer;
-    transition: all 0.18s ease;
-    min-height: 0;
-  }
-  .tv-storm-dossier-card:hover {
-    border-color: #38bdf8;
-    background: rgba(2, 132, 199, 0.16);
-    transform: translateY(-1px);
-  }
-  .tv-storm-dossier-card.selected {
-    border-color: #facc15;
-    background: rgba(202, 138, 4, 0.22);
-    box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
-  }
-  .dossier-icon { font-size: clamp(20px, 4.5vmin, 28px); display: flex; align-items: center; justify-content: center; margin-bottom: 2px; }
-  .dossier-info h3 { margin: 0 0 1px; font: 900 clamp(11px, 2.4vmin, 14px)/1 'Outfit', sans-serif; color: #ffffff; }
-  .dossier-tag { font: 800 clamp(7.5px, 1.6vmin, 8.5px)/1 'Inter', sans-serif; color: #38bdf8; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
-  .dossier-info p { margin: 0 0 clamp(2px, 0.4vmin, 4px); font: 600 clamp(7.5px, 1.6vmin, 9px)/1.25 'Inter', sans-serif; color: #cbd5e1; }
-  .dossier-verbs { font: 900 clamp(8px, 1.8vmin, 9.5px)/1 'Inter', sans-serif; color: #fde047; margin-bottom: 2px; }
-  .dossier-score { font: 900 clamp(8px, 1.8vmin, 9.5px)/1 'Inter', sans-serif; color: #22c55e; font-family: monospace; }
-  .campaign-stop:hover { border-color: #facc15; }
-  .campaign-stop strong { display: none; }
-  .campaign-stop small { display: none; }
-  .campaign-stop .campaign-stars { color: #facc15; font: 900 10.5px/1 'Outfit', sans-serif; }
-  /* [SW:CAMPAIGN:BRIEF] Sized for the cartouche it sits in rather than the panel
-     it was written for: the popup is narrow, and a brief that pushes the UNLEASH
-     button off the card is worse than one nobody reads. */
-  #campaignBrief {
-    margin-top: 5px;
-    padding-top: 5px;
-    border-top: 1px solid rgba(56, 189, 248, 0.25);
-    max-width: 46ch;
-    color: #bae6fd;
-    font: 600 8.5px/1.35 Inter, sans-serif;
-  }
-  /* [SW:CAMPAIGN:STAR_TOTAL] */
-  .tv-campaign-star-total {
-    margin-left: auto;
-    padding: 2px 8px;
-    border: 1px solid rgba(251, 191, 36, 0.55);
-    border-radius: 3px;
-    background: rgba(251, 191, 36, 0.12);
-    color: #fbbf24;
-    font: 900 9px/1.1 'Inter', sans-serif;
-    letter-spacing: 0.12em;
-    text-shadow: none;
-    white-space: nowrap;
-  }
+  /* [SW:UI:WEATHER_MAP] The weather, on the back of the same paper. setWeatherPage
+     draws it. Ten counties on one map, because a stop you cannot see is a stop you
+     cannot want. Black ink and one red, like the rest of the paper. */
+  #campaignMapModal { --ink: #211e1a; --red: #b0261c; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.75fr) minmax(0, 1fr); gap: .7em 1.5em; background: var(--grain, none), #e4dfd1; color: var(--ink); font-family: 'PT Serif', Georgia, serif; }
+  #campaignMapModal > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.4em; padding-bottom: .45em; border-bottom: .22em double var(--ink); }
+  #campaignMapModal h2 { font: 700 2.3em/1 'UnifrakturCook', 'Libre Caslon Condensed', Georgia, serif; white-space: nowrap; }
+  #campaignMapModal header span { font-size: 1.12em; line-height: 1.2; white-space: nowrap; }
+  #campaignMapModal header .tv-act { margin-left: auto; background: none; border: 2px solid var(--ink); border-radius: 0; color: var(--ink); font: 700 clamp(12.5px, 1.25em, 19px)/1.1 'PT Serif', Georgia, serif; padding: 0 1.4em; }
+  #campaignMapModal svg { display: block; width: 100%; height: 100%; min-height: 0; overflow: visible; }
+  #campaignMapModal .tv-act:focus-visible { outline-color: var(--red); }
+  .wx-stop { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+  .wx-stop path { fill: #efeadd; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+  .wx-stop text { fill: var(--ink); font: 700 15px 'Libre Caslon Condensed', Georgia, serif; text-anchor: middle; pointer-events: none; }
+  .wx-stop .stars { font: 400 13px 'PT Serif', Georgia, serif; fill: #211e1a3d; letter-spacing: 1px; }
+  .wx-stop .stars tspan { fill: var(--red); }
+  .wx-stop.shut path { fill: url(#wxHatch); }
+  .wx-stop.shut text { fill: #211e1a99; }
+  .wx-stop.booked path { fill: #f3cfc3; stroke: var(--red); stroke-width: 3.4; }
+  .wx-stop.shut.look path { fill: #ddd5c4; stroke-width: 3.4; }
+  .wx-stop:focus-visible path { stroke-dasharray: 7 4; }
+  .wx-ink { fill: none; stroke: #211e1a80; stroke-width: 1; pointer-events: none; }
+  .wx-word { fill: #211e1acc; font: italic 400 13px 'PT Serif', Georgia, serif; pointer-events: none; }
+  #campaignMapModal article { display: flex; flex-direction: column; justify-content: center; gap: .5em; min-height: 0; padding-left: 1.3em; border-left: 1px solid #211e1a66; }
+  #campaignMapModal canvas { flex: 1 1 0; width: 100%; min-height: 0; max-height: 14em; object-fit: cover; }
+  #campaignMapModal h3 { font: 700 2.3em/1.02 'Libre Caslon Condensed', Georgia, serif; }
+  #campaignBrief { font-size: 1.16em; line-height: 1.3; text-wrap: pretty; }
+  #wxFacts { font-size: 1.12em; line-height: 1.35; font-weight: 700; }
+  #wxFacts em { font-style: normal; color: var(--red); letter-spacing: .06em; }
+  #wxFacts i { font-style: normal; color: #211e1a38; letter-spacing: .06em; }
+  #btnLaunchFromMap { flex: 0 0 auto; width: 100%; border-radius: 0; background: var(--ink); color: #f3eee1; font: 700 clamp(12.5px, 1.3em, 20px)/1.1 'PT Serif', Georgia, serif; }
+  #btnLaunchFromMap:disabled { background: #211e1a26; color: #211e1aa6; cursor: default; }
   .campaign-hud-chip { margin: 4px 0 0; color: #fde68a; font: 900 9px/1.2 Inter, sans-serif; letter-spacing: 0.07em; }
   .campaign-next-btn[hidden] { display: none !important; }
-  @media (max-width: 760px), (max-height: 540px) {
-    .campaign-map { margin: 8px 0 5px; padding: 7px; }
-    .campaign-map-grid { gap: 5px; }
-    .campaign-stop { min-height: 55px; padding: 5px; }
-    .campaign-stop strong { font-size: 8px; }
-    .campaign-stop small { display: none; }
-    .campaign-stop .campaign-stars { margin-top: 4px; font-size: 8px; }
-  }
-
   /* PAUSE_OVERLAY_HIT_TEST_V1: hidden pause controls cannot intercept gameplay or QA taps. */
   #pauseOverlay { position: absolute; inset: 0; z-index: 95000 !important; background: rgba(3,7,18,0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; pointer-events: none !important; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
   #pauseOverlay.active { opacity: 1; visibility: visible; pointer-events: auto !important; transition: opacity 0.2s ease; }
@@ -1753,270 +1472,36 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
         </div>
       </div>
 
-      <!-- ========================================================= -->
-      <!-- CHANNEL 4: REGION WEATHER RADAR MAP (MAP + SITE POPUP)    -->
-      <!-- ========================================================= -->
+      <!-- CHANNEL 4. [SW:UI:WEATHER_MAP] -->
       <div class="tv-channel-view hidden" id="campaignMapModal" hidden aria-hidden="true">
-        <div class="tv-subchannel-header">
-          <div class="tv-subchannel-title">
-            REGION · KSWX ACTION DOPPLER 4
-            <!-- [SW:CAMPAIGN:STAR_TOTAL] renderCampaignMap has always written the
-                 campaign star total to #campaignStarTotal. The element was never
-                 in the markup, so the write was a guarded no-op and the total has
-                 never been shown to anyone. -->
-            <span class="tv-campaign-star-total" id="campaignStarTotal">0/30 STARS</span>
-          </div>
-          <button type="button" class="tv-subchannel-back-btn" onclick="closeCampaignMapModal()">⮌ CH 8: RETURN</button>
-        </div>
-
-        <div class="tv-region-tabs">
-          <button type="button" class="tv-region-tab active" id="tvRegionTab0" onclick="switchCampaignRegion(0)">★ 1. HEARTLAND TOUR</button>
-          <button type="button" class="tv-region-tab" id="tvRegionTab1" onclick="switchCampaignRegion(1)">★ 2. COASTAL BAYOU</button>
-          <button type="button" class="tv-region-tab" id="tvRegionTab2" onclick="switchCampaignRegion(2)">★ 3. METRO ROW</button>
-        </div>
-
-        <!-- Geographic Territory Map Screen (Risk Style) -->
-        <div class="tv-radar-map-wrapper">
-          <svg class="tv-risk-map-svg" viewBox="0 0 880 250" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <linearGradient id="riskGradLincoln" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ea580c"/>
-                <stop offset="100%" stop-color="#9a3412"/>
-              </linearGradient>
-              <linearGradient id="riskGradPrairie" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#eab308"/>
-                <stop offset="100%" stop-color="#a16207"/>
-              </linearGradient>
-              <linearGradient id="riskGradGrain" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#16a34a"/>
-                <stop offset="100%" stop-color="#14532d"/>
-              </linearGradient>
-              <linearGradient id="riskGradStateFair" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#9333ea"/>
-                <stop offset="100%" stop-color="#581c87"/>
-              </linearGradient>
-              <linearGradient id="riskGradBayou" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#0d9488"/>
-                <stop offset="100%" stop-color="#115e59"/>
-              </linearGradient>
-              <linearGradient id="riskGradPelican" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#0284c7"/>
-                <stop offset="100%" stop-color="#0369a1"/>
-              </linearGradient>
-              <linearGradient id="riskGradPortDelta" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#6366f1"/>
-                <stop offset="100%" stop-color="#312e81"/>
-              </linearGradient>
-              <linearGradient id="riskGradSkyline" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#0284c7"/>
-                <stop offset="100%" stop-color="#0f172a"/>
-              </linearGradient>
-              <linearGradient id="riskGradRail" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#d97706"/>
-                <stop offset="100%" stop-color="#18181b"/>
-              </linearGradient>
-              <linearGradient id="riskGradBroadcast" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#2563eb"/>
-                <stop offset="100%" stop-color="#1e1b4b"/>
-              </linearGradient>
-              <filter id="riskShadow" x="-10%" y="-10%" width="130%" height="130%">
-                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.75"/>
-              </filter>
-            </defs>
-
-            <!-- Grid & Compass -->
-            <path d="M 0 65 L 880 65 M 0 130 L 880 130 M 0 195 L 880 195 M 175 0 L 175 260 M 440 0 L 440 260 M 700 0 L 700 260" stroke="rgba(56, 189, 248, 0.10)" stroke-width="0.8" stroke-dasharray="4,4"/>
-
-            <!-- Route Arrows / Dashed Highway Lines -->
-            <path id="svgMapRoutes" d="M 100 55 Q 260 25, 420 55 Q 580 85, 740 55 M 100 200 Q 300 175, 500 200 Q 700 225, 840 200" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.45"/>
-
-            <!-- HEARTLAND TERRITORIES — Tessellating County Map
-                 Shared borders:
-                   TOP-EDGE:    M 15,12 C 180,5  350,8  420,18 C 510,6  670,4  855,15
-                   BOTTOM-EDGE: M 15,248 C 120,242  280,238  420,235 C 560,238  720,242  855,248
-                   RIVER (vertical shared border):
-                     420,18 C 430,55  415,90  425,130 C 435,165  418,200  420,235
-                   MIDLINE (horizontal shared border, left side):
-                     15,125 C 100,118  220,122  320,130 C 360,133  395,131  425,130
-                   MIDLINE (horizontal shared border, right side):
-                     425,130 C 480,128  580,124  660,128 C 730,132  800,130  855,125
-            -->
-            <g id="svgRegionGroup0">
-              <!-- Territory 0: LINCOLN COUNTY (top-left) -->
-              <g class="risk-territory selected" id="riskTerritory0" onclick="handleTerritoryClick(0)">
-                <path class="risk-territory-shape" d="
-                  M 15,12 C 180,5  350,8  420,18
-                  C 430,55  415,90  425,130
-                  C 395,131  360,133  320,130 C 220,122  100,118  15,125
-                  Z
-                " fill="url(#riskGradLincoln)" stroke="#0f172a" stroke-width="2.5" filter="url(#riskShadow)"/>
-                <text x="210" y="72" class="risk-territory-label">LINCOLN COUNTY</text>
-              </g>
-
-              <!-- Territory 1: PRAIRIE JUNCTION (top-right) -->
-              <g class="risk-territory" id="riskTerritory1" onclick="handleTerritoryClick(1)">
-                <path class="risk-territory-shape" d="
-                  M 420,18 C 510,6  670,4  855,15
-                  L 855,125
-                  C 800,130  730,132  660,128 C 580,124  480,128  425,130
-                  C 415,90  430,55  420,18
-                  Z
-                " fill="url(#riskGradPrairie)" stroke="#0f172a" stroke-width="2.5" filter="url(#riskShadow)"/>
-                <text x="640" y="72" class="risk-territory-label">PRAIRIE JUNCTION</text>
-              </g>
-
-              <!-- Territory 2: GRAIN BELT (bottom-left) -->
-              <g class="risk-territory" id="riskTerritory2" onclick="handleTerritoryClick(2)">
-                <path class="risk-territory-shape" d="
-                  M 15,125 C 100,118  220,122  320,130 C 360,133  395,131  425,130
-                  C 435,165  418,200  420,235
-                  C 280,238  120,242  15,248
-                  Z
-                " fill="url(#riskGradGrain)" stroke="#0f172a" stroke-width="2.5" filter="url(#riskShadow)"/>
-                <text x="210" y="185" class="risk-territory-label">GRAIN BELT</text>
-              </g>
-
-              <!-- Territory 3: STATE FAIR (bottom-right) -->
-              <g class="risk-territory" id="riskTerritory3" onclick="handleTerritoryClick(3)">
-                <path class="risk-territory-shape" d="
-                  M 425,130 C 480,128  580,124  660,128 C 730,132  800,130  855,125
-                  L 855,248
-                  C 720,242  560,238  420,235
-                  C 418,200  435,165  425,130
-                  Z
-                " fill="url(#riskGradStateFair)" stroke="#0f172a" stroke-width="2.5" filter="url(#riskShadow)"/>
-                <text x="640" y="185" class="risk-territory-label">STATE FAIR</text>
-              </g>
-
-              <!-- Blue Creek / Heartland River (follows the vertical shared border) -->
-              <path d="M 420,18 C 430,55  415,90  425,130 C 435,165  418,200  420,235" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
-              <!-- Tributary creek (feeds from northwest into the river) -->
-              <path d="M 120,45 Q 220,65  320,80 Q 370,95  420,108" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-            </g>
-
-            <!-- COASTAL BAYOU TERRITORIES -->
-            <g id="svgRegionGroup1" style="display:none;">
-              <!-- Territory 0: BAYOU BEND MARINA -->
-              <g class="risk-territory selected" id="riskCoastalTerritory0" onclick="handleTerritoryClick(0)">
-                <path class="risk-territory-shape" d="M 35 25 C 135 15, 245 20, 345 30 C 365 75, 340 120, 295 135 C 205 145, 105 140, 35 110 Z" fill="url(#riskGradBayou)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="190" y="48" class="risk-territory-label">BAYOU BEND MARINA</text>
-              </g>
-
-              <!-- Territory 1: PELICAN KEY BOARDWALK -->
-              <g class="risk-territory" id="riskCoastalTerritory1" onclick="handleTerritoryClick(1)">
-                <path class="risk-territory-shape" d="M 360 25 C 500 15, 640 15, 725 35 C 740 85, 710 125, 645 135 C 510 140, 380 130, 350 80 Z" fill="url(#riskGradPelican)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="540" y="48" class="risk-territory-label">PELICAN KEY BOARDWALK</text>
-              </g>
-
-              <!-- Territory 2: PORT DELTA REFINERY -->
-              <g class="risk-territory" id="riskCoastalTerritory2" onclick="handleTerritoryClick(2)">
-                <path class="risk-territory-shape" d="M 80 130 C 260 145, 480 140, 680 145 C 780 155, 800 200, 750 240 C 530 245, 310 245, 80 235 Z" fill="url(#riskGradPortDelta)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="420" y="162" class="risk-territory-label">PORT DELTA REFINERY</text>
-              </g>
-
-              <!-- Coastal Water Channels & Intracoastal Waterway -->
-              <path d="M 30 90 Q 200 110, 360 85 Q 520 60, 730 85" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
-              <path d="M 20 180 Q 250 160, 480 190 Q 650 210, 850 180" fill="none" stroke="#0284c7" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
-            </g>
-
-            <!-- METRO ROW TERRITORIES -->
-            <g id="svgRegionGroup2" style="display:none;">
-              <!-- Territory 0: SKYLINE PLAZA -->
-              <g class="risk-territory selected" id="riskMetroTerritory0" onclick="handleTerritoryClick(0)">
-                <path class="risk-territory-shape" d="M 40 25 C 150 15, 260 20, 360 30 C 375 80, 350 125, 305 135 C 215 145, 115 140, 40 110 Z" fill="url(#riskGradSkyline)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="200" y="48" class="risk-territory-label">SKYLINE PLAZA</text>
-              </g>
-
-              <!-- Territory 1: GRAND CENTRAL TERMINAL -->
-              <g class="risk-territory" id="riskMetroTerritory1" onclick="handleTerritoryClick(1)">
-                <path class="risk-territory-shape" d="M 380 25 C 520 15, 660 15, 745 35 C 760 85, 730 125, 665 135 C 530 140, 400 130, 370 80 Z" fill="url(#riskGradRail)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="560" y="48" class="risk-territory-label">GRAND CENTRAL</text>
-              </g>
-
-              <!-- Territory 2: BROADCAST HEIGHTS -->
-              <g class="risk-territory" id="riskMetroTerritory2" onclick="handleTerritoryClick(2)">
-                <path class="risk-territory-shape" d="M 80 130 C 260 145, 480 140, 680 145 C 780 155, 800 200, 750 240 C 530 245, 310 245, 80 235 Z" fill="url(#riskGradBroadcast)" stroke="#0f172a" stroke-width="3.5" filter="url(#riskShadow)"/>
-                <text x="420" y="162" class="risk-territory-label">BROADCAST HEIGHTS</text>
-              </g>
-
-              <!-- Metro Transit Highway & Light Rail Tracks -->
-              <path d="M 40 85 Q 220 105, 380 80 Q 540 55, 750 80" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
-              <path d="M 30 175 Q 260 155, 490 185 Q 660 205, 860 175" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="8,6" stroke-linecap="round" opacity="0.85"/>
-            </g>
-          </svg>
-
-          <!-- 4 Geographic Waypoints Grid Overlay (Risk Pill Badges) -->
-          <div class="campaign-map-grid" id="campaignMapGrid"></div>
-          
-          <!-- Integrated Cartouche Legend Box inside Map -->
-          <div class="tv-site-popup" id="tvSitePopup">
-            <div class="tv-site-popup-info">
-              <div class="tv-site-popup-header">
-                <span class="live-dot" style="font-size:8.5px;">[LIVE]</span>
-                <span class="tv-site-popup-title" id="tvSitePopupName">LINCOLN COUNTY</span>
-                <span class="tv-card-badge" id="tvSitePopupStation">KSWX 8</span>
-              </div>
-              <div class="tv-site-popup-meta" id="tvSitePopupMeta">TARGET: 45,000 PTS · ★ 0/3</div>
-              <!-- [SW:CAMPAIGN:BRIEF] Ten counties carry an authored brief, this
-                   element was written on every render, and it was display:none --
-                   so none of them was ever read. The map is where a stop is
-                   chosen, which is the one place the brief is worth anything. -->
-              <div id="campaignBrief"></div>
-            </div>
-            <button type="button" class="tv-cartouche-launch-btn" id="btnLaunchFromMap" onclick="triggerTvPowerLaunch()">⚡ UNLEASH</button>
-          </div>
-        </div>
+        <header>
+          <h2>The Daily Warning</h2>
+          <span>The weather, county by county</span>
+          <span id="campaignStarTotal"></span>
+          <button type="button" class="tv-act" onclick="closeCampaignMapModal()">Back</button>
+        </header>
+        <svg viewBox="0 0 540 292" role="group" aria-label="County map">
+          <defs><pattern id="wxHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d8d1c0"/><path d="M0 0V7" stroke="#211e1a2e" stroke-width="1.6"/></pattern></defs>
+          <g id="wxSea"></g>
+          <g id="campaignMapGrid"></g>
+          <g id="wxOver"></g>
+        </svg>
+        <article aria-live="polite">
+          <canvas id="wxPhoto" width="520" height="230" aria-hidden="true"></canvas>
+          <h3 id="wxName"></h3>
+          <p id="campaignBrief"></p>
+          <p id="wxFacts"></p>
+          <button type="button" class="tv-act" id="btnLaunchFromMap" onclick="triggerTvPowerLaunch()">Start the storm here</button>
+        </article>
       </div>
 
-      <!-- ========================================================= -->
-      <!-- CHANNEL 6: STORM CLASSIFICATION DOSSIER                  -->
-      <!-- ========================================================= -->
+      <!-- CHANNEL 6. [SW:UI:STORM_PICKER] -->
       <div class="tv-channel-view hidden" id="stormSelectModal" hidden aria-hidden="true">
-        <div class="tv-subchannel-header">
-          <div class="tv-subchannel-title">
-            STORM CLASSIFICATION · BUREAU CHANNEL 6
-          </div>
-          <button type="button" class="tv-subchannel-back-btn" onclick="closeStormSelectModal()">⮌ CH 8: RETURN</button>
-        </div>
-
-        <div class="tv-storm-dossier-grid">
-          <div class="tv-storm-dossier-card selected" id="dossierCardTornado" onclick="selectDossierStorm('tornado')">
-            <div class="dossier-icon">1</div>
-            <div class="dossier-info">
-              <h3>CLASS I: TORNADO</h3>
-              <span class="dossier-tag">THE CLASSIC VORTEX</span>
-              <p>Serpentine condensation funnel, high ground mobility, Rankine inward suction pull & ballistic launch.</p>
-              <div class="dossier-verbs">VERBS: <b>SPACE (PULL / LAUNCH)</b></div>
-              <div class="dossier-score" id="dossierScoreTornado">BEST: 0 PTS</div>
-            </div>
-          </div>
-
-          <div class="tv-storm-dossier-card" id="dossierCardSupercell" onclick="selectDossierStorm('supercell')">
-            <div class="dossier-icon">2</div>
-            <div class="dossier-info">
-              <h3>CLASS II: SUPERCELL</h3>
-              <span class="dossier-tag">MESOCYCLONE HEAVYWEIGHT</span>
-              <p>Rotating wall cloud, localized downbursts, 800-particle hail shimmer corridor & lightning bolts.</p>
-              <div class="dossier-verbs">VERBS: <b>E (LIGHTNING ZAP)</b></div>
-              <div class="dossier-score" id="dossierScoreSupercell">BEST: 0 PTS</div>
-            </div>
-          </div>
-
-          <div class="tv-storm-dossier-card" id="dossierCardDerecho" onclick="selectDossierStorm('derecho')">
-            <div class="dossier-icon">3</div>
-            <div class="dossier-info">
-              <h3>CLASS III: DERECHO</h3>
-              <span class="dossier-tag">STRAIGHT-LINE WIND SHELF</span>
-              <p>Wide bow echo wind shelf, high-speed microburst gale blasts & multi-block structural sweep.</p>
-              <div class="dossier-verbs">VERBS: <b>Q (GUST BLAST)</b></div>
-              <div class="dossier-score" id="dossierScoreDerecho">BEST: 0 PTS</div>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex; justify-content:flex-end; margin-top:4px;">
-          <button type="button" class="tv-action-btn primary" onclick="closeStormSelectModal()">CONFIRM STORM FORM & RETURN</button>
-        </div>
+        <header>
+          <h2>Pick your storm</h2>
+          <button type="button" class="tv-act" onclick="closeStormSelectModal()">Back</button>
+        </header>
+        <div class="pick-row" id="stormPicks"></div>
       </div>
     </div>
 
@@ -2346,7 +1831,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
           </div>
         </div>
       </div>
-      <div class="foot"><div class="np-finale-signoff">KSWX-7 signs off. The cameras never left.</div><button type="button" class="go" id="btnFinaleRead">Read today’s paper</button></div>
+      <div class="foot"><div class="np-finale-signoff">KSWX 8 signs off. The cameras never left.</div><button type="button" class="go" id="btnFinaleRead">Read today’s paper</button></div>
     </section>
   </div>
 </div>
@@ -2362,7 +1847,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       Turn your device sideways to rejoin the storm.
     </div>
     <div class="rotate-gate-tap">TAP ANYWHERE FOR FULLSCREEN</div>
-    <div class="rotate-gate-sig">KSWX-7 &nbsp;&bull;&nbsp; SEVERE WEATHER DESK</div>
+    <div class="rotate-gate-sig">KSWX 8 &nbsp;&bull;&nbsp; SEVERE WEATHER DESK</div>
   </div>
 </div>
 
@@ -2511,8 +1996,9 @@ let activeAudioVoices = [];
 let ambientAudioLoops = new Map();
 let ambientTargetState = { moving: false, efMultiplier: 1, pullActive: false };
 let headlineDuckTimer = 0;
-const MAX_AUDIO_VOICES = 18;
+const MAX_AUDIO_VOICES = 24;
 const AUDIO_EVENT_LIMIT = 30;
+const MASTER_AUDIO_LEVEL = 0.76;
 const AUDIO_BUS_BASE_GAINS = Object.freeze({ ambience: 0.72, effects: 0.68, music: 1.00, news: 0.82 });
 const recentAudioEvents = [];
 let qaSoloBus = null;
@@ -2522,17 +2008,50 @@ const GLASS_COOLDOWN_SECONDS = 0.32;
 const MAX_GLASS_VOICES = 1;
 const AUDIO_VARIANTS = {
   click: ['click_1'],
+  sale: ['sale_1'],
   glass: ['material_glass_1', 'material_glass_2'],
   shatter: ['material_wood_1', 'material_masonry_1', 'material_glass_1'],
-  explode: ['material_masonry_1', 'material_concrete_1', 'material_metal_1'],
+  explode: ['material_masonry_1', 'material_masonry_2', 'material_concrete_1', 'material_concrete_2', 'material_metal_1'],
+  collapse: ['collapse_1', 'collapse_2'],
+  wreck: ['wreck_1'],
   zap: ['grid_snap_1', 'grid_snap_2'],
+  bolt: ['bolt_1', 'bolt_2'],
+  crack: ['crack_1', 'crack_2'],
+  thunder: ['thunder_1', 'thunder_2', 'thunder_3'],
   gust: ['gust_surge_1', 'gust_surge_2'],
   pull: ['pull_rise_1', 'pull_rise_2'],
-  hail: ['hail_1', 'hail_2'],
+  hail: ['hail_1'],
+  blast: ['blast_1'],
+  sweep: ['sweep_1'],
+  burst: ['burst_1'],
+  gale: ['gale_1'],
+  touchdown: ['gust_surge_2'],
   splash: ['splash_1', 'splash_2'],
-  siren: ['siren_1'],
-  moo: ['moo_1']
+  siren: ['siren_1', 'siren_2'],
+  warning: ['siren_1'],
+  morning: ['morning_1'],
+  hen: ['hen_1'],
+  sip: ['sip_1'],
+  moo: ['moo_1', 'moo_2']
 };
+// [gain, priority] of anything that is not an ordinary bang.
+const SOUND_LEVELS = { click: [0.42, 4], sale: [0.62, 5], siren: [0.48, 3], warning: [0.6, 5], morning: [0.9, 5], hen: [0.6, 5], sip: [0.8, 5], collapse: [0.92, 6], splash: [0.85, 4], explode: [0.8, 3], shatter: [0.8, 3], touchdown: [0.8, 6] };
+// The storm's own voice: [gain, priority, how far the background steps back for it].
+const ABILITY_SOUNDS = {
+  pull: [0.95, 6, 0.25], gust: [0.96, 6, 0.4], zap: [0.72, 5, 0],
+  hail: [0.92, 6, 0.3], blast: [1, 7, 0.55], bolt: [1, 7, 0.6], crack: [0.62, 5, 0],
+  sweep: [0.96, 6, 0.4], burst: [1, 7, 0.55], gale: [0.62, 6, 0]
+};
+
+// [SW:AUDIO:STORM_BEDS] What a storm sounds like when it is not hitting anything.
+// [clip, standing still, added at full speed, added at full size, how much it breathes].
+const STORM_BEDS = {
+  tornado: [['loop_roar', 0.16, 0.07, 0.30, 0.14], ['loop_howl', 0.02, 0.08, 0.04, 0.5], ['loop_debris', 0.01, 0.05, 0.10, 0.5], ['loop_rain', 0.03, 0, 0, 0.3]],
+  supercell: [['loop_rain', 0.15, 0.02, 0.09, 0.18], ['loop_hail', 0.06, 0.02, 0.08, 0.55], ['loop_growl', 0.16, 0.05, 0.24, 0.3]],
+  derecho: [['loop_gale', 0.17, 0.09, 0.17, 0.38], ['loop_howl', 0.03, 0.07, 0.05, 0.6], ['loop_debris', 0.02, 0.06, 0.07, 0.5], ['loop_rain', 0.04, 0.01, 0.03, 0.4]],
+  opening: [['loop_howl', 0, 0, 0, 0.3], ['loop_roar', 0, 0, 0, 0.1]]
+};
+let ambientBed = '';
 const MATERIAL_AUDIO_FAMILIES = new Set(['wood', 'metal', 'glass', 'masonry', 'concrete', 'utility', 'vehicle', 'carnival', 'tree', 'roof']);
 
 function initAudioGraph() {
@@ -2543,7 +2062,7 @@ function initAudioGraph() {
   musicGain = audioCtx.createGain();
   newsGain = audioCtx.createGain();
   newsDuckingGain = audioCtx.createGain();
-  masterGain.gain.value = isAudioMuted ? 0 : 0.92;
+  masterGain.gain.value = isAudioMuted ? 0 : MASTER_AUDIO_LEVEL;
   ambienceGain.gain.value = AUDIO_BUS_BASE_GAINS.ambience;
   effectsGain.gain.value = AUDIO_BUS_BASE_GAINS.effects;
   musicGain.gain.value = AUDIO_BUS_BASE_GAINS.music;
@@ -2554,7 +2073,13 @@ function initAudioGraph() {
   musicGain.connect(newsDuckingGain);
   newsGain.connect(masterGain);
   newsDuckingGain.connect(masterGain);
-  masterGain.connect(audioCtx.destination);
+  // A bolt on top of a blast on top of a courthouse used to add up to more than there
+  // is, and simply tear. This leans on the loud moments and lifts the quiet ones.
+  const limiter = audioCtx.createDynamicsCompressor();
+  limiter.threshold.value = -6; limiter.knee.value = 8; limiter.ratio.value = 14;
+  limiter.attack.value = 0.003; limiter.release.value = 0.22;
+  masterGain.connect(limiter);
+  limiter.connect(audioCtx.destination);
 }
 
 async function loadStormAudioAssets() {
@@ -2583,6 +2108,7 @@ async function loadStormAudioAssets() {
     ]);
     stormAudioManifest = await manifestResponse.json();
     stormAudioBuffer = await audioCtx.decodeAudioData(await spriteResponse.arrayBuffer());
+    alignStormAudio();
     stormAudioReady = true;
     ensureAmbientLoops();
     populateAudioLabClips();
@@ -2594,6 +2120,18 @@ async function loadStormAudioAssets() {
     return false;
   });
   return stormAudioLoadPromise;
+}
+
+// The sound file opens with one tick at a known time. The play page carries it as an
+// MP3, and browsers disagree about how much silence they leave in front of one: find
+// the tick, and everything else is out by the same amount.
+function alignStormAudio() {
+  if (!stormAudioManifest.tick) return;
+  const data = stormAudioBuffer.getChannelData(0), rate = stormAudioBuffer.sampleRate;
+  let top = 0, at = 0;
+  for (let i = 0; i < Math.min(data.length, rate * 0.19); i++) if (Math.abs(data[i]) > top) { top = Math.abs(data[i]); at = i; }
+  const late = top > 0.05 ? at / rate - stormAudioManifest.tick : 0;
+  if (Math.abs(late) > 0.0005) for (const clip of Object.values(stormAudioManifest.clips)) clip.offset += late;
 }
 
 function initAudio() {
@@ -2609,7 +2147,7 @@ function setMasterAudioEnabled(enabled) {
   if (!audioCtx || !masterGain) return;
   const now = audioCtx.currentTime;
   masterGain.gain.cancelScheduledValues(now);
-  masterGain.gain.setTargetAtTime(enabled ? 0.92 : 0, now, 0.035);
+  masterGain.gain.setTargetAtTime(enabled ? MASTER_AUDIO_LEVEL : 0, now, 0.035);
 }
 
 function toggleAudioMute() {
@@ -3483,6 +3021,10 @@ function playStormClip(name, options = {}) {
   source.playbackRate.value = options.playbackRate ?? (0.94 + Math.random() * 0.12);
   gainNode.gain.value = requestedGain;
   if (panNode) panNode.pan.value = requestedPan;
+  if (panNode && Number.isFinite(options.panTo)) {
+    panNode.pan.setValueAtTime(requestedPan, now);
+    panNode.pan.linearRampToValueAtTime(THREE.MathUtils.clamp(options.panTo, -0.9, 0.9), now + clip.duration * 0.7);
+  }
   source.connect(gainNode);
   const outputBus = resolveAudioOutputBus(bus);
   if (panNode) {
@@ -3514,16 +3056,27 @@ function playStormLoop(name, initialGain = 0, bus = 'ambience') {
     recordAudioEvent({ clip: name, trigger: 'loop-start', gain: initialGain, pan: 0, bus, status: 'missing' });
     return null;
   }
-  const source = audioCtx.createBufferSource();
   const gainNode = audioCtx.createGain();
-  source.buffer = stormAudioBuffer;
-  source.loop = true;
-  source.loopStart = clip.offset;
-  source.loopEnd = clip.offset + clip.duration;
   gainNode.gain.value = initialGain;
-  source.connect(gainNode);
   gainNode.connect(resolveAudioOutputBus(bus));
-  source.start(audioCtx.currentTime, clip.offset);
+  // The same recording twice, half a turn apart, one in each ear. One mono file, a storm
+  // that is all the way round you.
+  const wide = bus === 'ambience' && typeof audioCtx.createStereoPanner === 'function';
+  const heard = (wide ? [[-0.75, 0], [0.75, 0.5]] : [[0, 0]]).map(([pan, turn]) => {
+    const side = audioCtx.createBufferSource();
+    side.buffer = stormAudioBuffer;
+    side.loop = true;
+    side.loopStart = clip.offset;
+    side.loopEnd = clip.offset + clip.duration;
+    if (pan) {
+      const ear = audioCtx.createStereoPanner();
+      ear.pan.value = pan;
+      side.connect(ear); ear.connect(gainNode);
+    } else side.connect(gainNode);
+    side.start(audioCtx.currentTime, clip.offset + clip.duration * turn);
+    return side;
+  });
+  const source = { stop: at => heard.forEach(side => side.stop(at)) };
   const voice = { name, bus, trigger: 'loop-start', source, gainNode, priority: 9, gain: initialGain, pan: 0, targetGain: initialGain, startedAt: audioCtx.currentTime, endTime: Infinity, loop: true, ended: false };
   ambientAudioLoops.set(name, voice);
   activeAudioVoices.push(voice);
@@ -3531,9 +3084,18 @@ function playStormLoop(name, initialGain = 0, bus = 'ambience') {
   return voice;
 }
 
-function ensureAmbientLoops() {
-  if (!stormAudioReady || !audioCtx) return;
-  ['loop_wind_low', 'loop_wind_close', 'loop_rumble', 'loop_grit', 'loop_pull_suction'].forEach(name => playStormLoop(name, 0));
+// Only this storm's layers run. Picking another one lets the old ones die away.
+function ensureAmbientLoops(bed = currentStorm) {
+  if (!stormAudioReady || !audioCtx || (ambientBed === bed && ambientAudioLoops.size)) return;
+  ambientBed = bed;
+  const layers = (STORM_BEDS[bed] || STORM_BEDS.tornado).map(layer => layer[0]);
+  if (bed === 'tornado') layers.push('loop_pull_suction');
+  for (const [name, voice] of [...ambientAudioLoops]) {
+    if (voice.bus !== 'ambience' || layers.includes(name)) continue;
+    stopAudioVoice(voice, 0.3);
+    ambientAudioLoops.delete(name);
+  }
+  layers.forEach(name => playStormLoop(name, 0));
   ['music_drive_low', 'music_drive_high'].forEach(name => playStormLoop(name, 0, 'music'));
 }
 
@@ -3542,6 +3104,7 @@ function setAmbientLoopGain(name, value, timeConstant = 0.12) {
   if (!voice || !audioCtx) return;
   const target = Math.max(0.0001, value);
   const previousTarget = voice.targetGain ?? 0;
+  if (Math.abs(target - previousTarget) < 0.004 && (target > 0.001 || previousTarget <= 0.001)) return;
   voice.targetGain = target;
   voice.gain = target;
   if ((previousTarget <= 0.001 && target > 0.001) || Math.abs(previousTarget - target) >= 0.08) {
@@ -3553,7 +3116,7 @@ function setAmbientLoopGain(name, value, timeConstant = 0.12) {
 }
 
 function updateStormSoundscape(speed, efMultiplier) {
-  if (!audioCtx || isBotMode) return;
+  if (!audioCtx || isBotMode || openingCinematicState.active) return;
   ensureAmbientLoops();
   const audible = runActive && !isPaused && !document.hidden && !isAudioMuted;
   const moving = audible && speed > 1;
@@ -3562,25 +3125,61 @@ function updateStormSoundscape(speed, efMultiplier) {
   const pullActive = audible && currentStorm === 'tornado' && activePullVortex;
   ambientTargetState = { moving, efMultiplier, pullActive };
 
-  setAmbientLoopGain('loop_wind_low', audible ? 0.16 + intensity * 0.11 : 0);
-  setAmbientLoopGain('loop_wind_close', moving ? 0.08 + speedFactor * 0.15 + intensity * 0.05 : 0.02 * intensity);
-  setAmbientLoopGain('loop_rumble', audible ? 0.08 + intensity * 0.16 : 0);
-  setAmbientLoopGain('loop_grit', moving ? 0.025 + speedFactor * 0.075 : 0);
-  setAmbientLoopGain('loop_pull_suction', pullActive ? 0.19 + intensity * 0.08 : 0);
+  // Each layer swells and drops on two slow waves that never line up, so three minutes
+  // of wind is not ten seconds of wind played eighteen times.
+  const clock = audioCtx.currentTime, forms = typeof stormForms === 'undefined' ? null : stormForms;
+  const lift = { loop_gale: forms?.gale > 0 ? 1.25 : 1, loop_howl: forms?.gale > 0 ? 1.4 : 1, loop_hail: forms?.hail > 0 ? 2.4 : 1, loop_rain: forms?.hail > 0 ? 1.3 : 1 };
+  (STORM_BEDS[currentStorm] || STORM_BEDS.tornado).forEach(([name, still, speeding, grown, breath], i) => {
+    const swell = 1 + breath * (0.6 * Math.sin(clock * 0.61 + i * 2.1) + 0.4 * Math.sin(clock * 1.37 + i * 4.3));
+    setAmbientLoopGain(name, audible ? (still + speedFactor * speeding + intensity * grown) * swell * (lift[name] || 1) : 0, audible ? 0.32 : 0.12);
+  });
+  if (currentStorm === 'tornado') setAmbientLoopGain('loop_pull_suction', pullActive ? 0.34 + intensity * 0.12 : 0);
   const comboHeat = audible ? THREE.MathUtils.clamp((comboMultiplier - 1) / 2.5, 0, 1) : 0;
   setAmbientLoopGain('music_drive_low', audible ? 0.22 + intensity * 0.06 : 0, 0.24);
   setAmbientLoopGain('music_drive_high', audible ? Math.max(0, comboHeat - 0.18) * 0.24 + intensity * 0.04 : 0, 0.20);
   const effectActivity = activeVoiceCount('effects');
   if (!qaSoloBus && effectsGain) {
     const effectsTarget = effectActivity >= 5 ? 0.54 : (effectActivity >= 3 ? 0.61 : AUDIO_BUS_BASE_GAINS.effects);
-    effectsGain.gain.setTargetAtTime(effectsTarget, audioCtx.currentTime, 0.08);
+    if (effectsTarget !== effectsGain.sentTo) effectsGain.gain.setTargetAtTime(effectsGain.sentTo = effectsTarget, audioCtx.currentTime, 0.08);
   }
   setMasterAudioEnabled(audible || (!runActive && !isAudioMuted));
 
   if (headlineDuckTimer > 0) headlineDuckTimer = Math.max(0, headlineDuckTimer - 1 / 60);
   const duckTarget = headlineDuckTimer > 0 ? 0.46 : 1;
-  const now = audioCtx.currentTime;
-  newsDuckingGain.gain.setTargetAtTime(duckTarget, now, headlineDuckTimer > 0 ? 0.045 : 0.18);
+  if (duckTarget !== newsDuckingGain.sentTo) newsDuckingGain.gain.setTargetAtTime(newsDuckingGain.sentTo = duckTarget, audioCtx.currentTime, headlineDuckTimer > 0 ? 0.045 : 0.18);
+}
+
+// The background gets out of the way of anything it is about to be compared with.
+function duckStormBed(amount) {
+  if (!audioCtx || !ambienceGain || qaSoloBus || !amount) return;
+  const now = audioCtx.currentTime, full = AUDIO_BUS_BASE_GAINS.ambience;
+  ambienceGain.gain.cancelScheduledValues(now);
+  ambienceGain.gain.setTargetAtTime(full * (1 - amount), now, 0.02);
+  ambienceGain.gain.setTargetAtTime(full, now + 0.3, 0.45);
+}
+
+// Light first. A flash inside the cloud is heard a moment after it is seen, and some of
+// them are heard by somebody else.
+let stormThunderAt = 0;
+function stormThunder(loud = 1) {
+  if (!audioCtx || !stormAudioReady || !runActive || audioCtx.currentTime < stormThunderAt) return;
+  stormThunderAt = audioCtx.currentTime + 4 + Math.random() * 4.5;
+  const pan = Math.random() * 1.2 - 0.6;
+  lcFxReady();
+  lcFxAfter(0.35 + Math.random() * 0.9, () => {
+    if (runActive) playStormClip(chooseAudioVariant(AUDIO_VARIANTS.thunder), { gain: (0.34 + Math.random() * 0.2) * loud, pan, priority: 3, trigger: 'storm:thunder' });
+  });
+}
+
+// The opening has weather of its own: a breeze on the farm that has stopped being one by
+// the time anybody has finished their coffee.
+function openingSoundscape(t) {
+  if (!audioCtx || isBotMode) return;
+  ensureAmbientLoops('opening');
+  const on = !isAudioMuted && !document.hidden, near = THREE.MathUtils.smoothstep(t, 2.5, 11);
+  const seen = t >= 5.9 && t < 8.15; // the one shot with the storm in it
+  setAmbientLoopGain('loop_howl', on ? 0.035 + 0.13 * near : 0, 0.4);
+  setAmbientLoopGain('loop_roar', on ? Math.max(seen ? 0.36 : 0, 0.01 + 0.42 * near * near) : 0, seen ? 0.1 : 0.25);
 }
 
 function panFromWorldX(x) {
@@ -3608,7 +3207,7 @@ function playMaterialSound(family, x = storm.pos.x, z = storm.pos.z, intensity =
   const variant = Math.random() < 0.5 ? 1 : 2;
   const distanceGain = distanceGainFromWorld(x, z, options.maxDistance ?? 145);
   return playStormClip('material_' + family + '_' + variant, {
-    gain: (options.gain ?? 0.70) * THREE.MathUtils.clamp(intensity, 0.35, 1.4) * distanceGain,
+    gain: (options.gain ?? 0.95) * THREE.MathUtils.clamp(intensity, 0.35, 1.4) * distanceGain,
     pan: panFromWorldX(x),
     priority: options.priority ?? 2,
     playbackRate: 0.93 + Math.random() * 0.14,
@@ -3641,6 +3240,9 @@ function triggerHaptic(type = 'light') {
       case 'gust':
         navigator.vibrate([18, 18, 28, 18, 45]);
         break;
+      case 'hail':
+        navigator.vibrate([0, 240, 14, 60, 18, 45, 12, 70, 20, 40, 16, 80, 12, 60, 18]);
+        break;
       case 'level_up':
       case 'ef_up':
         navigator.vibrate([40, 30, 60, 30, 90]);
@@ -3650,24 +3252,27 @@ function triggerHaptic(type = 'light') {
 }
 globalThis.triggerHaptic = triggerHaptic;
 
-function playAbilitySound(type) {
-  triggerHaptic(type);
+function playAbilitySound(type, options = {}) {
+  triggerHaptic({ pull: 'pull', gust: 'gust', sweep: 'gust', gale: 'gust', zap: 'zap', bolt: 'zap', crack: 'light', hail: 'hail', blast: 'heavy', burst: 'heavy' }[type]);
   if (!audioCtx || isBotMode || isAudioMuted) return;
   if (!stormAudioReady) {
     loadStormAudioAssets();
     return;
   }
-  if (type === 'zap') {
-    playStormClip(chooseAudioVariant(AUDIO_VARIANTS.zap), { gain: 0.94, priority: 7, playbackRate: 0.98 + Math.random() * 0.05, trigger: 'ability:zap' });
-    setTimeout(() => playMaterialSound('glass', storm.pos.x, storm.pos.z, 0.65, { gain: 0.45, priority: 3, trigger: 'ability:zap-spark' }), 120);
-  } else if (type === 'gust') {
-    playStormClip(chooseAudioVariant(AUDIO_VARIANTS.gust), { gain: 0.86, priority: 6, playbackRate: 0.97 + Math.random() * 0.07, trigger: 'ability:gust' });
-    setTimeout(() => playMaterialSound('tree', storm.pos.x + 8, storm.pos.z, 0.55, { gain: 0.40, priority: 3, trigger: 'ability:gust-tree' }), 150);
-    setTimeout(() => playMaterialSound('metal', storm.pos.x - 10, storm.pos.z, 0.48, { gain: 0.34, priority: 3, trigger: 'ability:gust-metal' }), 250);
-  } else if (type === 'pull') {
-    playStormClip(chooseAudioVariant(AUDIO_VARIANTS.pull), { gain: 0.88, priority: 6, playbackRate: 0.96 + Math.random() * 0.06, trigger: 'ability:pull' });
-    setTimeout(() => playMaterialSound('roof', storm.pos.x + 6, storm.pos.z, 0.45, { gain: 0.35, priority: 3, trigger: 'ability:pull-roof' }), 260);
-  }
+  const [gain, priority, duck] = ABILITY_SOUNDS[type] || ABILITY_SOUNDS.gust;
+  duckStormBed(duck);
+  return playStormClip(chooseAudioVariant(AUDIO_VARIANTS[type]), { gain, priority, playbackRate: 0.96 + Math.random() * 0.07, trigger: 'ability:' + type, ...options });
+}
+
+// Seconds before the same thing may be heard again. Two of one sound in one frame is only
+// a louder one, and a herd that all speaks at once is not funny five times.
+const SOUND_GAPS = { click: 0.04, explode: 0.06, zap: 0.09, splash: 0.3, moo: 4.5, siren: 3 };
+const soundHeardAt = {};
+function heardJustNow(type) {
+  const now = audioCtx.currentTime, gap = SOUND_GAPS[type] || 0, last = soundHeardAt[type];
+  if (gap && last !== undefined && now >= last && now - last < gap) return true;
+  soundHeardAt[type] = now;
+  return false;
 }
 
 function playSound(type) {
@@ -3677,9 +3282,12 @@ function playSound(type) {
     loadStormAudioAssets();
     return;
   }
+  if (heardJustNow(type)) return;
   if (type === 'moo') {
     playStormClip(Math.random() < 0.5 ? 'moo_1' : 'moo_2', {
-      gain: 0.65,
+      gain: openingCinematicState.active ? 0.5 : 0.3,
+      playbackRate: 0.9 + Math.random() * 0.24,
+      pan: Math.random() - 0.5,
       priority: 3,
       bus: 'effects',
       trigger: 'legacy:moo'
@@ -3702,15 +3310,14 @@ function playSound(type) {
     recordAudioEvent({ clip: 'eas_dual_tone', trigger: 'news:eas-alert', gain: 0.10, pan: 0, bus: 'news', status: 'played' });
     return;
   }
-  if (type === 'zap' || type === 'gust' || type === 'pull') {
+  if (ABILITY_SOUNDS[type]) {
     playAbilitySound(type);
     return;
   }
-  const variants = AUDIO_VARIANTS[type] || AUDIO_VARIANTS.explode;
+  const variants = AUDIO_VARIANTS[type] || AUDIO_VARIANTS.explode, [gain, priority] = SOUND_LEVELS[type] || [0.68, 2];
   playStormClip(chooseAudioVariant(variants), {
-    gain: type === 'click' ? 0.42 : (type === 'siren' ? 0.48 : 0.68),
-    priority: type === 'click' ? 4 : 2,
-    bus: type === 'siren' ? 'news' : 'effects',
+    gain, priority,
+    bus: type === 'siren' || type === 'warning' ? 'news' : 'effects',
     trigger: 'legacy:' + type
   });
 }
@@ -3785,19 +3392,7 @@ function updateTvMenuDisplays() {
   frameMenuView();
   if (typeof setFoldedPaper === 'function') setFoldedPaper();
   if (typeof setStormCard === 'function') setStormCard();
-  const stormKey = typeof currentStorm !== 'undefined' ? currentStorm : 'tornado';
-
-  // Update dossier card high scores & selection
-  ['tornado', 'supercell', 'derecho'].forEach(st => {
-    const dCard = document.getElementById(`dossierCard${st.charAt(0).toUpperCase() + st.slice(1)}`);
-    if (dCard) {
-      dCard.classList.toggle('selected', st === stormKey);
-    }
-    const dScore = document.getElementById(`dossierScore${st.charAt(0).toUpperCase() + st.slice(1)}`);
-    if (dScore) {
-      dScore.textContent = `BEST: ${(highScores[st] || 0).toLocaleString()} PTS`;
-    }
-  });
+  if (typeof setStormPicks === 'function') setStormPicks();
 }
 
 let currentTvChannel = 'CH 8';
@@ -3842,7 +3437,8 @@ function switchTvChannel(targetViewId, channelTag) {
     if (staticBurst) {
       setTimeout(() => staticBurst.classList.remove('active'), 90);
     }
-    updateTvMenuDisplays();
+    // Both pages wait until they can be seen before they fetch their pictures.
+    renderCampaignMap();
   }, 70);
 }
 
@@ -3858,9 +3454,6 @@ function cycleTvChannel() {
 
 function openCampaignMapModal() {
   switchTvChannel('campaignMapModal', 'CH 4');
-  if (typeof renderCampaignMap === 'function') {
-    renderCampaignMap();
-  }
 }
 
 function closeCampaignMapModal() {
@@ -3875,9 +3468,12 @@ function closeStormSelectModal() {
   switchTvChannel('tvViewMain', 'CH 8');
 }
 
-function selectDossierStorm(stormType) {
+// The gold border lands first, so you see what you picked before the page turns.
+function pickStorm(stormType) {
   selectMenuStorm(stormType);
-  closeStormSelectModal();
+  // It introduces itself.
+  playStormClip({ tornado: 'gust_surge_1', supercell: 'thunder_3', derecho: 'sweep_1' }[stormType], { gain: 0.6, priority: 5, playbackRate: 1, trigger: 'menu:storm' });
+  setTimeout(closeStormSelectModal, 260);
 }
 
 function triggerTvPowerLaunch() {
@@ -3899,7 +3495,7 @@ globalThis.openCampaignMapModal = openCampaignMapModal;
 globalThis.closeCampaignMapModal = closeCampaignMapModal;
 globalThis.openStormSelectModal = openStormSelectModal;
 globalThis.closeStormSelectModal = closeStormSelectModal;
-globalThis.selectDossierStorm = selectDossierStorm;
+globalThis.pickStorm = pickStorm;
 globalThis.triggerTvPowerLaunch = triggerTvPowerLaunch;
 globalThis.updateTvMenuDisplays = updateTvMenuDisplays;
 
@@ -4088,7 +3684,7 @@ const CAMPAIGN_STORAGE_KEY = 'severe_weather_campaign_v1';
 const HEARTLAND_CAMPAIGN = [
   {
     id: 'lincoln-county', name: 'LINCOLN COUNTY', shortName: 'LINCOLN', station: 'KSWX 8',
-    brief: 'The original county run. Three districts, one very nervous insurance office.',
+    brief: 'Three stops, one creek and a very nervous insurance office.',
     scoreTarget: 45000, scoreMultiplier: 1.0, durationSeconds: 180,
     skyColor: '#112b37', fogColor: '#24424a', terrainTint: '#ffffff', sunColor: '#ffce80',
     spawn: { x: 0, z: 0 },
@@ -4100,7 +3696,7 @@ const HEARTLAND_CAMPAIGN = [
   },
   {
     id: 'prairie-junction', name: 'PRAIRIE JUNCTION', shortName: 'PRAIRIE', station: 'KPRJ 4',
-    brief: 'Open-country crosswind. Longer sightlines and a 10% broadcast score bonus.',
+    brief: 'Flat for forty miles. You can see the storm coming, and it can see you.',
     scoreTarget: 65000, scoreMultiplier: 1.10, durationSeconds: 180,
     skyColor: '#172554', fogColor: '#1e3a5f', terrainTint: '#dff7d2', sunColor: '#fde68a',
     spawn: { x: 120, z: -105 },
@@ -4112,7 +3708,7 @@ const HEARTLAND_CAMPAIGN = [
   },
   {
     id: 'grain-belt', name: 'GRAIN BELT', shortName: 'GRAIN BELT', station: 'KGBN 11',
-    brief: 'Industrial harvest corridor. Tougher targets pay a 15% chain-reaction bonus.',
+    brief: 'Silos, a foundry and the biggest harvest in years, all in one place.',
     scoreTarget: 85000, scoreMultiplier: 1.15, durationSeconds: 180,
     skyColor: '#292524', fogColor: '#3f3a32', terrainTint: '#f0d79b', sunColor: '#fdba74',
     spawn: { x: -110, z: 80 },
@@ -4124,7 +3720,7 @@ const HEARTLAND_CAMPAIGN = [
   },
   {
     id: 'state-fair-finale', name: 'STATE FAIR', shortName: 'STATE FAIR', station: 'LIVE NETWORK',
-    brief: 'Heartland finale. Maximum cameras, maximum spectacle, 25% score bonus.',
+    brief: 'Every camera in the country, and a very large wheel.',
     scoreTarget: 105000, scoreMultiplier: 1.25, durationSeconds: 180,
     skyColor: '#240b36', fogColor: '#33134a', terrainTint: '#ffd9a8', sunColor: '#f9a8d4',
     spawn: { x: 118, z: 118 },
@@ -4139,7 +3735,7 @@ const HEARTLAND_CAMPAIGN = [
 const COASTAL_CAMPAIGN = [
   {
     id: 'bayou-bend', name: 'BAYOU BEND MARINA', shortName: 'BAYOU BEND', station: 'KSWX COASTAL 6',
-    brief: 'Stilt fish houses, wooden docks and water craft meeting atmospheric uplift.',
+    brief: 'Boats, bait shops and houses on stilts. The water has been asked to stay put.',
     scoreTarget: 55000, scoreMultiplier: 1.10, durationSeconds: 180,
     skyColor: '#0b2e36', fogColor: '#0f3d47', terrainTint: '#a7f3d0', sunColor: '#6ee7b7',
     spawn: { x: -80, z: -80 },
@@ -4151,7 +3747,7 @@ const COASTAL_CAMPAIGN = [
   },
   {
     id: 'pelican-key', name: 'PELICAN KEY BOARDWALK', shortName: 'PELICAN KEY', station: 'BAYOU ACTION 13',
-    brief: 'Coastal amusement pier and palm-lined boulevard with tropical gale force.',
+    brief: 'A boardwalk, a pier and two-for-one ice cream until the roof goes.',
     scoreTarget: 75000, scoreMultiplier: 1.20, durationSeconds: 180,
     skyColor: '#0c4a6e', fogColor: '#075985', terrainTint: '#bae6fd', sunColor: '#38bdf8',
     spawn: { x: 100, z: -75 },
@@ -4163,7 +3759,7 @@ const COASTAL_CAMPAIGN = [
   },
   {
     id: 'port-delta', name: 'PORT DELTA REFINERY', shortName: 'PORT DELTA', station: 'GULF NETWORK LIVE',
-    brief: 'Industrial deepwater terminal. Massive fuel tanks, crane gantries and lightning grid.',
+    brief: 'Cranes, fuel tanks and containers stacked five high. What could go wrong.',
     scoreTarget: 110000, scoreMultiplier: 1.35, durationSeconds: 180,
     skyColor: '#1e1b4b', fogColor: '#312e81', terrainTint: '#c7d2fe', sunColor: '#818cf8',
     spawn: { x: 90, z: 90 },
@@ -4178,7 +3774,7 @@ const COASTAL_CAMPAIGN = [
 const METRO_CAMPAIGN = [
   {
     id: 'downtown-core', name: 'SKYLINE PLAZA', shortName: 'DOWNTOWN', station: 'METRO 4 NEWS',
-    brief: 'High-density commercial core. Skyscraper towers and bustling transit corridors.',
+    brief: 'Tall buildings with a great many windows, for now.',
     scoreTarget: 85000, scoreMultiplier: 1.25, durationSeconds: 180,
     skyColor: '#090d16', fogColor: '#1e293b', terrainTint: '#cbd5e1', sunColor: '#38bdf8',
     spawn: { x: -60, z: -60 },
@@ -4190,7 +3786,7 @@ const METRO_CAMPAIGN = [
   },
   {
     id: 'rail-terminal', name: 'GRAND CENTRAL TERMINAL', shortName: 'RAIL TERMINAL', station: 'ACTION 9 METRO',
-    brief: 'Industrial switching yard, signal gantries and multi-track freight corridors.',
+    brief: 'Nine tracks, two clocks and a skylight nobody has cleaned since 1931.',
     scoreTarget: 115000, scoreMultiplier: 1.40, durationSeconds: 180,
     skyColor: '#18181b', fogColor: '#27272a', terrainTint: '#e4e4e7', sunColor: '#fbbf24',
     spawn: { x: 75, z: -85 },
@@ -4202,7 +3798,7 @@ const METRO_CAMPAIGN = [
   },
   {
     id: 'broadcast-heights', name: 'BROADCAST HEIGHTS', shortName: 'TRANSMITTER ROW', station: 'NETWORK HEADQUARTERS',
-    brief: 'Metro communications summit. Massive broadcast lattice towers and antenna arrays.',
+    brief: 'Every antenna in the country, bolted to the same hill.',
     scoreTarget: 150000, scoreMultiplier: 1.60, durationSeconds: 180,
     skyColor: '#172554', fogColor: '#1e3a8a', terrainTint: '#93c5fd', sunColor: '#60a5fa',
     spawn: { x: 95, z: 95 },
@@ -4322,23 +3918,11 @@ function saveCampaignProgress() {
 }
 
 function switchCampaignRegion(regionIndex) {
-  if (regionIndex < 0 || regionIndex > 2) return;
+  if (!CAMPAIGN_REGIONS[regionIndex]) return;
   selectedCampaignRegion = regionIndex;
   selectedCampaignIndex = 0;
-  const tab0 = document.getElementById('tvRegionTab0');
-  const tab1 = document.getElementById('tvRegionTab1');
-  const tab2 = document.getElementById('tvRegionTab2');
-  if (tab0) tab0.classList.toggle('active', regionIndex === 0);
-  if (tab1) tab1.classList.toggle('active', regionIndex === 1);
-  if (tab2) tab2.classList.toggle('active', regionIndex === 2);
-  const grp0 = document.getElementById('svgRegionGroup0');
-  const grp1 = document.getElementById('svgRegionGroup1');
-  const grp2 = document.getElementById('svgRegionGroup2');
-  if (grp0) grp0.style.display = regionIndex === 0 ? 'block' : 'none';
-  if (grp1) grp1.style.display = regionIndex === 1 ? 'block' : 'none';
-  if (grp2) grp2.style.display = regionIndex === 2 ? 'block' : 'none';
   renderCampaignMap();
-  if (typeof updateTvMenuDisplays === 'function') updateTvMenuDisplays();
+  updateTvMenuDisplays();
   initAudio();
   playSound('click');
 }
@@ -4388,90 +3972,10 @@ function getCampaignTotalStars() {
   );
 }
 
+// The map is a page of the paper, and the desk that sets it loads after this script.
 function renderCampaignMap() {
-  const grid = document.getElementById('campaignMapGrid');
-  const brief = document.getElementById('campaignBrief');
-  const total = document.getElementById('campaignStarTotal');
-  if (!grid) return;
-
-  const currentList = campaignRegionList();
-  // [SW:CAMPAIGN:STOP_ANCHOR] These sit BELOW their county names, not on them.
-  // The pill carries `transform: translate(-50%, -50%)`, so each pair is the
-  // pill's centre. Measured before: the star pills covered 44-63% of every
-  // Heartland label and about 25% of the third Coastal and Metro ones, which
-  // rendered as "LI[* 3/3]OUNTY". Verified at both landscape shapes the game
-  // ships in; if a label moves in the SVG, re-measure rather than nudge.
-  const positions = selectedCampaignRegion === 2
-    ? ['left: 24%; top: 47%;', 'left: 64%; top: 47%;', 'left: 44%; top: 78%;']
-    : (selectedCampaignRegion === 1
-      ? ['left: 22%; top: 47%;', 'left: 62%; top: 47%;', 'left: 48%; top: 78%;']
-      : ['left: 22%; top: 45%;', 'left: 70%; top: 45%;', 'left: 22%; top: 81%;', 'left: 70%; top: 81%;']);
-
-  grid.innerHTML = currentList.map((level, index) => {
-    const locked = campaignLevelLocked(selectedCampaignRegion, index);
-    const selected = index === selectedCampaignIndex;
-    const stars = getCampaignStars(level.id);
-
-    // Sync SVG territory class
-    const terrId = selectedCampaignRegion === 2 ? ('riskMetroTerritory' + index) : (selectedCampaignRegion === 1 ? ('riskCoastalTerritory' + index) : ('riskTerritory' + index));
-    const terr = document.getElementById(terrId);
-    if (terr) {
-      terr.classList.toggle('selected', selected);
-      terr.classList.toggle('locked', locked);
-    }
-
-    const pos = positions[index] || 'left: 50%; top: 50%;';
-    const badgeText = locked ? '[LOCKED]' : ('★ ' + stars + '/3');
-    const targetScoreVal = level.scoreTarget || 50000;
-    return '<button type="button" class="campaign-stop' + (selected ? ' selected' : '') + (locked ? ' locked' : '') + '" style="' + pos + '" ' +
-      'onclick="selectCampaignLevel(' + index + ')" aria-disabled="' + locked + '">' +
-      '<strong>' + (locked ? '[LOCKED] ' : '') + level.name + '</strong>' +
-      '<small>' + level.station + ' · TARGET ' + targetScoreVal.toLocaleString() + '</small>' +
-      '<span class="campaign-stars">' + badgeText + '</span></button>';
-  }).join('');
-
-  const active = getActiveCampaignLevel();
-  const targetScoreVal = active.scoreTarget || 50000;
-  if (brief) brief.textContent = active.station + ': ' + active.brief;
-  // Was a hardcoded /12 -- Heartland's four counties. Ten counties are three
-  // stars each, and the denominator is now derived so it cannot drift again.
-  if (total) total.textContent = getCampaignTotalStars() + '/' + campaignTotalStarCapacity() + ' STARS';
-
-  // Update integrated cartouche legend on map
-  setUI('tvSitePopupName', active.name);
-  setUI('tvSitePopupStation', active.station);
-  const activeStars = typeof getCampaignStars === 'function' ? getCampaignStars(active.id) : 0;
-  setUI('tvSitePopupMeta', 'TARGET: ' + targetScoreVal.toLocaleString() + ' PTS · ' + '★'.repeat(activeStars) + '☆'.repeat(3 - activeStars) + ' (' + activeStars + '/3)');
+  if (typeof setWeatherPage === 'function') setWeatherPage();
   if (typeof updateTvMenuDisplays === 'function') updateTvMenuDisplays();
-}
-
-// [SW:CAMPAIGN:STOP_ANCHOR] The stop pills were placed at hand-tuned percentages
-// of the map wrapper, while the county names they belong to are drawn in the
-// SVG's own 880x250 viewBox. preserveAspectRatio letterboxes that viewBox inside
-// the wrapper, so the two coordinate systems drift apart with the viewport and
-// the pills landed on the names: measured at 44-63% of each Heartland label
-// covered, and about 25% on the third Coastal and Metro stops. "LI[* 3/3]OUNTY"
-// is the sort of thing a screenshot shows and a percentage never will.
-//
-// The fix converts the label's OWN viewBox coordinates through the SVG's current
-// screen matrix, rather than measuring the laid-out label and reacting to it.
-// Measuring was tried first and is a trap here: reading a rect forces layout,
-// which resizes the box, which re-triggers the measurement -- and the styles and
-// the rects then disagree with each other in a way that reads as "the fix did
-// nothing" three times running. One matrix, computed per render, cannot loop.
-let lastTerritoryClickIndex = -1;
-let lastTerritoryClickTime = 0;
-
-function handleTerritoryClick(index) {
-  const now = performance.now();
-  const isSecondClick = (lastTerritoryClickIndex === index) && (now - lastTerritoryClickTime < 650);
-  lastTerritoryClickIndex = index;
-  lastTerritoryClickTime = now;
-
-  const success = selectCampaignLevel(index);
-  if (success && isSecondClick) {
-    triggerTvPowerLaunch();
-  }
 }
 
 function selectCampaignLevel(index) {
@@ -7670,7 +7174,7 @@ function lcZap(show=false){
  const roof=t=>new THREE.Vector3(t.x,terrainHeightAt(t.x,t.z)+(t.meshData?.lc?.[0]==='BARN'?11:8),t.z);
  const near=(x,z,r)=>[...targets.filter(t=>!t.isTree),...landmarks].filter(t=>live(t)&&Math.hypot(t.x-x,t.z-z)<r).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
  const strike=(t,p)=>{lcCrack(p.x,p.y,p.z);if(show)return;if(landmarks.includes(t))damageLandmark(t,150);else damageTarget(t,200,'zap')};
- X.flash=show?.2:.42;if(!show){playSound('zap');addCameraShake(1.5)}lcGlow(cloud.x,cloud.y-3,cloud.z,56,.42,lcSpark(.36,.55,1),.8,8);
+ X.flash=show?.2:.42;if(!show){playSound('bolt');addCameraShake(1.5)}lcGlow(cloud.x,cloud.y-3,cloud.z,56,.42,lcSpark(.36,.55,1),.8,8);
  const poles=powerPoles.map(p=>[p,Math.hypot(p.x-sx,p.z-sz)]).filter(e=>e[1]<reach).sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
  if(!poles.length){
   const t=near(sx,sz,reach),p=t?(hit.add(t),roof(t)):new THREE.Vector3(sx+14,terrainHeightAt(sx+14,sz+14),sz+14);
@@ -11269,13 +10773,13 @@ function stormFormsTick(dt, now, moveX, moveZ) {
     stormSky.bolt.value[i].set(x, y, ice ? Math.random() * 30 - 8 : -31 + 0.0046 * x * x + 0.34 * (Math.min(y, 52) - 7) + 0.62 * Math.max(0, Math.min(30, y - 22)) + Math.random() * 6, w);
   };
   stormSky.bolt.value.forEach(b => { b.w = b.w < 0.015 ? 0 : b.w * Math.exp(-7.5 * dt); });
-  F.flash -= dt; if (F.flash <= 0) { F.flash = 0.7 + Math.random() * 2.1; inside(F.beat % 2, 0.5 + Math.random() * 0.8); }
+  F.flash -= dt; if (F.flash <= 0) { F.flash = 0.7 + Math.random() * 2.1; const w = 0.5 + Math.random() * 0.8; inside(F.beat % 2, w); if (w > 0.85) stormThunder(ice ? 0.9 : 0.75); }
   F.crawl -= dt;
   if (F.crawl <= 0 && ice) {
     F.crawl = 3.2 + Math.random() * 4; lcFxReady();
     const side = Math.random() < 0.5 ? -1 : 1, up = storm.pos.y + 47 * S, z = storm.pos.z + 34 * S;
     lcBolt(new THREE.Vector3(storm.pos.x + side * (4 + Math.random() * 10) * S, up, z), new THREE.Vector3(storm.pos.x + side * (34 + Math.random() * 14) * S, up + (4 + Math.random() * 9) * S, z - 14 * S), { wide: 0.8, life: 0.3, amp: 8 * S, k: 4, forks: 3 });
-    inside(0, 0.9);
+    inside(0, 0.9); stormThunder(1.1);
   }
 
   if (!ice) {
@@ -11351,10 +10855,11 @@ function stormBlast() {
         gl_FragColor = vec4(hue * (.82 + .3 * s), thick * smoothstep(1., lid, v.y) * drop * gone * (.35 + .75 * smoothstep(.35, .75, s)) * smoothstep(0., .6, abs(dot(normalize(n), normalize(e)))));
       }`);
   mesh.position.set(x, terrainHeightAt(x, z), z); mesh.scale.setScalar(funnelScale); scene.add(mesh); F.slams.push({ mesh, k, t: 0 });
-  playSound('gust'); F.squash = 1; stormSky.bolt.value[0].set(0, ice ? 30 : 16, ice ? 20 : -24, 1.1);
+  // Its sound has the same fifth of a second of falling in it that the picture has.
+  playSound(ice ? 'blast' : 'burst'); F.squash = 1; stormSky.bolt.value[0].set(0, ice ? 30 : 16, ice ? 20 : -24, 1.1);
   lcFxAfter(0.19, () => {
     const { x: px, z: pz } = storm.pos;
-    playSound('explode'); addCameraShake(1.9); storm.pos.x = x; storm.pos.z = z; lcGustFx(); storm.pos.x = px; storm.pos.z = pz;
+    addCameraShake(1.9); storm.pos.x = x; storm.pos.z = z; lcGustFx(); storm.pos.x = px; storm.pos.z = pz;
     // It hits hardest underneath, and each roof goes when the front gets to it.
     const near = [...landmarks, ...targets].filter(t => !t.destroyed).map(t => [t, Math.hypot(t.x - x, t.z - z)]).filter(e => e[1] < reach);
     for (const [t, d] of near) { const power = hit * (0.65 + 1.9 * (1 - d / reach)), wait = lcGustWhen(d); lcFxAfter(wait, () => { if (runActive) stormStrike(t, power, ice ? 'downburst' : 'microburst'); }); }
@@ -11364,11 +10869,11 @@ function stormBlast() {
 // ---- BOLT: one for the best target, then one each for its neighbours ----
 function stormBolts() {
   const X = lcFxReady(), big = lcHas('gridZap'), S = funnelScale, marks = stormReachable(storm.radius * 3.1).slice(0, big ? 6 : 4);
-  X.flash = 0.4; playSound('zap'); addCameraShake(1.5); stormSky.bolt.value[1].set(0, 42, 24, 1.7);
+  X.flash = 0.4; playSound('bolt'); addCameraShake(1.5); stormSky.bolt.value[1].set(0, 42, 24, 1.7);
   // Out of the edge of the thunderhead on that side, where the whole length of it shows.
   const strike = (x, y, z, first) => { const dx = x - storm.pos.x, dz = z - storm.pos.z, n = Math.hypot(dx, dz) || 1; lcBolt(new THREE.Vector3(storm.pos.x + (dx / n * 40 + (Math.random() - 0.5) * 12) * S, storm.pos.y + (50 + Math.random() * 6) * S, storm.pos.z + (Math.max(-6, dz / n * 22) + 16) * S), new THREE.Vector3(x, y, z), { wide: first ? 3 : 1.8, life: first ? 0.55 : 0.38, amp: 11, k: 5, forks: first ? 7 : 3, sky: true }); lcCrack(x, y, z, first); };
   if (!marks.length) { const a = Math.random() * 6.283, x = storm.pos.x + Math.cos(a) * 22, z = storm.pos.z + Math.sin(a) * 22; strike(x, terrainHeightAt(x, z) + 0.5, z, true); return; }
-  marks.forEach((t, i) => lcFxAfter(i * 0.1, () => { strike(t.x, stormRoof(t) + 1.5, t.z, !i); if (i) { playSound('zap'); addCameraShake(0.5); } if (runActive) stormStrike(t, 175, 'bolt'); }));
+  marks.forEach((t, i) => lcFxAfter(i * 0.1, () => { strike(t.x, stormRoof(t) + 1.5, t.z, !i); if (i) { playAbilitySound('crack', { pan: panFromWorldX(t.x) }); addCameraShake(0.5); } if (runActive) stormStrike(t, 175, 'bolt'); }));
 }
 
 // ---- SWEEP: the front lets go of a piece of itself and it carries on without it ----
@@ -11383,7 +10888,7 @@ function stormSweepWall() {
   const F = stormForms, X = lcFxReady(), big = lcHas('pull'), S = Math.sqrt(funnelScale), half = (big ? 54 : 46), reach = big ? 150 : 128, k = { value: 1 }, q = lcFxShare();
   const mesh = stormVeil(stormSweepWall.shape || (stormSweepWall.shape = stormSweepShape()), { k }, 6, STORM_FLAT, STORM_DUST);
   mesh.rotation.y = F.yaw; scene.add(mesh); F.sweeps.push({ mesh, k, t: 0, x: storm.pos.x, z: storm.pos.z, dx: F.dx, dz: F.dz, S, wide: half / 47 });
-  playSound('gust'); addCameraShake(1.5); F.squash = 0.45;
+  playAbilitySound('sweep', { pan: -0.35 * F.dx, panTo: 0.85 * F.dx }); addCameraShake(1.5); F.squash = 0.45;
   for (let i = 0; i < 84 * q; i++) {
     const s = Math.random() * 2 - 1, v = 120 + Math.random() * 90, a = 14 - s * s * 12;
     lcPuff({ x: storm.pos.x - F.dz * s * half + F.dx * a, z: storm.pos.z + F.dx * s * half + F.dz * a, hug: 0.4 + Math.random() * 3, vx: F.dx * v, vz: F.dz * v, life: 0.9 + Math.random() * 0.55, size: 5, grow: 13, flat: 0.72, alpha: 0.92, age: -Math.random() * 0.1 });
@@ -11410,7 +10915,7 @@ function stormSweepsTick(dt) {
 // ---- GALE: three seconds of the forecast being right ----
 function stormGale() {
   const F = stormForms; lcFxReady();
-  F.gale = lcHas('gridZap') ? 4.4 : 3.1; playSound('gust'); addCameraShake(1.4);
+  F.gale = lcHas('gridZap') ? 4.4 : 3.1; playSound('gale'); addCameraShake(1.4);
   for (let i = 0; i < 26 * lcFxShare(); i++) stormStreak((Math.random() - 0.5) * 110, -30 + Math.random() * 60, 200 + Math.random() * 80);
 }
 // [SW:STORM:FORMS:END]
@@ -13126,6 +12631,8 @@ function destroyComedyProp(prop) {
   recordDistrictChallengeProp(prop);
   showGagToast(prop.gag);
   recordMediaMoment(prop.x, prop.z, prop.stage === 3 ? 125 : 85, prop.gag.replace(/\.$/, ''));
+  if (prop.kind === 'ferris' || prop.kind === 'carousel') playBigFall(prop.x, prop.z, true);
+  if (prop.kind === 'mascot') playSound('hen');
   if (prop.kind === 'foodcart') playSound('splash');
   else playMaterialSound(['ferris', 'carousel', 'carts', 'corndog'].includes(prop.kind) ? 'carnival' : 'metal', prop.x, prop.z, prop.stage === 3 ? 1.05 : 0.75, { priority: 4 });
   addCameraShake(prop.stage === 3 ? 1.5 : 0.9);
@@ -13390,6 +12897,14 @@ function checkBlockClear(blockId) {
   recordMediaMoment(block.x, block.z, 145, `THE ${block.name} BLOCK CLEAR`);
 }
 
+// It takes most of a run to get big enough for one of these. It ought to sound like it.
+function playBigFall(x, z, steel) {
+  duckStormBed(0.45);
+  playStormClip(chooseAudioVariant(steel ? AUDIO_VARIANTS.wreck : AUDIO_VARIANTS.collapse), {
+    gain: 0.98 * (0.4 + 0.6 * distanceGainFromWorld(x, z, 220)), pan: panFromWorldX(x), priority: 6, trigger: 'landmark:collapse'
+  });
+}
+
 // ============================================================================
 // [SW:AUDIO:MATERIAL_ROUTING]
 // Purpose: Route destruction only to materials supported by target evidence.
@@ -13397,9 +12912,17 @@ function checkBlockClear(blockId) {
 // - Commercial does not automatically mean glass.
 // - Glass requires an explicit window or glass-bearing target marker.
 // ============================================================================
+// Lincoln County says what a thing is on the front of it. Going by the colour of the paint
+// made every house, barn and parked car in town out of brick.
+const LC_BUILT_OF = Object.freeze({
+  HOME: 'wood', FARMHOUSE: 'wood', 'HART HOUSE': 'wood', BARN: 'wood', WAREHOUSE: 'metal', 'PARKED CAR': 'vehicle', 'PICKUP TRUCK': 'vehicle',
+  SHOP: 'masonry', 'MOO-MART': 'concrete', 'UDDER VALUE': 'concrete', 'HEARTLAND MOTORS': 'concrete'
+});
+const LC_SHOPFRONTS = new Set(['SHOP', 'MOO-MART', 'UDDER VALUE', 'HEARTLAND MOTORS']);
 function targetMaterialFamily(target) {
   if (!target) return 'masonry';
   if (target.isTree) return 'tree';
+  if (LC_BUILT_OF[target.meshData?.label]) return LC_BUILT_OF[target.meshData.label];
   const explicit = String(target.audioMaterial || target.materialFamily || target.kind || target.type || '').toLowerCase();
   if (target.hasGlass === true || target.isGlass === true || explicit.includes('glass') || explicit.includes('window')) return 'glass';
   if (explicit.includes('wood') || explicit.includes('barn')) return 'wood';
@@ -13432,6 +12955,7 @@ function destroyTarget(target, source = 'storm') {
   const awarded = addScore(pts);
   if (awarded > 0) spawnScorePopup(target.x, terrainHeightAt(target.x, target.z) + 6, target.z, `+${awarded}`, target.isTree ? '#22c55e' : '#fbbf24');
   playMaterialSound(targetMaterialFamily(target), target.x, target.z, target.isCommercial ? 1.05 : 0.82, { priority: target.isCommercial ? 4 : 3 });
+  if (LC_SHOPFRONTS.has(target.meshData.label) && lcFxReady()) lcFxAfter(0.07, () => playMaterialSound('glass', target.x, target.z, 0.6, { priority: 2, trigger: 'material:shopfront' }));
   if(target.meshData.lc){
     const data=target.meshData;
     if(target.isTree){data.base.visible=true;if(data.group.children[1])data.group.children[1].visible=false}
@@ -13506,7 +13030,7 @@ function triggerLightningStrike(targetX, targetZ) {
   skyDomeUniforms.uFlash.value = 0.9;
   setTimeout(() => scene.background.set(getActiveCampaignLevel().skyColor), 90);
   setTimeout(() => { skyDomeUniforms.uFlash.value = 0; }, 90);
-  playSound('zap');
+  playSound('bolt');
   addCameraShake(1.0);
 }
 
@@ -14271,6 +13795,9 @@ function damageLandmark(lm, amount) {
     explodeStructure(lm.x, lm.z, lm.meshData.color, lm.icon === 'water-tower', lm.icon === 'grain-silo',
       lm.meshData.modelActor ? lm.meshData.modelActor.footprint : 5,
       lm.meshData.modelActor ? lm.meshData.modelActor.wreck : null);
+    const steel = /water|tower|silo/i.test(`${lm.icon} ${lm.name}`);
+    playBigFall(lm.x, lm.z, steel);
+    if (/water/i.test(lm.name || '') && lm.icon !== 'water-tower') playSound('splash');
     if(lm.meshData.sign)lcRubble(lm);
   }
 }
@@ -14315,8 +13842,9 @@ function addScore(pts) {
 
 function publishMediaHeadline(text, duration = 3.2) {
   mediaHeadlineText = text;
+  // This used to turn every other sound down by half for as long as the caption was up,
+  // and there is nearly always a caption up. The caption does not make a noise.
   mediaHeadlineTimer = duration;
-  headlineDuckTimer = Math.max(headlineDuckTimer, duration);
   setUI('easTicker', `LIVE CAMERA: ${text}`);
 }
 
@@ -15492,7 +15020,7 @@ function triggerAbility(slot) {
         if (dist < storm.radius * 3.4) damageLandmark(lm, pullDmg);
       });
     } else if (slot === 'secondary') { // GUST SHOCKWAVE
-      playSound('explode');
+      playSound('gust');
       addCameraShake(1.8);
       triggerGustFeedback();airGust();
       const gustLmDmg = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('gust')) ? 190 : 120;
@@ -16726,8 +16254,9 @@ function animate(now) {
       car.group.position.set(car.x,roadSurfaceHeightAt(car.x,car.z),car.z);
       car.group.rotation.y=yaw;
       
-      // Storm contact destruction
-      if (dist < storm.radius * 1.4 && runActive) {
+      // Storm contact destruction. Not while the farm is on: the storm is parked in town
+      // waiting for its cue, and four cars used to drive into it behind the cow's coffee.
+      if (dist < storm.radius * 1.4 && runActive && !openingCinematicState.active) {
         car.destroyed = true;
         scene.remove(car.group);
         // Lincoln: it leaves by air instead of blinking out.
@@ -16735,7 +16264,7 @@ function animate(now) {
         destroyedCarsCount++;
         const awarded = addScore(car.points);
         if (awarded > 0) spawnScorePopup(car.x, terrainHeightAt(car.x, car.z) + 4, car.z, `+${awarded}`, '#3b82f6');
-        playSound('explode');
+        playMaterialSound('vehicle', car.x, car.z, 1.1, { priority: 3 });
         addCameraShake(0.5);
         if (destroyedCarsCount % 4 === 0) {
           showGagToast('TRAFFIC SWEEP! CLEAR THE ROADS!');
@@ -20230,6 +19759,83 @@ function setFoldedPaper() {
   image.src = PRESS_PICTURES[picture][0];
 }
 
+// [SW:UI:WEATHER_MAP] The weather, on the back of the paper. The land is drawn once;
+// after that only the stars, the padlocks and the red county change. Looking at a
+// county and booking it are the same tap, unless it is shut: then it is only a look.
+const WX = Object.freeze({
+  // outline, where the name goes, the name on two lines, and its picture from the desk
+  'lincoln-county': ['M10 20L130 15Q141 43 129 67Q117 91 133 121L8 118Z', 68, 56, 'Lincoln', 'County', 'main'],
+  'prairie-junction': ['M130 15L252 20L254 113L133 121Q117 91 129 67Q141 43 130 15Z', 194, 56, 'Prairie', 'Junction', 'prairie'],
+  'grain-belt': ['M8 118L133 121L127 228Q70 218 13 225Z', 69, 160, 'Grain', 'Belt', 'grain'],
+  'state-fair-finale': ['M133 121L254 113L250 219Q190 232 127 228Z', 191, 158, 'State', 'Fair', 'fair'],
+  'downtown-core': ['M252 20L345 15L349 111L254 113Z', 300, 53, 'Skyline', 'Plaza', 'downtown'],
+  'rail-terminal': ['M345 15L440 20L441 114L349 111Z', 394, 53, 'Grand', 'Central', 'rail'],
+  'broadcast-heights': ['M440 20L531 15L533 108L441 114Z', 486, 52, 'Broadcast', 'Heights', 'heights'],
+  'bayou-bend': ['M254 113L349 111L352 218Q340 238 326 221Q314 206 300 228Q284 244 270 224L250 219Z', 301, 150, 'Bayou', 'Bend', 'bayou'],
+  'pelican-key': ['M349 111L441 114L438 214Q424 236 408 220Q392 202 376 224Q362 236 352 218Z', 395, 150, 'Pelican', 'Key', 'pelican'],
+  'port-delta': ['M441 114L533 108L530 202Q516 226 500 210Q484 194 468 222Q452 236 438 214Z', 487, 148, 'Port', 'Delta', 'port']
+});
+const wxLook = { region: 0, index: 0, picture: null };
+
+function setWeatherPage(region = selectedCampaignRegion, index = selectedCampaignIndex) {
+  const page = document.getElementById('campaignMapModal'), land = document.getElementById('campaignMapGrid');
+  if (!land) return;
+  wxLook.region = region; wxLook.index = index;
+  if (!land.childElementCount) {
+    pressTextures();
+    const coast = 'M250 226Q262 240 276 236Q292 252 306 238Q316 222 326 232Q342 250 358 234Q368 246 380 236Q394 214 406 230Q424 248 442 226Q456 246 472 232Q488 208 500 222Q518 238 534 212';
+    document.getElementById('wxSea').innerHTML = `<g class="wx-ink"><path d="${coast}"/><path d="${coast}" transform="translate(1 9)" opacity=".7"/><path d="${coast}" transform="translate(2 19)" opacity=".4"/>
+      <path d="M509 252v30M494 267h30M509 252l-5 15h10zM500 258l18 18M518 258l-18 18"/></g>
+      <text class="wx-word" x="12" y="10">Heartland</text><text class="wx-word" x="256" y="10">Metro Row</text><text class="wx-word" x="330" y="276">Coastal Bayou</text><text class="wx-word" x="505.500" y="249">N</text>
+      <rect x="13" y="242" width="17" height="13" fill="url(#wxHatch)" stroke="#211e1a80"/><text class="wx-word" x="37" y="253">Shut. Star the county before it.</text>
+      <g transform="translate(21 266) scale(.8)" stroke="#b0261c" stroke-width="2.600" stroke-linecap="round"><path d="M-10 0H10M-7 5H9M-4 10H6M-1 15H4M1 20H2"/></g><text class="wx-word" x="37" y="280">Where the storm is booked</text>`;
+    land.innerHTML = CAMPAIGN_REGIONS.map((part, r) => part.list.map((level, i) => {
+      const [path, x, y, one, two] = WX[level.id];
+      return `<g class="wx-stop" data-region="${r}" data-index="${i}" role="button" tabindex="0"><path d="${path}"/><text x="${x}" y="${y}">${one}</text><text x="${x}" y="${y + 15}">${two}</text><text class="stars" x="${x}" y="${y + 33}"></text></g>`;
+    }).join('')).join('');
+    const tap = event => {
+      const stop = event.target.closest('.wx-stop');
+      if (!stop || event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault(); visitCounty(Number(stop.dataset.region), Number(stop.dataset.index));
+    };
+    land.addEventListener('click', tap); land.addEventListener('keydown', tap);
+  }
+  for (const stop of land.children) {
+    const r = Number(stop.dataset.region), i = Number(stop.dataset.index), level = CAMPAIGN_REGIONS[r].list[i], shut = campaignLevelLocked(r, i), stars = getCampaignStars(level.id), look = r === region && i === index, booked = r === selectedCampaignRegion && i === selectedCampaignIndex;
+    stop.classList.toggle('shut', shut); stop.classList.toggle('look', look); stop.classList.toggle('booked', booked);
+    stop.setAttribute('aria-label', `${pressTitle(level.name)}, ${shut ? 'shut' : `${stars} of 3 stars`}`); stop.setAttribute('aria-pressed', look);
+    stop.lastElementChild.innerHTML = shut ? '' : `<tspan>${'★'.repeat(stars)}</tspan>${'★'.repeat(3 - stars)}`;
+  }
+  // The thick outlines go on top of their neighbours.
+  land.append(...land.querySelectorAll('.booked'), ...land.querySelectorAll('.look'));
+  const lock = (x, y) => `<g transform="translate(${x} ${y})" fill="#211e1a99"><rect x="-6" y="0" width="12" height="9" rx="1.500"/><path d="M-3.500 0V-3a3.500 3.500 0 0 1 7 0V0" fill="none" stroke="#211e1a99" stroke-width="2"/></g>`;
+  const here = WX[getActiveCampaignLevel().id];
+  document.getElementById('wxOver').innerHTML = CAMPAIGN_REGIONS.map((part, r) => part.list.map((level, i) => (campaignLevelLocked(r, i) ? lock(WX[level.id][1], WX[level.id][2] + 28) : '')).join('')).join('')
+    + `<g transform="translate(${here[1] + 33} ${here[2] - 32})" stroke="#b0261c" stroke-width="2.600" stroke-linecap="round" pointer-events="none"><path d="M-10 0H10M-7 5H9M-4 10H6M-1 15H4M1 20H2"/></g>`;
+
+  const list = CAMPAIGN_REGIONS[region].list, level = list[index], entry = campaignProgress.levels[level.id] || {}, stars = getCampaignStars(level.id), shut = campaignLevelLocked(region, index), extra = Math.round(((level.scoreMultiplier || 1) - 1) * 100);
+  setUI('campaignStarTotal', `${getCampaignTotalStars()} of ${campaignTotalStarCapacity()} stars`);
+  setUI('wxName', pressTitle(level.name)); setUI('campaignBrief', level.brief);
+  document.getElementById('wxFacts').innerHTML = shut ? `Opens once ${pressEsc(pressTitle(list[index - 1].name))} has a star.`
+    : `<em>${'★'.repeat(stars)}</em><i>${'★'.repeat(3 - stars)}</i> ${entry.bestScore ? `Best ${pressNumber(entry.bestScore)}` : 'Not visited yet'}<br>Target ${pressNumber(level.scoreTarget)}${extra ? `, and it pays ${extra}% extra` : ''}`;
+  const go = document.getElementById('btnLaunchFromMap');
+  go.disabled = shut; go.textContent = shut ? 'Not open yet' : 'Start the storm here';
+  // The picture is only printed once somebody is looking at the page.
+  const picture = WX[level.id][5];
+  if (page.hidden || wxLook.picture === picture) return;
+  wxLook.picture = picture;
+  const image = new Image(), canvas = document.getElementById('wxPhoto');
+  image.onload = () => { if (wxLook.picture === picture) pressPrint(image, canvas); };
+  image.src = PRESS_PICTURES[picture][0];
+}
+
+function visitCounty(region, index) {
+  initAudio(); playSound('click');
+  if (campaignLevelLocked(region, index)) { setWeatherPage(region, index); return; }
+  selectedCampaignRegion = region; selectedCampaignIndex = index; preservePreviewStop = false;
+  saveCampaignProgress(); renderCampaignMap();
+}
+
 function buildFrontPage() {
   const el = document.createElement('div');
   el.id = 'frontPage';
@@ -20327,7 +19933,6 @@ function closeFrontPage(instant = false, skipOpening = false) {
   el.classList.remove('up');
   if (!instant) {
     pressRustle(0, 1.2);
-    playSound('gust');
     el.style.display = 'flex'; el.classList.add('leaving');
     frontPage.tick = setTimeout(() => { el.classList.remove('leaving'); el.style.display = ''; }, 600);
   }
@@ -20906,7 +20511,7 @@ function startOpeningCinematic() {
     skipBtn = document.createElement('button');
     skipBtn.id = 'cinematicSkipBtn';
     skipBtn.type = 'button';
-    skipBtn.innerHTML = 'SKIP ➔';
+    skipBtn.textContent = 'SKIP';
     skipBtn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:calc(env(safe-area-inset-right) + 18px);z-index:99999;background:rgba(15,23,42,0.85);border:1.5px solid #f6c453;color:#fde68a;font:900 12px/1 Outfit,sans-serif;padding:8px 16px;border-radius:999px;cursor:pointer;letter-spacing:0.08em;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,0.6);transition:transform 0.1s ease;';
     skipBtn.onclick = (e) => { e.stopPropagation(); skipOpeningCinematic(); };
     document.body.appendChild(skipBtn);
@@ -20963,11 +20568,13 @@ function updateOpeningCinematic(dt) {
   // Sound cues on beats
   const cues = openingCinematicState.playedCues;
   if (cues) {
-    if (time >= 0.1 && !cues.has('start')) { cues.add('start'); playSound('click'); }
-    if (t >= 5.9 && !cues.has('doubletake')) { cues.add('doubletake'); playSound('warning'); }
-    if (t >= 8.15 && !cues.has('sip')) { cues.add('sip'); playSound('click'); }
-    if (t >= 10.15 && !cues.has('touchdown')) { cues.add('touchdown'); playSound('collapse'); }
+    if (time >= 0.1 && !cues.has('start')) { cues.add('start'); playSound('morning'); }
+    if (t >= 2.5 && !cues.has('remark')) { cues.add('remark'); playSound('moo'); }
+    if (t >= 5.9 && !cues.has('doubletake')) { cues.add('doubletake'); playSound('warning'); playSound('hen'); }
+    if (t >= 8.9 && !cues.has('sip')) { cues.add('sip'); playSound('sip'); }
+    if (t >= 10.15 && !cues.has('touchdown')) { cues.add('touchdown'); playSound('touchdown'); }
   }
+  openingSoundscape(t);
 
   // Update Letterbox Subtitles
   const subEl = document.getElementById('cinSubtitle');
@@ -21142,6 +20749,8 @@ function skipOpeningCinematic() {
 
 function finishOpeningCinematic() {
   openingCinematicState.active = false;
+  // Skipped: the birds do not get to finish.
+  activeAudioVoices.filter(voice => voice.trigger === 'legacy:morning').forEach(voice => stopAudioVoice(voice, 0.25));
   openingCinematicState.completed = true;
   if (openingCinematicState.cinematicGroup) {
     const stage=openingCinematicState.stage;
@@ -21403,6 +21012,32 @@ function setStormCard() {
   setUI('tvActiveStormVerbs', slots.length ? `Carrying ${pressList(slots)}.` : 'Carrying nothing. The shop can help.');
   setUI('tvActiveStormBest', best ? `Best run ${pressNumber(best)}.` : 'No runs on record.');
   setUI('tvShopBank', swRpgStore.moolah ? pressNumber(swRpgStore.moolah) : '');
+}
+
+// [SW:UI:STORM_PICKER] How each one drives (STORM_BODY has the numbers) and what the
+// three discs do.
+const STORM_PICKS = Object.freeze({
+  tornado: [swArt('pick-tornado.webp'), 'Narrow, and it hits the hardest.', ['PULL', 'drags it in'], ['GUST', 'blows it out'], ['ZAP', 'jumps poles']],
+  supercell: [swArt('pick-supercell.webp'), 'Wide, slow and full of hail.', ['HAIL', 'goes for roofs'], ['BLAST', 'slams down'], ['BOLT', 'hits nearest']],
+  derecho: [swArt('pick-derecho.webp'), 'The fastest and the widest.', ['SWEEP', 'a wall of wind'], ['BURST', 'slams ahead'], ['GALE', 'speeds you up']]
+});
+
+function setStormPicks() {
+  const row = document.getElementById('stormPicks');
+  if (!row || document.getElementById('stormSelectModal').hidden) return;
+  if (!row.childElementCount) {
+    row.innerHTML = Object.entries(STORM_PICKS).map(([key, [, line, ...verbs]]) => `<button type="button" class="pick" data-storm="${key}" style="--at:${{ tornado: 34, supercell: 30, derecho: 60 }[key]}%"><img alt="" draggable="false"><span class="best"></span><b>${STORM_CARDS[key][0]}</b><span class="line">${line}</span><span class="verbs">${verbs.map(([name, does]) => `<span><i>${name}</i>${does}</span>`).join('')}</span></button>`).join('');
+    row.addEventListener('click', event => { const card = event.target.closest('.pick'); if (card) pickStorm(card.dataset.storm); });
+  }
+  const look = swRpgActiveSkinKey();
+  for (const card of row.children) {
+    const key = card.dataset.storm, best = highScores[key] || 0, on = key === currentStorm, photo = card.firstElementChild, url = key === 'tornado' && look !== 'default-classic' ? SHOP_PICTURES[look] : STORM_PICKS[key][0];
+    if (photo.getAttribute('src') !== url) photo.src = url;
+    card.classList.toggle('on', on); card.setAttribute('aria-pressed', on);
+    card.querySelector('.best').textContent = best ? `Best ${pressNumber(best)}` : 'Not tried yet';
+    const tab = card.querySelector('.yours');
+    if (on && !tab) card.insertAdjacentHTML('beforeend', '<span class="yours">Your storm</span>'); else if (!on && tab) tab.remove();
+  }
 }
 
 function installShopModalStyles() {
@@ -21716,7 +21351,7 @@ function shopAct() {
   } else if (s.on) unequipSwRpgUpgrade(key);
   else if (s.owned) { if (!equipSwRpgUpgrade(key).equipped) shopModalState.swapping = key; }
   else sold = purchaseSwRpgUpgrade(key).purchased;
-  playSound(sold ? 'metal' : 'click');
+  playSound(sold ? 'sale' : 'click');
   // Bought with no room for it: go straight to choosing what makes way.
   if (sold && kind === 'upgrades' && !swRpgUpgradeActive(key)) shopModalState.swapping = key;
   renderShopModal();

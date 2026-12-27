@@ -1,0 +1,339 @@
+{
+  "about": "Every sound the game is built from. All of it was released under Creative Commons Zero: free to use, change and sell. scripts/generate-storm-audio.mjs refuses to use a file that is not listed here, and copies this into assets/audio/LICENSE.md.",
+  "recordings": [
+    {
+      "title": "Train passing by in the desert. Close recording. (California, USA)",
+      "author": "felix.blume",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/felix.blume/sounds/136451/",
+      "files": [
+        "train-desert.ogg"
+      ],
+      "used": "the tornado's roar, and the push behind most of the wind",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "roaring wind.aiff",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/klangfabrik/sounds/117773/",
+      "files": [
+        "wind-roaring.ogg"
+      ],
+      "used": "the low end of the tornado and the supercell",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Airliner Flyby.wav",
+      "author": "mffm",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/mffm/sounds/235956/",
+      "files": [
+        "airliner.ogg"
+      ],
+      "used": "the body of the tornado's roar",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "111224_04 wind.WAV",
+      "author": "toiletrolltube",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/toiletrolltube/sounds/179496/",
+      "files": [
+        "wind-howl.ogg"
+      ],
+      "used": "howling, PULL, SWEEP and GALE",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "wind3.wav",
+      "author": "eliasheuninck",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/eliasheuninck/sounds/29532/",
+      "files": [
+        "wind-whistle.ogg"
+      ],
+      "used": "the whistle on top of the wind, GUST and BURST",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Wind blowing in a field in Texas, USA",
+      "author": "felix.blume",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/felix.blume/sounds/217506/",
+      "files": [
+        "wind-texas.ogg"
+      ],
+      "used": "the derecho and GALE",
+      "via": "Blanket, https://github.com/rafaelmardojai/blanket/tree/88127f234de8471d5593dc482e2f2fddf1981045, whose SOUNDS_LICENSING.md lists the terms"
+    },
+    {
+      "title": "winter wind 01a.aiff",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/klangfabrik/sounds/117504/",
+      "files": [
+        "wind-winter.ogg"
+      ],
+      "used": "the derecho",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Louisiana Rain 1.wav",
+      "author": "uberhuberman",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/uberhuberman/sounds/21189/",
+      "files": [
+        "rain-louisiana.ogg"
+      ],
+      "used": "supercell rain, HAIL and BLAST",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Hail",
+      "author": "ikayuka",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/ikayuka/sounds/240742/",
+      "files": [
+        "hail.ogg"
+      ],
+      "used": "hail, and HAIL",
+      "via": "Regional Weather, https://github.com/t-affeldt/regional_weather/tree/e1616762104d1fae38c9974d95d64592cb5d5561, whose LICENSE.md lists the terms"
+    },
+    {
+      "title": "rain_on_greenhouse.mp3",
+      "author": "j1987",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/j1987/sounds/73027/",
+      "files": [
+        "rain-greenhouse.ogg"
+      ],
+      "used": "supercell rain on roofs, BLAST",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "medium heavey rain.wav",
+      "author": "Walter_Odington",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/Walter_Odington/sounds/26222/",
+      "files": [
+        "rain-steady.ogg"
+      ],
+      "used": "supercell rain",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "20120202 Bangkok Thunderstorm",
+      "author": "kijjaz",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/kijjaz/sounds/144891/",
+      "files": [
+        "thunder-crack-1.ogg",
+        "thunder-far-1.ogg"
+      ],
+      "used": "BOLT, and the ground shaking under a landmark, and distant thunder",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Thunder.wav",
+      "author": "chrscrwfrd18",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/chrscrwfrd18/sounds/156993/",
+      "files": [
+        "thunder-crack-2.ogg"
+      ],
+      "used": "BOLT",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "20120720Thunder.wav",
+      "author": "daveincamas",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/daveincamas/sounds/161519/",
+      "files": [
+        "thunder-far-2.ogg"
+      ],
+      "used": "distant thunder",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Lightening.wav",
+      "author": "chrscrwfrd18",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/chrscrwfrd18/sounds/156999/",
+      "files": [
+        "thunder-far-3.ogg",
+        "thunder-roll.ogg"
+      ],
+      "used": "distant thunder, and the supercell's growl",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "01052010 Tornado siren test.flac",
+      "author": "thaighaudio",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/thaighaudio/sounds/121532/",
+      "files": [
+        "siren-test.ogg"
+      ],
+      "used": "the town siren",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Whelen WPS-3016 Siren.mp3",
+      "author": "2887679652",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/2887679652/sounds/133989/",
+      "files": [
+        "siren-whelen.ogg"
+      ],
+      "used": "the town siren",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Cow mooing in south of France (Limousin)",
+      "author": "felix.blume",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/felix.blume/sounds/163727/",
+      "files": [
+        "cow-1.ogg"
+      ],
+      "used": "the cow, and her deeper neighbour",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "sea waves atmo.wav",
+      "author": "monotraum",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/monotraum/sounds/208810/",
+      "files": [
+        "wave-break.ogg"
+      ],
+      "used": "splashes",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Rooster - Crow 2 - 96kHz.wav",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/JarredGibb/sounds/233160/",
+      "files": [
+        "rooster.ogg"
+      ],
+      "used": "morning on the farm",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "general birdsong.wav",
+      "author": "keweldog",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/keweldog/sounds/223127/",
+      "files": [
+        "birds.ogg"
+      ],
+      "used": "morning on the farm",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "chicken_chatter.aif",
+      "author": "jsbarrett",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/jsbarrett/sounds/200330/",
+      "files": [
+        "hen-chatter.ogg"
+      ],
+      "used": "morning on the farm",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Polish hen cackling.wav",
+      "author": "eksaa",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/eksaa/sounds/232495/",
+      "files": [
+        "hen-cackle.ogg"
+      ],
+      "used": "hens who have noticed the sky",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "Sip of coffee, swallow then \"ah\"",
+      "author": "odditonic",
+      "license": "CC0 1.0",
+      "page": "https://freesound.org/people/odditonic/sounds/194808/",
+      "files": [
+        "coffee.ogg"
+      ],
+      "used": "the cow's last sip",
+      "via": "the ESC-50 collection, https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6, whose LICENSE file lists the terms of every clip"
+    },
+    {
+      "title": "75 CC0 breaking / falling / hit SFX",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "files": [
+        "bfh1_breaking_01.ogg",
+        "bfh1_breaking_03.ogg",
+        "bfh1_falling_01.ogg",
+        "bfh1_falling_04.ogg",
+        "bfh1_falling_05.ogg",
+        "bfh1_falling_06.ogg",
+        "bfh1_glass_breaking_02.ogg",
+        "bfh1_glass_breaking_04.ogg",
+        "bfh1_glass_falling_01.ogg",
+        "bfh1_glass_falling_02.ogg",
+        "bfh1_glass_falling_04.ogg",
+        "bfh1_hit_01.ogg",
+        "bfh1_hit_02.ogg",
+        "bfh1_metal_falling_01.ogg",
+        "bfh1_metal_falling_02.ogg",
+        "bfh1_metal_hit_01.ogg",
+        "bfh1_metal_hit_02.ogg",
+        "bfh1_metal_hit_04.ogg",
+        "bfh1_metal_hit_06.ogg",
+        "bfh1_misc_02.ogg",
+        "bfh1_rock_breaking_03.ogg",
+        "bfh1_rock_falling_01.ogg",
+        "bfh1_rock_falling_03.ogg",
+        "bfh1_rock_falling_04.ogg",
+        "bfh1_rock_falling_08.ogg",
+        "bfh1_wood_breaking_01.ogg",
+        "bfh1_wood_breaking_02.ogg",
+        "bfh1_wood_breaking_04.ogg",
+        "bfh1_wood_falling_01.ogg",
+        "bfh1_wood_falling_02.ogg"
+      ],
+      "used": "everything that breaks, and everything the wind is carrying",
+      "via": "https://github.com/fighter-435/Break-the-Battle-Formation/tree/cc899ce7e9eeb2e127d677b24f0bc2420452142c"
+    },
+    {
+      "title": "25 CC0 bang / firework SFX",
+      "author": "rubberduck",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/node/92774",
+      "files": [
+        "bang_01.ogg",
+        "bang_02.ogg",
+        "bang_04.ogg",
+        "cannon_01.ogg",
+        "cannon_02.ogg",
+        "cannon_04.ogg",
+        "fw_01.ogg"
+      ],
+      "used": "the first instant of a lightning strike, transformers, BLAST, BURST and landmarks coming down",
+      "via": "https://github.com/fighter-435/Break-the-Battle-Formation/tree/cc899ce7e9eeb2e127d677b24f0bc2420452142c"
+    },
+    {
+      "title": "Electricity Sound Effects",
+      "author": "BMacZero (Brian MacIntosh)",
+      "license": "CC0 1.0",
+      "page": "https://opengameart.org/content/electricity-sound-effects-0",
+      "files": [
+        "continuousspark.wav"
+      ],
+      "used": "power lines, transformers and ZAP",
+      "via": "https://github.com/SteveSmith16384/AlienRemake/tree/078f6d70c6d89ee989e1afca9192e133f436362b"
+    }
+  ]
+}

@@ -78,7 +78,7 @@ for (const [name, marker] of [
   // Assert the CALL SITE, not the definition: a marker that matches
   // `function campaignTotalStarCapacity()` passes even when nothing calls it,
   // which is exactly how this check first slipped through its own control.
-  ['star total is derived, not hardcoded', "getCampaignTotalStars() + '/' + campaignTotalStarCapacity()"],
+  ['star total is derived, not hardcoded', '${getCampaignTotalStars()} of ${campaignTotalStarCapacity()} stars'],
   ['region completion names its own region', "pressTitle(region.label) + ' complete.'"]
 ]) {
   check(name, html.includes(marker), marker);
