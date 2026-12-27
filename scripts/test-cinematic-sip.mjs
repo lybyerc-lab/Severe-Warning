@@ -97,6 +97,7 @@ server.listen(PORT, async () => {
   // Start run to enter cutscene
   await evaluate(`
     if (typeof startRunFromMenu === 'function') startRunFromMenu();
+    if (typeof closeFrontPage === 'function') closeFrontPage(true);
   `);
   
   // Advance cutscene to Beat 1: Casual Coffee Morning (t = 1.5s)

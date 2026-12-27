@@ -43,6 +43,7 @@ End marker:
 - `[SW:GAMEPLAY:COMBO]`
 - `[SW:GAMEPLAY:SCORING]`
 - `[SW:GAMEPLAY:OBJECTIVES]`
+- `[SW:PRESS:DESK]` — the notes and photographs a run keeps for the evening paper
 
 ### UI
 
@@ -50,6 +51,9 @@ End marker:
 - `[SW:UI:RAMPAGE_FEEDBACK]`
 - `[SW:UI:QA_PANEL]`
 - `[SW:UI:RESULTS]`
+- `[SW:UI:PAPERS]` — the sheet both newspapers are set on; `pressFit` picks the type size
+- `[SW:UI:NEWSPAPER_PRESENTATION_V1]` — every headline, story and caption in the game
+- `[SW:UI:START]` — the start screen's folded paper and storm card
 - `[SW:UI:ORIENTATION_LOCK]` — landscape lock and the portrait stand-by gate
 
 ### World
@@ -58,6 +62,7 @@ End marker:
 - `[SW:WORLD:TREE_RESPONSE]`
 - `[SW:WORLD:DESTRUCTION]`
 - `[SW:WORLD:MEDIA]`
+- `[SW:STORM:LOOKS]` — what each Moo-Lah storm look does to the funnel, dust, debris and light
 - `[SW:WORLD:ANIMALS]`
 - `[SW:WORLD:BOVINE_SIGNATURE]`
 - `[SW:WORLD:POWER_GRID]`

@@ -1,6 +1,7 @@
 // [SW:QA:LINCOLN_PLAY_PAGE]
-// Opens the packed play page the way a phone does and plays through it: preview,
-// opening, skip, damage, the cow launch, results, reload. Moved here from the
+// Opens the packed play page the way a phone does and plays through it: start
+// screen, morning paper, opening, skip, damage, the cow launch, evening paper, the
+// Moo-Lah shop, the next county, reload, and the #look art viewer. Moved here from the
 // lincoln-check workflow on playtest/lincoln-ef5, so the check now follows the
 // source instead of a hand-made copy.
 //
@@ -35,20 +36,50 @@ try {
   const check = (ok, what) => { if (!ok) throw new Error(what); console.log(`PASS ${what}`); };
   const shot = async name => writeFile(path.join(shots, `${name}.jpg`), await p.screenshot({ type: 'jpeg', quality: 88 }));
   const tap = async id => { const r = await p.locator(id).boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
-  const previewReady = () => p.waitForFunction(() => document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));
+  const startReady = () => p.waitForFunction(() => document.getElementById('tvPaperHeadline')?.textContent && document.getElementById('tvStormPhoto')?.naturalWidth > 0 && lcSky.image?.width > 0 && lcLeaf.image?.width > 0);
+  // Nothing on a sheet may stick out of it or be cut off, on any phone.
+  const pageFits = selector => p.evaluate(selector => {
+    const sheet = document.querySelector(selector), edge = sheet.getBoundingClientRect(), wrong = [];
+    for (const el of sheet.querySelectorAll('*')) {
+      if (el.children.length || !el.textContent.trim() || !el.offsetHeight) continue;
+      const r = el.getBoundingClientRect();
+      if (r.left < edge.left - 1 || r.right > edge.right + 1 || r.top < edge.top - 1 || r.bottom > edge.bottom + 1) wrong.push(el.id || el.className || el.tagName);
+    }
+    for (const el of sheet.querySelectorAll('.cols > :not(.shot)')) if (el.offsetHeight && el.scrollHeight > el.clientHeight + 4) wrong.push(`${el.className} is cut off`);
+    if (edge.left < 0 || edge.top < 0 || edge.right > innerWidth || edge.bottom > innerHeight) wrong.push('the page itself');
+    return wrong;
+  }, selector);
+  const fitsEverywhere = async (selector, what) => {
+    for (const [width, height] of [[667, 331], [780, 360], [915, 340], [915, 412], [1180, 820], [844, 390]]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(500);
+      const wrong = await pageFits(selector);
+      if (wrong.length) throw new Error(`${what} at ${width}x${height}: ${wrong.join(', ')}`);
+    }
+    console.log(`PASS ${what} fits every phone and a tablet`);
+  };
 
   // A player who has already unlocked everything still lands in Lincoln.
   await p.addInitScript(() => {
     if (!localStorage.getItem('ridge_demo_campaign_v1')) localStorage.setItem('ridge_demo_campaign_v1', JSON.stringify({ schema: 1, selectedLevel: 1, unlockedLevel: 3, levels: {} }));
   });
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
-  await previewReady();
-  await p.waitForFunction(() => lcSky.image?.width > 0 && lcLeaf.image?.width > 0);
-  await shot('preview');
+  await startReady();
+  await shot('start');
+  check(await p.evaluate(() => document.getElementById('tvActiveCountyName').textContent === 'Lincoln County' && !document.querySelector('html.ridge')), 'the page opens on the start screen, in Lincoln');
 
   step = 'start a run';
-  await p.locator('#ridgePlay').tap();
-  await p.waitForTimeout(1100);
+  await p.locator('#btnTvPower').tap();
+  await p.waitForFunction(() => frontPageUp);
+  await p.waitForTimeout(1200);
+  const held = await p.evaluate(() => [runTimeRemaining, openingCinematicState.elapsed]);
+  await shot('morning-paper');
+  await p.waitForTimeout(600);
+  check(await p.evaluate(before => before[0] === runTimeRemaining && before[1] === openingCinematicState.elapsed && document.getElementById('fpHeadline').textContent === document.getElementById('tvPaperHeadline').textContent, held), 'the morning paper lands, matches the start screen, and stops the clock');
+  await fitsEverywhere('.sheet.fp', 'the morning paper');
+  await p.touchscreen.tap(300, 200);
+  await p.waitForFunction(() => !frontPageUp && openingCinematicState.elapsed > 0);
+  await p.waitForTimeout(900);
   const state = () => ({ level: getActiveCampaignLevel().id, active: openingCinematicState.active, elapsed: openingCinematicState.elapsed, clock: runTimeRemaining, kit: targets.filter(t => t.meshData.lc).length });
   const start = await p.evaluate(state);
   check(start.active && start.kit > 50 && start.level === 'lincoln-county' && start.clock >= 179.99, 'a returning player gets Lincoln, its opening, and a full clock');
@@ -86,7 +117,7 @@ try {
   await tap('#btnAbility2');
   await p.evaluate(() => {
     if (!animals.find(cow => cow.id === 17).jet) throw new Error('GUST did not launch the cow');
-    for (let i = 0; i < 300; i++) updateBovineSignature(0.02);
+    for (let i = 0; i < 300; i++) { updateBovineSignature(0.02); pressFrame(); }
     if (air.best < 100) throw new Error('the landing was not recorded');
     for (const kind of ['gas', 'propane']) { const t = chainSetpieces.find(x => x.kind === kind); storm.pos.set(t.x, 0, t.z); damageNearbyChainSetpieces(500, 5); }
     for (let i = 0; i < 240; i++) airTick(0.02);
@@ -94,14 +125,48 @@ try {
     finishRun();
   });
   await p.waitForFunction(() => document.getElementById('resultsOverlay').classList.contains('active'));
+  await p.waitForTimeout(1500);
   await shot('results');
   console.log('PASS GUST launches Cow 17, the flight is scored, and the results page opens');
 
+  step = 'evening paper';
+  check(await p.evaluate(() => press.hasPhoto && press.hasCow && !document.getElementById('npCowPhoto').hidden && document.getElementById('newspaperStoryCopy').textContent.length > 60), 'the evening paper has its story, its photograph and its cow');
+  await fitsEverywhere('.sheet.ep', 'the evening paper');
+
+  step = 'Moo-Lah shop';
+  await p.evaluate(() => { swRpgStore.moolah = 5000; });
+  await p.locator('#btnOpenShopResults').tap();
+  await p.waitForFunction(() => stormShowroom);
+  await p.locator('.uv-card[data-key="twinFunnel"]').tap();
+  await p.locator('.uv-do').first().tap();
+  check(await p.evaluate(() => swRpgEquippedSlots().includes('twinFunnel') && swRpgStore.moolah === 3800), 'the Twin Twister can be bought and goes straight onto the storm');
+  await shot('shop');
+  await p.locator('.uv-tab').nth(1).tap();
+  await p.locator('.uv-card[data-key="crimson-fury"]').tap();
+  await p.locator('.uv-do').first().tap();
+  check(await p.evaluate(() => swRpgActiveSkinKey() === 'crimson-fury' && stormLookKey === 'crimson-fury'), 'a look can be bought and the storm is wearing it');
+  await p.locator('.uv-done').tap();
+  await p.waitForFunction(() => !stormShowroom);
+
+  step = 'next county';
+  await p.evaluate(() => { missionObjectives.tornado.forEach(goal => { goal.done = true; }); destructionScore = 50000; finishRun(); });
+  await p.locator('#btnNextCampaign').tap();
+  await p.waitForFunction(() => frontPageUp && document.getElementById('fpCounty').textContent.startsWith('Prairie Junction'));
+  await p.waitForTimeout(700);
+  check(await p.evaluate(() => document.getElementById('fpSkip').offsetHeight === 0 && document.getElementById('fpStops').textContent.includes('Windmill Row')), 'the next county has its own front page and its own three stops');
+  await p.locator('#fpGo').tap();
+  await p.waitForFunction(() => runActive && !frontPageUp && runTimeRemaining < 180);
+  await shot('next-county');
+
   step = 'reload';
   await p.reload();
-  await previewReady();
+  await startReady();
+  check(await p.evaluate(() => swRpgEquippedSlots().includes('twinFunnel') && swRpgActiveSkinKey() === 'crimson-fury' && document.getElementById('tvActiveStormVerbs').textContent.includes('Twin Twister') && document.getElementById('tvActiveCountyName').textContent === 'Lincoln County'), 'the storm still has its add-in and its look, and the page is back in Lincoln');
   check(await p.evaluate(() => air.best >= 100 && !air.links), 'the record survives a reload');
-  check(!asked.filter(url => !url.includes('favicon')).length, 'the page needs nothing beside it');
+  await p.evaluate(() => { location.hash = '#look'; });
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));
+  check(!asked.filter(url => !url.includes('favicon')).length, 'the art viewer still opens at #look, and the page needs nothing beside it');
   if (errors.length) throw new Error(errors.join(' | '));
   console.log('Lincoln play page: all good');
 } catch (error) {

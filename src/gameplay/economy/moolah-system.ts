@@ -27,16 +27,16 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
     key: 'pull',
     label: 'PULL VORTEX',
     cost: 300,
-    base: 2.2,
-    upgraded: 3.4,
+    base: 2.5,
+    upgraded: 3.8,
     unit: 's'
   },
   gust: {
     key: 'gust',
     label: 'GUST BURST',
     cost: 350,
-    base: 180,
-    upgraded: 260,
+    base: 90,
+    upgraded: 160,
     unit: ' DMG'
   },
   gridZap: {

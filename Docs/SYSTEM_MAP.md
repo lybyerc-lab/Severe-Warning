@@ -29,7 +29,7 @@ Output:
 ### One-page play version
 
 Primary script:
-- `scripts/build-playtest.mjs` (`pnpm run build:playtest`), which packs `www/` into one file and adds `playtests/preview-deck.html`
+- `scripts/build-playtest.mjs` (`pnpm run build:playtest`), which packs `www/` into one file. It opens on the game's own start screen, in Lincoln. `playtests/preview-deck.html` is the art viewer: add `#look` to the address
 
 Output:
 - `qa-artifacts/playtest/index.html`

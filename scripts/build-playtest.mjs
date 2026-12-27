@@ -6,7 +6,8 @@
 // real game ended up living only there while the source stayed three months old.
 // This script exists so that cannot happen again: it never edits the game. It only
 //   1. moves the files www/index.html would have loaded into the page,
-//   2. adds the preview screen from playtests/preview-deck.html,
+//   2. adds the art viewer from playtests/preview-deck.html (open the page with
+//      #look on the end of its address to use it),
 //   3. gives the page its own save slots, so testing never touches a real save.
 //
 // Run `pnpm run build:playtest`. Output: qa-artifacts/playtest/index.html.
@@ -51,7 +52,7 @@ const packed = `<script>
 /* [SW:BUILD:PACKED] every file this page needs, so it can be opened on its own */
 globalThis.__SW_PACKED__=(()=>{const files=${JSON.stringify(files)};
 const bytes=name=>{if(!files[name])return null;const text=atob(files[name]),out=new Uint8Array(text.length);for(let i=0;i<text.length;i++)out[i]=text.charCodeAt(i);return out.buffer};
-return {preview:true,bytes,dataUrl:name=>'data:image/webp;base64,'+files[name],response:async name=>{const body=bytes(name);if(!body)throw new Error('Not packed: '+name);return new Response(body)}}})();
+return {preview:location.hash==='#look',bytes,dataUrl:name=>'data:image/webp;base64,'+files[name],response:async name=>{const body=bytes(name);if(!body)throw new Error('Not packed: '+name);return new Response(body)}}})();
 </script>
 `;
 const GAME = '<script>\n// =============================================================================\n// SEVERE WEATHER 3D -- gameplay source of truth\n';
@@ -65,7 +66,7 @@ const shell = (await readFile(path.join(www, 'modern', 'modern-shell.js'), 'utf8
 if (shell.includes('</script')) throw new Error('The modern shell contains a closing script tag.');
 swap('<script type="module" src="./modern/modern-shell.js"></script>', `<script type="module">\n${shell}</script>`);
 
-// 2. The preview screen.
+// 2. The art viewer.
 const deck = await readFile(path.join(projectRoot, 'playtests', 'preview-deck.html'), 'utf8');
 const end = html.lastIndexOf('</body>');
 html = html.slice(0, end) + deck + html.slice(end);

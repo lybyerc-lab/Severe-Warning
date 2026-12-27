@@ -46,7 +46,12 @@ const fontFiles = [
   ['@fontsource/inter/files/inter-latin-800-normal.woff2', 'inter-latin-800-normal.woff2'],
   ['@fontsource/inter/files/inter-latin-900-normal.woff2', 'inter-latin-900-normal.woff2'],
   ['@fontsource/outfit/files/outfit-latin-700-normal.woff2', 'outfit-latin-700-normal.woff2'],
-  ['@fontsource/outfit/files/outfit-latin-900-normal.woff2', 'outfit-latin-900-normal.woff2']
+  ['@fontsource/outfit/files/outfit-latin-900-normal.woff2', 'outfit-latin-900-normal.woff2'],
+  ['@fontsource/unifrakturcook/files/unifrakturcook-latin-700-normal.woff2', 'unifrakturcook-latin-700-normal.woff2'],
+  ['@fontsource/libre-caslon-condensed/files/libre-caslon-condensed-latin-700-normal.woff2', 'libre-caslon-condensed-latin-700-normal.woff2'],
+  ['@fontsource/pt-serif/files/pt-serif-latin-400-normal.woff2', 'pt-serif-latin-400-normal.woff2'],
+  ['@fontsource/pt-serif/files/pt-serif-latin-700-normal.woff2', 'pt-serif-latin-700-normal.woff2'],
+  ['@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2', 'alfa-slab-one-latin-400-normal.woff2']
 ];
 
 let html = await readFile(sourceHtml, 'utf8');
@@ -281,10 +286,10 @@ if (missingModels.length) {
 const modelsTotalBytes = models.reduce((sum, entry) => sum + entry.bytes, 0);
 
 // [SW:BUILD:ART] Painted textures (the Lincoln sky and leaves). The game names
-// them as plain quoted strings in lcArt('...'); a missing one would leave a black
+// them as plain quoted strings in lcArt('...') or swArt('...'); a missing one would leave a black
 // sky and bare trunks with no error anywhere, so a name with no file fails here.
 const art = [];
-for (const artName of [...new Set([...html.matchAll(/\blcArt\(\s*'([^']+)'/g)].map(match => match[1]))].sort()) {
+for (const artName of [...new Set([...html.matchAll(/\b(?:lcArt|swArt)\(\s*'([^']+)'/g)].map(match => match[1]))].sort()) {
   const bytes = await readFile(path.join(sourceArtDir, artName));
   await copyFile(path.join(sourceArtDir, artName), path.join(outputAssetsArt, artName));
   art.push({ file: `assets/art/${artName}`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });

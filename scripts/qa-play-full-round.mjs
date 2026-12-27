@@ -254,6 +254,14 @@ try {
   }
   console.log(`Launching round via ${usedLaunchSelector}`);
   await page.click(usedLaunchSelector, { force: true });
+  // The morning paper lands before every run started from the menu, and holds the
+  // clock until it is put down. It ignores taps for its first half second.
+  const paperUp = await page.waitForSelector('#frontPage.up', { timeout: 20000 }).then(() => true, () => false);
+  if (paperUp) {
+    await page.waitForTimeout(900);
+    await page.click('#fpGo', { force: true });
+    await page.waitForSelector('#frontPage.up', { state: 'detached', timeout: 20000 });
+  }
   await page.waitForTimeout(1500);
 
   const startState = await readState();

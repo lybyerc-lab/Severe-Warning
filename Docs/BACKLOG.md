@@ -49,9 +49,15 @@ his phone. What is queued:
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
 
-Worth asking him about, not started: the other nine counties still have the old
-art, and GUST and ZAP now score two to three times more in Lincoln, so its 45,000
-target may be easy.
+Worth asking him about, not started:
+
+- The other nine counties still have the old art.
+- GUST and ZAP now score two to three times more in Lincoln, so its 45,000 target
+  may be easy.
+- The supercell and the derecho are still their September shapes, a flat disc and a
+  see-through bowl. The Moo-Lah looks dress the tornado only.
+- At EF-5 the plain gray storm nearly disappears into the last minute's haze. The
+  bought looks do not.
 
 ## The finish line — v5.2.0 "Hand It To Someone"
 
@@ -526,6 +532,33 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **The Moo-Lah shop, both newspapers and the start screen.** 2026-12-26. The
+  director's words: "redo the add ins from the moo-lah shop and the rest of the
+  presentation items. The starting newspaper and ending ones".
+
+  *The shop* is a showroom with the real storm in it, and anything can be tried on
+  before it is bought. All six add-ins and all seven looks now change something you
+  can see from the play camera. *The Daily Warning* lands before a run and holds the
+  clock until it is put down: 31 editions over the ten counties, plus three that
+  remark on how last time went. *The Evening Dispatch* is written from notes the run
+  keeps, with a photograph of the biggest thing that came down, taken as it fell. The
+  start screen shows the same morning paper folded and the storm as it is dressed.
+  The stop card and the pause card match. The play page opens on that start screen;
+  its old first screen is at `#look`.
+
+  What was wrong and is fixed. Twin Twister could be bought but not used: it went to
+  the bench behind three add-ins nobody owned, with no way to swap. The loadout reset
+  every time the game reopened. Twin Twister never damaged anything, because it looped
+  over a `buildings` list that does not exist. The neon funnel reward was painted over
+  at the start of every run. The shop said PULL lasted 2.2 to 3.4 seconds and GUST hit
+  for 180 to 260; the game does 2.5 to 3.8 and 90 to 160, and now says so. The results
+  page printed Lincoln's three districts in every county.
+
+  Adding to the papers is a one-line job: `PRESS_MORNING` for mornings,
+  `PRESS_LANDMARKS` and `PRESS_LEADS` for evenings. There is no length to count.
+  `pressFit` sets each page in the largest type its screen has room for, and cuts the
+  story from the bottom if that is still small, so put the joke first.
 
 - **Lincoln County rebuilt, and put back into source.** 2026-12-23 to 26. Played by
   the director as a page on his phone and approved round by round.

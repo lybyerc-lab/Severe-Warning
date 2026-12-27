@@ -6,7 +6,7 @@ test('MoolahSystem: calculates rewards and manages upgrade purchases', () => {
   const moolah = new MoolahSystem();
   assert.equal(moolah.getBalance(), 0);
   assert.equal(moolah.hasUpgrade('pull'), false);
-  assert.equal(moolah.getUpgradeValue('pull'), 2.2);
+  assert.equal(moolah.getUpgradeValue('pull'), 2.5);
 
   // Calculate and award reward
   const reward = moolah.calculateReward({
@@ -31,7 +31,7 @@ test('MoolahSystem: calculates rewards and manages upgrade purchases', () => {
   assert.equal(purchase.purchased, true);
   assert.equal(purchase.balance, 0, 'the price is taken out of the balance');
   assert.equal(moolah.hasUpgrade('pull'), true);
-  assert.equal(moolah.getUpgradeValue('pull'), 3.4);
+  assert.equal(moolah.getUpgradeValue('pull'), 3.8);
 
   // Attempt duplicate purchase
   const duplicate = moolah.purchaseUpgrade('pull');

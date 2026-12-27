@@ -18,12 +18,24 @@ importers:
       '@capacitor/cli':
         specifier: 8.5.0
         version: 8.5.0
+      '@fontsource/alfa-slab-one':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/inter':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/libre-caslon-condensed':
+        specifier: 5.3.2
+        version: 5.3.2
       '@fontsource/outfit':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/pt-serif':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/unifrakturcook':
+        specifier: 5.3.1
+        version: 5.3.1
       '@types/node':
         specifier: ^26.2.0
         version: 26.2.0
@@ -61,11 +73,23 @@ packages:
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
+  '@fontsource/alfa-slab-one@5.3.1':
+    resolution: {integrity: sha512-AlL+zOtjrykuaWlHPSFcyS3ULHhqc4FzoQCCfz/DqJ7gM9VzgGK16jt3jT8aG48nggLgyg+Ve71jXeQjWxdkdg==}
+
   '@fontsource/inter@5.3.0':
     resolution: {integrity: sha512-RofMylZmjlJEfELXeNHFWBRcSs75rGU/6bV2S2jfnvv/3rPXPGe0LgUJTklcHZ9lM4OZmAVFhcJPnACfb91A3g==}
 
+  '@fontsource/libre-caslon-condensed@5.3.2':
+    resolution: {integrity: sha512-GCYd+Z9jZFm4GD4nMBuaLPnxVvhreCfQ/zVeAcFNEooHNDhsXQClsDi1tCwDjWvi/EWcH+X2/rEVdXtCBAhqpQ==}
+
   '@fontsource/outfit@5.3.0':
     resolution: {integrity: sha512-0AVHzTTVJSxWDOxPKSfMeHhZeBFDU3cmgrcOb76ZEyhGo0+xgyG3GsLF3h9+X8w0IX7G4jzjJgFQEBiWdX6VgA==}
+
+  '@fontsource/pt-serif@5.3.1':
+    resolution: {integrity: sha512-WHWFBg0mjGgXO/bhlkWl00CEhB+fCnbp7Jf9mWNiOW82uywFhhTtAkUH7S3lIyMPW+SUdvSp1BtFP3gsrZevpQ==}
+
+  '@fontsource/unifrakturcook@5.3.1':
+    resolution: {integrity: sha512-9F/v7UhJiSjl2yatGLooZkShEOsYiqx6roWc63nMbNyjjog3ntdBnS0PhjYP1ej+damjnxApnl1z4h1QCQ8CeQ==}
 
   '@ionic/cli-framework-output@2.2.8':
     resolution: {integrity: sha512-TshtaFQsovB4NWRBydbNFawql6yul7d5bMiW1WYYf17hd99V6xdDdk3vtF51bw6sLkxON3bDQpWsnUc9/hVo3g==}
@@ -473,6 +497,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
@@ -900,9 +925,17 @@ snapshots:
       tslib: 2.8.1
     optional: true
 
+  '@fontsource/alfa-slab-one@5.3.1': {}
+
   '@fontsource/inter@5.3.0': {}
 
+  '@fontsource/libre-caslon-condensed@5.3.2': {}
+
   '@fontsource/outfit@5.3.0': {}
+
+  '@fontsource/pt-serif@5.3.1': {}
+
+  '@fontsource/unifrakturcook@5.3.1': {}
 
   '@ionic/cli-framework-output@2.2.8':
     dependencies:

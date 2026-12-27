@@ -203,8 +203,9 @@ source and cannot see anything; roads on causeways, a sand checkerboard, black
 metals and cars buried in asphalt all shipped with them green.
 
 `node scripts/qa-lincoln-play-page.mjs` opens the packed play page on a
-phone-sized screen and plays through it: opening, damage, the cow launch, results,
-reload. `.github/workflows/lincoln-play-page.yml` runs it on every push that
+phone-sized screen and plays through it: start screen, morning paper, opening,
+damage, the cow launch, evening paper, the shop, the next county, reload. It also
+measures both papers on six screen sizes. `.github/workflows/lincoln-play-page.yml` runs it on every push that
 touches the game and keeps the finished page as a download.
 
 `node scripts/visual-regression-gate.mjs` renders the build against the previous
