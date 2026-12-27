@@ -40,11 +40,16 @@ jobs:
               localStorage.setItem('ridge_demo_campaign_v1',JSON.stringify({schema:1,selectedLevel:1,unlockedLevel:3,levels:{}}));
           });
           await p.goto('http://localhost:4198/blue-creek/');
-          await p.waitForFunction(()=>document.getElementById('ridgeLabel').textContent.includes('EF-5'));
-          await p.waitForFunction(()=>lcSky.image?.width>0&&lcLeaf.image?.width>0);
-          await snap(1);await p.locator('#ridgeAngle').tap();await snap(2);
-          await p.locator('#ridgePlay').tap();
-          await p.waitForTimeout(1100);
+          const startScreen=()=>p.waitForFunction(()=>document.getElementById('tvPaperHeadline')?.textContent&&document.getElementById('tvStormPhoto')?.naturalWidth>0&&lcSky.image?.width>0&&lcLeaf.image?.width>0);
+          await startScreen();
+          await snap(1);
+          await p.locator('#btnTvPower').tap();
+          await p.waitForFunction(()=>frontPageUp);
+          await snap(2);
+          if(await p.evaluate(()=>runTimeRemaining<180||openingCinematicState.elapsed>0||document.getElementById('fpHeadline').textContent!==document.getElementById('tvPaperHeadline').textContent))throw Error('morning paper');
+          await p.touchscreen.tap(300,200);
+          await p.waitForFunction(()=>!frontPageUp&&openingCinematicState.elapsed>0);
+          await p.waitForTimeout(900);
           const state=()=>({level:getActiveCampaignLevel().id,active:openingCinematicState.active,elapsed:openingCinematicState.elapsed,clock:runTimeRemaining,models:targets.filter(t=>t.meshData.lc).length});
           const start=await p.evaluate(state);
           console.log('RETURNING PLAYER',JSON.stringify(start));
@@ -106,6 +111,12 @@ jobs:
           await p.evaluate(()=>{for(let i=0;i<300;i++)updateBovineSignature(.02);if(air.best<100)throw Error('landing');console.log('DISTANCE',air.best);for(let k of ['gas','propane']){let t=chainSetpieces.find(t=>t.kind===k);storm.pos.set(t.x,0,t.z);damageNearbyChainSetpieces(500,5)}if(air.shots.length!==2)throw Error('launch')});
           await p.evaluate(()=>{for(let i=0;i<240;i++)airTick(.02);if(air.links!==2)throw Error('links');finishRun()});
           await snap(5);
-          await p.reload();await p.waitForFunction(()=>document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));await p.evaluate(()=>{if(air.best<100||air.links)throw Error('reload')});
+          if(await p.evaluate(()=>!press.hasPhoto||document.getElementById('newspaperStoryCopy').textContent.length<60))throw Error('evening paper');
+          await p.evaluate(()=>{swRpgStore.moolah=5000});
+          await p.locator('#btnOpenShopResults').tap();await p.waitForFunction(()=>stormShowroom);
+          await p.locator('.uv-card[data-key="twinFunnel"]').tap();await p.locator('.uv-do').first().tap();
+          if(await p.evaluate(()=>!swRpgEquippedSlots().includes('twinFunnel')))throw Error('shop');
+          await snap(7);
+          await p.reload();await startScreen();await p.evaluate(()=>{if(air.best<100||air.links||!swRpgEquippedSlots().includes('twinFunnel'))throw Error('reload')});
           await b.close();if(errors.length)throw Error(errors.join(' '));
           EOF
