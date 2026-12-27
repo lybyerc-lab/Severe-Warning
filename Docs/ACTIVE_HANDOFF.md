@@ -1,6 +1,6 @@
 # Active Handoff
 
-Last updated: 2026-12-26 America/Chicago
+Last updated: 2026-12-27 America/Chicago
 Repository: `lybyerc-lab/Severe-Warning`
 Working branch: **`claude/lincoln-into-source`**, until the owner has played it and `qa` (GitHub's default) has been moved up to it. `AGENTS.md` opens with a one-line check that you are on the current game.
 
@@ -9,10 +9,11 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 ## Where things stand
 
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
+- **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.
 - **The source and the play page are the same game again.** The packed page rebuilt from here matches the one that was live on 2026-12-26 line for line, apart from the seven places that decide where files are loaded from.
 - **The play page gains two things when it is next published from here:** the recorded storm sounds and the game's own fonts. The hand-packed copies had the older synthetic sounds and missing fonts.
-- **Not touched:** the other nine counties' art, Android packaging, the shop and the campaign rules.
-- **Not measured:** frame rate on a real phone. Lincoln draws slightly fewer objects than before the last round and 4 to 10% more triangles.
+- **Not touched:** the three Metro counties' art and Android packaging.
+- **Not measured:** frame rate on a real phone. The six new counties draw less than Lincoln does, in an ordinary view and in their busiest one.
 
 ## Before Lincoln: the v5.2.0 plan as of 2026-09-05
 
@@ -50,8 +51,9 @@ commit, so point it at a current build before using it.
 
 - **District challenges have kinds.** Not every challenge is "destroy N props
   with tag T" any more — see `CHALLENGE_KIND_LIMITS` before writing a new county.
-  `grid` and `landmark` are district 2+ only and clamped to 3 and 2, because a
-  world has exactly that many and they are shielded in district 1.
+  `grid` is district 3 only and `landmark` district 2+, clamped to 3 and 2, because a
+  world has exactly that many. Substations are not there before the finale and
+  landmarks are shielded in district 1.
 
 - **A run can be lost now.** Funnel integrity drains whenever the storm is not
   destroying anything and ropes the run out at zero, with the newspaper printing

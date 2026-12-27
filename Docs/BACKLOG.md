@@ -25,6 +25,7 @@ Rules for keeping it alive:
 State at last update: Lincoln County is rebuilt and back in source, and growth,
 money, the radar and the other two storms have been redone (2026-12-27).
 The storms have real sounds and the last two old menu screens are gone (2026-12-27).
+Six more counties are drawn the way Lincoln is; only Metro has the old art (2026-12-27).
 The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
@@ -53,7 +54,8 @@ his phone. What is queued:
 
 Worth asking him about, not started:
 
-- The other nine counties still have the old art.
+- The three Metro counties still have the old art. They can have a plan like the other
+  six (`Docs/COUNTY_ART_KIT.md`), but need towers, which nothing in the kit has yet.
 - Lincoln's 45,000 target is easy: random driving scores 54,000 to 97,000 and earns
   two stars. The third star also needs all three goals, which is what still holds.
 - The Moo-Lah looks dress the tornado only.
@@ -536,6 +538,39 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **Six more counties, drawn the way Lincoln is.** 2026-12-27. The director's words:
+  "expand the new artwork to the other counties" and "we had a costal area as well".
+
+  Prairie Junction is a rail town with a windmill and a rodeo. Grain Belt has concrete
+  silos, a foundry with its rows of houses, and the harvest expo. State Fair is a midway
+  at dusk with every bulb on. Bayou Bend stands on stilts beside a harbor. Pelican Key is
+  an island with a boardwalk and a pier. Port Delta has cranes, a tank farm and a container
+  ship. Each has its own land, roads, sky, water, about 150 things to wreck with four
+  stages of damage each, its own signs, its own buildings in the evening paper, and a new
+  photograph in the morning one. The coast is real water: it has shallows and foam, it
+  boils under a storm, and boats ride it.
+
+  *How it is built.* One plan object a county, and shared code that does the work:
+  `Docs/COUNTY_ART_KIT.md`. `artOn()` now means "drawn with the kit" and `lcActive()` means
+  only Lincoln; about 75 places that asked the second question meant the first.
+
+  *Measured.* From 81 spots a county, storm on, SHOWCASE: Lincoln's middle view is 315
+  draws and 366,000 triangles and its busiest 505 and 542,000. The new six run 255 to 307
+  and 276,000 to 335,000 in the middle, 446 to 475 and 409,000 to 493,000 at the busiest. A
+  test player's whole runs score 14% more than in the stock towns and pay 3% more. In all
+  six, with all three storms, everything can be wrecked and every bonus goal finished.
+  Lincoln and Metro are pixel for pixel what they were. **No phone has run it yet.**
+
+  *Found on the way and fixed.*
+  - The scar the storm leaves was drawn for a map 900 wide on one 800 wide, so it drifted
+    away from the storm, by 25 units at the edge. In Lincoln too.
+  - Replaying a county never gave the old one's memory back: 1,600 shapes a run in a stock
+    county, 100 in Lincoln. `[SW:WORLD:TAKE_DOWN]`; five starts in a row are now level.
+  - Pelican Key's second bonus goal could not be done. It wanted two substations blacked
+    out a minute before there are any. It is two boulevard signs now.
+  - "Set off 3 chain reactions" could be lost before it was asked for, by using up the
+    county's four too early. They count from the start of the run now.
 
 - **Real sounds, and the two menu screens that were missed.** 2026-12-27. The
   director's words: "at some point we need to add the correct sound files for this", and,

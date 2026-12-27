@@ -73,6 +73,16 @@ End marker:
 - `[SW:WORLD:ANIMALS]`
 - `[SW:WORLD:BOVINE_SIGNATURE]`
 - `[SW:WORLD:POWER_GRID]`
+- `[SW:WORLD:TAKE_DOWN]` — gives the old county's shapes back when a new run is built
+
+### Art counties
+
+All of these are described in `Docs/COUNTY_ART_KIT.md`.
+
+- `[SW:COUNTY:SWITCH]` — `COUNTY_KITS`, `ctyNow()`, `artOn()`
+- `[SW:COUNTY:SHARED]`, `[SW:COUNTY:DRESS]`, `[SW:COUNTY:SEA]` — what every one of them is built from
+- `[SW:COUNTY:PRAIRIE]`, `[SW:COUNTY:GRAIN]`, `[SW:COUNTY:FAIR]` — the Heartland
+- `[SW:COUNTY:BAYOU]`, `[SW:COUNTY:KEY]`, `[SW:COUNTY:PORT]` — the coast
 
 ### Lincoln County
 

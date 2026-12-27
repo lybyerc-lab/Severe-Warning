@@ -36,6 +36,7 @@ Output:
 
 Check:
 - `scripts/qa-lincoln-play-page.mjs`, run by `.github/workflows/lincoln-play-page.yml`
+- `scripts/qa-counties.mjs`, run by hand after changing a county
 
 ### Audio generation
 

@@ -11,8 +11,11 @@ simple shapes, coloured on its corners and baked into **one mesh**, so a store
 with a hundred parts costs one draw. Damage swaps the whole mesh: stage 0 is
 intact, 1 and 2 are damaged, 3 is the wreck.
 
-Everything hangs off `lcActive()`, which is true only in Lincoln. The other nine
-counties keep the stock look. If you add something, it goes behind `lcActive()`.
+Two switches decide who gets what. `artOn()` is true in every county drawn with
+this kit: Lincoln, and the six in `Docs/COUNTY_ART_KIT.md`. `lcActive()` is true
+only in Lincoln itself. A new shape or effect goes behind `artOn()`; something that
+belongs to Hart Farm, Blue Creek or Cow 17's flight goes behind `lcActive()`. The
+three Metro counties keep the stock look.
 
 ## Where things are
 

@@ -72,6 +72,7 @@ Docs/CODE_ANCHORS.md
 Docs/CONTAINER_CHECKOUT_EVIDENCE.md
 Docs/CONTEXT_CHECKPOINT_2026-07-30.md
 Docs/CORE_DIRECTION.md
+Docs/COUNTY_ART_KIT.md
 Docs/DECISIONS.md
 Docs/DECISION_2026-08-03_PRODUCTION_DIRECTION.md
 Docs/DECISION_2026-08-04_PHASE5_PARITY_FIRST_PRESENTATION_HANDOFF.md
@@ -192,6 +193,7 @@ assets/art/addin-inflow.webp
 assets/art/addin-pull.webp
 assets/art/addin-twin.webp
 assets/art/addin-zap.webp
+assets/art/county-trees.webp
 assets/art/lincoln-leaves.webp
 assets/art/lincoln-sky.webp
 assets/art/look-classic.webp
@@ -218,6 +220,12 @@ assets/art/press-pelican.webp
 assets/art/press-port.webp
 assets/art/press-prairie.webp
 assets/art/press-rail.webp
+assets/art/sky-bayou.webp
+assets/art/sky-fair.webp
+assets/art/sky-grain.webp
+assets/art/sky-key.webp
+assets/art/sky-port.webp
+assets/art/sky-prairie.webp
 assets/art/storm-derecho.webp
 assets/art/storm-supercell.webp
 assets/models/README.md
@@ -438,6 +446,7 @@ scripts/lib/qa-visual-rig.mjs
 scripts/measure-scene-occlusion.mjs
 scripts/play-and-inspect.mjs
 scripts/qa-candidate-contract.mjs
+scripts/qa-counties.mjs
 scripts/qa-lincoln-play-page.mjs
 scripts/qa-modernization-phase2-clocks.mjs
 scripts/qa-modernization-phase3-input-abilities.mjs
@@ -585,6 +594,8 @@ tools/asset-pipeline/model-validator.mjs
 tools/asset-pipeline/upgrade-hero-models.mjs
 tools/brand/brand-art.mjs
 tools/brand/render-app-art.mjs
+tools/county-art/paint-skies.py
+tools/county-art/paint-trees.py
 tsconfig.json
 vendor/three-gltfloader-r128.js
 vite.config.ts
