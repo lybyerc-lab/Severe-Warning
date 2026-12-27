@@ -43,11 +43,14 @@ End marker:
 - `[SW:GAMEPLAY:COMBO]`
 - `[SW:GAMEPLAY:SCORING]`
 - `[SW:GAMEPLAY:OBJECTIVES]`
+- `[SW:GAMEPLAY:SIZE_LOCKS]` — what a small storm cannot break yet, and the tags that say so
 - `[SW:PRESS:DESK]` — the notes and photographs a run keeps for the evening paper
 
 ### UI
 
 - `[SW:UI:HUD]`
+- `[SW:UI:GROWTH]` — the meter from this size to the next
+- `[SW:UI:RADAR]` — the scope, its marks and its key
 - `[SW:UI:RAMPAGE_FEEDBACK]`
 - `[SW:UI:QA_PANEL]`
 - `[SW:UI:RESULTS]`
@@ -63,6 +66,7 @@ End marker:
 - `[SW:WORLD:DESTRUCTION]`
 - `[SW:WORLD:MEDIA]`
 - `[SW:STORM:LOOKS]` — what each Moo-Lah storm look does to the funnel, dust, debris and light
+- `[SW:STORM:FORMS]` — the supercell and the derecho: the cloud renderer, both shapes and their six buttons
 - `[SW:WORLD:ANIMALS]`
 - `[SW:WORLD:BOVINE_SIGNATURE]`
 - `[SW:WORLD:POWER_GRID]`

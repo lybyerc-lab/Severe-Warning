@@ -22,7 +22,8 @@ Rules for keeping it alive:
 - Numbers in here are measured, not estimated. If a figure cannot be measured
   right now, say so instead of guessing.
 
-State at last update: Lincoln County is rebuilt and back in source (2026-12-26).
+State at last update: Lincoln County is rebuilt and back in source, and growth,
+money, the radar and the other two storms have been redone (2026-12-27).
 The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
@@ -52,10 +53,11 @@ his phone. What is queued:
 Worth asking him about, not started:
 
 - The other nine counties still have the old art.
-- GUST and ZAP now score two to three times more in Lincoln, so its 45,000 target
-  may be easy.
-- The supercell and the derecho are still their September shapes, a flat disc and a
-  see-through bowl. The Moo-Lah looks dress the tornado only.
+- Lincoln's 45,000 target is easy: random driving scores 54,000 to 97,000 and earns
+  two stars. The third star also needs all three goals, which is what still holds.
+- The Moo-Lah looks dress the tornado only.
+- Saves keep what was banked and bought at the old, much faster rate. There is no way
+  to start the shop over short of clearing the browser.
 - At EF-5 the plain gray storm nearly disappears into the last minute's haze. The
   bought looks do not.
 
@@ -201,8 +203,8 @@ nowhere else to put it. This is that place.
   real button is `btnTvPower`. A dead line, same phantom-id class as the payout
   bug, harmless today.
 
-- **The EF score gates do not bind for a strong player.** Still the open tuning
-  question. Do not touch the ladder on fewer than three or four landscape
+- **The EF score gates do not bind for a strong player.** Answered on 2026-12-27:
+  see Landed. The rule about samples still stands. Do not touch the ladder on fewer than three or four landscape
   full-round samples: two consecutive runs at the same viewport scored 29,815
   (peak EF-4) and 41,547 (peak EF-5), a ~40% swing from driver variance alone.
 
@@ -384,7 +386,8 @@ code work queued is items 1, 2 and 4 of the finish line.
   looks like — 60% of it advances you — while a strong run finishes at 3.1x it.
   Gates expressed as fractions of target are therefore fractions of the wrong
   number.
-  **Proposal for the director, not yet built.** Multiply the ladder by roughly
+  **Built on 2026-12-27, as points of damage and not as fractions; see Landed.** What
+  was proposed here: multiply the ladder by roughly
   2.5-3: `ef1 0.06, ef2 0.18, ef3 0.55, ef4 1.2, ef5 2.2`. Against this same run
   that puts EF-3 near 60s, EF-4 near 85s and EF-5 near 125s — a climb spread
   across the whole round instead of two rungs handed over at district boundaries.
@@ -532,6 +535,48 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **Grow, then wreck it. The radar, the money and the other two storms.** 2026-12-27.
+  The director's words: "a few play throughs gives you so much money", "everyone says
+  the same thing on their first run. Awe, I can destroy the Farris wheel", "I've also
+  been told the radar sucks", and "can we make the other storms look more realistic?"
+
+  *Why nobody could take the Ferris wheel.* It was locked to the clock. Rides opened in
+  the last minute, landmarks in the second, and nothing on screen said so. Growth was a
+  fiction too: weak, average and strong drivers all became an EF-3 at about 65 seconds
+  and an EF-5 at about 125. Now size is earned by wrecking things (`EF_LADDER`, points of
+  damage), and the big things ask for a size and never for a time (`SIZE_NEEDED`: signs
+  an EF-2, rides and landmarks an EF-3). They wear a padlock with the size on it until
+  then and a gold arrow after, a meter shows how far the next size is, and the game says
+  what has just opened. The last minute still lifts everybody to EF-3, so a bad run gets
+  its wheel. Bots in Lincoln: random driving reaches EF-3 in 30 to 75 seconds, driving at
+  the nearest building in 30 to 45.
+
+  *The money.* Runs paid 530 to 1,330 against a 6,450 shelf. Pay now comes from damage on
+  a falling curve, plus the grade, plus stars the first time only (`run-pay.ts`), and the
+  shelf is 13,350. A run pays about 160 to 460, and up to 730 the first time every star
+  falls. Two things were paying for nothing: standing still until the clock ran out, and
+  the same stars again on every visit.
+
+  *The radar* keeps the storm in the middle, so where a mark sits is the way to push the
+  stick. It shows five kinds of thing, has a key, and points off the edge at what is
+  further away.
+
+  *The storms* were a flat disc with a cone and a see-through bowl. They are volumes now:
+  every pixel walks a ray through a rule for how thick the air is, at half size, for
+  about a tenth of the frame (`[SW:STORM:FORMS]`). The supercell is a striped updraft
+  under a ragged deck with a hail shaft and cold mist; the derecho is a shelf cloud that
+  swings to face its travel. Roofs are read off a picture of the town from above, so a
+  house stands in the rain and not behind it. Their six buttons are new.
+
+  Worth knowing: a hit that travels (SWEEP, BURST, BLAST, BOLT) waits on the effects
+  clock, `lcFxTick`. That clock used to run in Lincoln only and now runs in every county.
+  Bots in four counties are what caught it, so try new storm work outside Lincoln too.
+
+  What was wrong and is fixed. A parked storm did no damage. The pause button in the run was labelled as the collapse button.
+  The papers announced a tornado whatever was coming, reported a storm that had
+  flattened the county as one that "lost interest", forgot the courthouse on a long run,
+  and photographed it as a pile. It is now photographed as it stood, going over.
 
 - **The Moo-Lah shop, both newspapers and the start screen.** 2026-12-26. The
   director's words: "redo the add ins from the moo-lah shop and the rest of the

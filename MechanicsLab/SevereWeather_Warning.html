@@ -86,6 +86,30 @@
   .title-card.collapsed { padding: 8px 12px; }
   
   .ef-badge { display: inline-block; background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; padding: 3px 10px; border-radius: 8px; font-weight: 900; font-size: 13px; letter-spacing: 0.06em; box-shadow: 0 0 16px rgba(239, 68, 68, 0.8); }
+
+  /* [SW:UI:GROWTH] How big the storm is, and how far it is from the next size.
+     It is the one thing a player steers by, so it gets the corner the name of
+     the game used to sit in. */
+  .grow { flex: 1 1 auto; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .grow-track { flex: 1 1 120px; position: relative; height: 11px; border-radius: 99px; background: rgba(148,163,184,0.26); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); overflow: hidden; }
+  .grow-track i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #ff7a3d, #ffcf49); transform-origin: 0 50%; transform: scaleX(var(--fill, 0)); transition: transform 0.3s ease-out; }
+  .grow-next { flex: none; padding: 2px 7px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgba(203,213,225,0.5); color: #cbd5e1; font-size: 12px; letter-spacing: 0.04em; }
+  .grow.near .grow-next { color: #ffe29a; box-shadow: inset 0 0 0 1.5px #ffcf49; }
+  .grow.top .grow-next { display: none; }
+  .grow.up .ef-badge { animation: growPop 0.7s cubic-bezier(.2,1.6,.4,1); }
+  .grow.up .grow-track { animation: growFlash 0.9s ease-out; }
+  @keyframes growPop { 0% { transform: scale(1); } 35% { transform: scale(1.42) rotate(-4deg); } 100% { transform: scale(1); } }
+  @keyframes growFlash { 0% { box-shadow: 0 0 0 0 rgba(255,207,73,0.95), inset 0 0 0 20px rgba(255,255,255,0.9); } 100% { box-shadow: 0 0 0 10px rgba(255,207,73,0), inset 0 0 0 1px rgba(255,255,255,0.16); } }
+  @media (prefers-reduced-motion: reduce) { .grow.up .ef-badge, .grow.up .grow-track { animation: none; } }
+  .grow-hint { margin-top: 6px; color: #ffe29a; font: 800 11.5px/1.25 Outfit, sans-serif; }
+  .grow-hint:empty { display: none; }
+  .title-card.collapsed .grow-hint:not(:empty) + .district-challenge { display: none; }
+  .title-card.collapsed .district-challenge { margin-top: 5px; padding: 0; border: 0; background: none; }
+  .hud-btn { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 34px; height: 28px; padding: 0; border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; }
+  .hud-btn i { display: block; width: 4px; height: 12px; border-radius: 1px; background: currentColor; }
+  .hud-btn b { display: block; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .title-card:not(.collapsed) .hud-btn b { transform: translateY(2px) rotate(-135deg); }
+  @media (max-width: 700px) { .title-card h1 { gap: 5px; } .title-card .grow { gap: 5px; } .title-card .ef-badge { padding: 3px 7px; font-size: 12px; } .title-card .grow-next { padding: 2px 5px; font-size: 10.5px; } .title-card .hud-btn { width: 29px; } }
   
   /* Storm Selector Tabs */
   .storm-tabs { display: flex; gap: 6px; margin-top: 10px; }
@@ -102,14 +126,15 @@
   .district-challenge.done { border-color: rgba(74,222,128,0.55); background: rgba(20,83,45,0.28); color: var(--green); }
 
   /* Radar Widget */
-  .radar-box { position: relative; width: 145px; height: 145px; border-radius: 50%; border: 2px solid var(--green); overflow: hidden; background: #021206; box-shadow: 0 0 20px rgba(74, 222, 128, 0.4); padding: 0 !important; box-sizing: border-box; }
+  /* [SW:UI:RADAR] The storm is always in the middle and up is always up the
+     screen, so a mark's place on the scope is the way to push the stick. */
+  .radar-wrap { position: relative; flex: none; }
+  .panel.radar-box { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 2px solid #e8b53c; overflow: hidden; background: #08131f; padding: 0 !important; box-sizing: border-box; cursor: pointer; }
   .radar-box canvas { width: 100%; height: 100%; display: block; }
-  /* The label sits inside a circle with overflow hidden, so the usable width at
-     the bottom is the chord, not the diameter. At the phone breakpoint the box
-     is 85px across and the full string needs about 104px: it wrapped, and the
-     circle clipped the wrap. nowrap keeps it on one line and the crew half is
-     dropped where it cannot fit. */
-  .radar-label { position: absolute; bottom: 6px; width: 100%; text-align: center; font-size: 9px; font-weight: 900; color: var(--green); letter-spacing: 0.08em; white-space: nowrap; }
+  .radar-key { position: absolute; top: calc(100% + 7px); right: 0; margin: 0; padding: 8px 11px; list-style: none; border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(11,20,34,0.94); color: #e2e8f0; font: 700 11.5px/1 Outfit, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+  .radar-key.on { opacity: 1; transform: none; }
+  .radar-key li { display: flex; align-items: center; gap: 7px; height: 17px; }
+  .radar-key canvas { width: 16px; height: 16px; flex: none; }
 
   /* Telemetry Bar */
   .telemetry { display: flex; gap: 14px; font-size: 11px; font-family: monospace; }
@@ -204,16 +229,15 @@
     
     .title-card h1 { font-size: 13px; letter-spacing: 0; white-space: nowrap; }
     /* Beside the title card, not over it, where the screen has the room. */
-    @media (min-width: 800px) { #districtOverlay { padding-left: 384px; padding-right: 92px; } #gagToast { left: calc(50% + 146px); max-width: 390px; } }
+    @media (min-width: 800px) { #districtOverlay { padding-left: 384px; padding-right: 92px; } #gagToast { left: calc(50% + 100px); max-width: 390px; } }
     .title-card p, .objectives-box { display: none !important; }
     
     .storm-tabs { margin-top: 4px; gap: 4px; }
     .tab-btn { padding: 4px 8px; font-size: 9px; }
     
-    .radar-box { width: 85px; height: 85px; }
-    .radar-box canvas { width: 85px; height: 85px; }
-    .radar-label { font-size: 7px; bottom: 2px; }
-    .radar-crew { display: none; }
+    .panel.radar-box { width: 124px; height: 124px; border-radius: 50%; }
+    .radar-key { font-size: 10.5px; padding: 6px 9px; }
+    .grow-hint { font-size: 10.5px; margin-top: 4px; }
 
     .key-guide { display: none !important; }
     
@@ -1311,7 +1335,11 @@
   .production-quality-btn[data-quality="SHOWCASE"] { border-color: #f6c453 !important; color: #fde68a !important; }
   @media (max-height: 540px), (max-width: 850px) {
     #hud { padding-top: calc(25px + var(--safe-top)); }
-    .radar-box, .radar-box canvas { width: 78px; height: 78px; }
+    .panel.radar-box { width: clamp(92px, 30vh, 122px); height: clamp(92px, 30vh, 122px); }
+    .title-card { width: min(320px, 50vw); }
+    /* No room beside the card for a message on a small phone, but there is for
+       the radar's key. */
+    @media (max-width: 799px) { #gagToast { top: calc(94px + var(--safe-top)); } .radar-key { top: 0; right: calc(100% + 6px); } }
     .touch-controls { gap: 10px; }
     .action-btn { width: 56px; height: 56px; }
     .action-btn .btn-icon { font-size: 17px; }
@@ -2096,7 +2124,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
 
 <!-- Pinned NOAA EAS Banner -->
 <div id="easBanner">
-  <div class="eas-ticker" id="easTicker">NOAA EAS STAGE 1: TORNADO TOUCHDOWN IN LINCOLN COUNTY (EF-0/EF-2 CAP)</div>
+  <div class="eas-ticker" id="easTicker">NOAA EAS STAGE 1: TORNADO TOUCHDOWN IN LINCOLN COUNTY</div>
   <div style="font-size: 10px; background: rgba(0,0,0,0.3); padding: 3px 8px; border-radius: 6px;">SEVERE WEATHER WARNING v5.2.0</div>
 </div>
 
@@ -2105,11 +2133,16 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
   <div class="header">
     <div class="panel title-card" id="titleCardPanel">
       <h1>
-        <span><span id="stormIconHead"></span>SEVERE WEATHER WARNING <span class="ef-badge" id="efBadge">EF-0</span></span>
-        <button class="collapse-btn" onclick="togglePauseMenu()" style="margin-right: 4px;">PAUSE</button>
-        <button class="collapse-btn" onclick="toggleTitleCard()">[ ─ ]</button>
+        <span id="stormIconHead" hidden></span>
+        <span class="grow" id="growMeter" role="img" aria-label="Storm size">
+          <span class="ef-badge" id="efBadge">EF-0</span>
+          <span class="grow-track"><i></i></span>
+          <span class="grow-next" id="growNext">EF-1</span>
+        </span>
+        <button class="hud-btn" onclick="togglePauseMenu()" aria-label="Pause"><i></i><i></i></button>
+        <button class="hud-btn" id="btnTitleCard" onclick="toggleTitleCard()" aria-label="Show or hide goals"><b></b></button>
       </h1>
-      
+
       <div class="collapsible-content">
         <p id="stormDesc">DISTRICT 1: PINE RIDGE - 03:00 REMAINING</p>
         <div class="campaign-hud-chip" id="campaignHud">HEARTLAND TOUR · LINCOLN COUNTY</div>
@@ -2122,17 +2155,26 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
 
         <div class="objectives-box" id="objList">
           <div><b>STORM OBJECTIVES:</b></div>
-          <div class="obj-item" id="obj1">Shatter Water Tower & Silo (Unlocks in Stage 2)</div>
+          <div class="obj-item" id="obj1">Shatter Both Landmarks</div>
           <div class="obj-item" id="obj2">Reach EF-3 Rating (3,800+ PTS)</div>
           <div class="obj-item" id="obj3">Score 7,500 Total Points</div>
         </div>
-        <div class="district-challenge" id="districtChallenge">BONUS: Loading district challenge...</div>
       </div>
+      <div class="grow-hint" id="growHint"></div>
+      <div class="district-challenge" id="districtChallenge">BONUS: Loading district challenge...</div>
     </div>
 
-    <div class="panel radar-box">
-      <canvas id="radarCanvas" width="145" height="145"></canvas>
-      <div class="radar-label">DOPPLER<span class="radar-crew"> + LIVE CREWS</span></div>
+    <div class="radar-wrap">
+      <div class="panel radar-box" id="radarBox" onclick="showRadarKey()" role="button" aria-label="Radar. Tap to see what the marks mean.">
+        <canvas id="radarCanvas" width="232" height="232"></canvas>
+      </div>
+      <ul class="radar-key" id="radarKey" aria-hidden="true">
+        <li><canvas data-mark="open"></canvas>Wreck it now</li>
+        <li><canvas data-mark="need"></canvas>Grow to EF-3 first</li>
+        <li><canvas data-mark="boom"></canvas>Goes boom</li>
+        <li><canvas data-mark="goal"></canvas>Bonus goal</li>
+        <li><canvas data-mark="gift"></canvas>Power-up</li>
+      </ul>
     </div>
   </div>
 
@@ -2140,7 +2182,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
     <div class="panel key-guide">
       <div><b>Move:</b> <span>WASD</span> / <span>Joystick</span></div>
       <div><b>Verbs:</b> <span id="verbSpace">SPACE: Pull</span> | <span id="verbQ">Q: Gust</span> | <span id="verbE">E: Power Grid Zap</span></div>
-      <div><b>District:</b> <span id="stageStatusTag" style="color:var(--gold);font-weight:900;">PINE RIDGE: NEIGHBORHOOD (EF-2 MAX)</span></div>
+      <div><b>District:</b> <span id="stageStatusTag" style="color:var(--gold);font-weight:900;">PINE RIDGE: NEIGHBORHOOD</span></div>
     </div>
 
     <div class="panel telemetry">
@@ -2345,8 +2387,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
 //   RENDER:BOOTSTRAP      renderer, camera, lights, sky dome, terrain
 //   INPUT:JOYSTICK        multi-touch stick
 //   STATE:RUN             run state, objectives, scoring, EF rating
-//   STORM:SUPERCELL       supercell anvil and hail
-//   STORM:DERECHO         bow echo and microburst
+//   STORM:FORMS           the supercell, the derecho and what their buttons do
 //   WORLD:RAMPAGE         destructible props and chain setpieces
 //   UI:RAMPAGE_HUD        screen-space feedback
 //   WORLD:TRAFFIC         ambient cars
@@ -2422,16 +2463,12 @@ let isTitleCardCollapsed = false;
 function toggleTitleCard() {
   const panel = getCachedEl('titleCardPanel');
   if (!panel) return;
-  const btn = panel.querySelector('.collapse-btn');
+  // This used to take the first button it found, which was PAUSE: once a run was
+  // moving, the pause button read "[ + ]" and still paused the game.
   isTitleCardCollapsed = !isTitleCardCollapsed;
-  if (isTitleCardCollapsed) {
-    panel.classList.add('collapsed');
-    if (btn) btn.innerText = '[ + ]';
-  } else {
-    panel.classList.remove('collapsed');
-    if (btn) btn.innerText = '[ ─ ]';
-    rearmTitleCardIfReopenedDuringRun();
-  }
+  panel.classList.toggle('collapsed', isTitleCardCollapsed);
+  getCachedEl('btnTitleCard')?.setAttribute('aria-expanded', String(!isTitleCardCollapsed));
+  if (!isTitleCardCollapsed) rearmTitleCardIfReopenedDuringRun();
 }
 
 // Auto-Collapse Title Card 10 seconds into the run for Android/Mobile view clarity.
@@ -5432,7 +5469,8 @@ function completeCampaignRun(grade, score, objectivesDone) {
         : nextIndex < regionList.length
           ? 'Next stop opens at ' + Math.round(level.scoreTarget * 0.6).toLocaleString('en-US') + '.'
           : 'Clears at ' + Math.round(level.scoreTarget * 0.6).toLocaleString('en-US') + '.');
-    outcome.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + ' ' + unlockText;
+    const starPay = globalThis.__SW_ECONOMY__?.newStarPay ? globalThis.__SW_ECONOMY__.newStarPay(previous.stars || 0, stars, level.scoreTarget) : 0;
+    outcome.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + ' ' + (starPay ? (stars - (previous.stars || 0) > 1 ? 'New stars pay ' : 'A new star pays ') + starPay.toLocaleString('en-US') + '. ' : '') + unlockText;
   }
   const best = previous.bestScore || 0;
   setUI('npBest', !best ? 'First on record here' : score > best ? 'Up from ' + best.toLocaleString('en-US') : 'Best here: ' + best.toLocaleString('en-US'));
@@ -5556,10 +5594,10 @@ function saveCosmeticProgress() {
 //   vehicle    total N vehicles
 //   combo      reach a rotation combo of N
 //
-// TWO PLACEMENT RULES, both load-bearing rather than taste. Substations are
-// shielded until district 2 and landmarks unlock there too, so a `grid` or
-// `landmark` challenge in district 1 would be unwinnable through no fault of the
-// player. And a world holds exactly three substations and two landmarks, so
+// TWO PLACEMENT RULES, both load-bearing rather than taste. Substations stay
+// dark until the finale and landmarks need an EF-3, which most storms are not
+// yet in district 1, so a `grid` or `landmark` challenge there would be
+// unwinnable through no fault of the player. And a world holds exactly three substations and two landmarks, so
 // those targets cannot exceed 3 and 2. A county that asks for more gets the
 // district's own pool instead: silently impossible is the one outcome worth
 // engineering against, because the player would have no way to tell.
@@ -5604,8 +5642,10 @@ function updateDistrictChallengeProgress() {
   const value = challengeMetricValue(challenge.kind);
   if (challenge.baseline === null) {
     // Counted from the moment the district opens, so a challenge is never handed
-    // its progress by work done in an earlier one.
-    challenge.baseline = challenge.kind === 'combo' ? 0 : value;
+    // its progress by work done in an earlier one. Landmarks and substations are
+    // the exception: there are only two and three of them, and a storm that grew
+    // fast enough to take them early must not be left with a goal it cannot finish.
+    challenge.baseline = challenge.kind === 'combo' || CHALLENGE_KIND_LIMITS[challenge.kind] ? 0 : value;
   }
 
   const progress = challenge.kind === 'combo'
@@ -5656,7 +5696,7 @@ function showDistrictTransition(stage) {
   }, isBotMode ? 450 : 1250);
 }
 
-function showGagToast(message) {
+function showGagToast(message, readFor = 1500) {
   const toast = getCachedEl('gagToast');
   if (!toast) return;
   toast.innerText = message;
@@ -5664,7 +5704,7 @@ function showGagToast(message) {
   const token = ++gagToastToken;
   setTimeout(() => {
     if (token === gagToastToken) toast.classList.remove('active');
-  }, isBotMode ? 500 : 1500);
+  }, isBotMode ? 500 : readFor);
 }
 
 function recordDistrictChallengeProp(prop) {
@@ -7528,6 +7568,13 @@ const lcFxV=new Float32Array(12);
 const lcFxHue={value:new THREE.Color().setRGB(.18,.42,1)},lcFxTone={value:new THREE.Vector4(1,1,1,0)};
 const lcSpark=(r,g,b)=>{if(!stormLook)return [r,g,b];const c=lcFxHue.value;return [c.r*.8+r*.2,c.g*.8+g*.2,c.b*.8+b*.2]};
 const lcHas=key=>lcFx?.demo===key||typeof swRpgUpgradeActive==='function'&&swRpgUpgradeActive(key);
+// Cloud has no surface, so it cannot hide things by standing in front of them. It leaves a
+// small picture of itself here (see stormCloud), and whatever is drawn after it and lies
+// further off fades by however thick the cloud is just there. With no cloud about, the
+// picture is one clear dot. at: one over the screen's width and height, then how far off
+// the storm's near side is.
+const lcVeil={none:new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat),map:{value:null},at:{value:new THREE.Vector3()}};lcVeil.none.needsUpdate=true;lcVeil.map.value=lcVeil.none;
+const lcVeiled=fs=>'uniform sampler2D veil;uniform vec3 veilAt;'+fs.replace(/\}\s*$/,'gl_FragColor.a*=1.-texture2D(veil,gl_FragCoord.xy*veilAt.xy).a*smoothstep(-12.,12.,1./gl_FragCoord.w-veilAt.z);}');
 function lcFxReady(){
  if(lcFx)return lcFx;
  const quads=(max,add)=>{
@@ -7535,19 +7582,19 @@ function lcFxReady(){
   g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));g.setIndex([0,1,2,0,2,3]);
   const slot=(n,k)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(max*k),k);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};
   const at=slot('at',4),look=slot('look',4),turn=slot('turn',2);g.instanceCount=0;
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:lcMist},billow:{value:vortexMap}},transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:lcMist},billow:{value:vortexMap},veil:lcVeil.map,veilAt:lcVeil.at},transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,
    vertexShader:'attribute vec4 at,look;attribute vec2 turn;varying vec2 v,h;varying vec4 c;void main(){h=position.xy+.5;float s=sin(turn.x),k=cos(turn.x);v=mat2(k,s,-s,k)*position.xy+.5;c=look;vec4 p=modelViewMatrix*vec4(at.xyz,1.);p.xy+=position.xy*vec2(1.,turn.y)*at.w;gl_Position=projectionMatrix*p;}',
-   fragmentShader:add?'varying vec2 v;varying vec4 c;void main(){float a=max(0.,1.-length(v-.5)*2.);a*=a;gl_FragColor=vec4(c.rgb+a*a*.4,a*(.4+.6*a)*c.a*1.25);}'
-    :'uniform sampler2D map,billow;varying vec2 v,h;varying vec4 c;void main(){float n=texture2D(billow,v*.6+c.a*.3).r;float a=texture2D(map,v).a*smoothstep(.16,.66,n+.16);gl_FragColor=vec4(c.rgb*mix(.58,1.14,h.y)*(.78+.4*n),a*c.a);}'}));
+   fragmentShader:lcVeiled(add?'varying vec2 v;varying vec4 c;void main(){float a=max(0.,1.-length(v-.5)*2.);a*=a;gl_FragColor=vec4(c.rgb+a*a*.4,a*(.4+.6*a)*c.a*1.25);}'
+    :'uniform sampler2D map,billow;varying vec2 v,h;varying vec4 c;void main(){float n=texture2D(billow,v*.6+c.a*.3).r;float a=texture2D(map,v).a*smoothstep(.16,.66,n+.16);gl_FragColor=vec4(c.rgb*mix(.58,1.14,h.y)*(.78+.4*n),a*c.a);}')}));
   m.frustumCulled=false;m.renderOrder=add?8:5;scene.add(m);return {m,g,at,look,turn,max,list:[]}
  };
  const strips=(max,order,frag,add)=>{
   const g=new THREE.BufferGeometry(),p=new THREE.BufferAttribute(new Float32Array(max*3),3),k=new THREE.BufferAttribute(new Float32Array(max*3),3);
   p.setUsage(THREE.DynamicDrawUsage);k.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',p);g.setAttribute('k',k);g.setDrawRange(0,0);
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{hue:lcFxHue},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,vertexShader:'attribute vec3 k;varying vec3 c;void main(){c=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 hue;varying vec3 c;void main(){float e=1.-abs(c.x);'+frag+'}'}));
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{hue:lcFxHue,veil:lcVeil.map,veilAt:lcVeil.at},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,vertexShader:'attribute vec3 k;varying vec3 c;void main(){c=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:lcVeiled('uniform vec3 hue;varying vec3 c;void main(){float e=1.-abs(c.x);'+frag+'}')}));
   m.frustumCulled=false;m.renderOrder=order;scene.add(m);return {m,g,p,k,max,n:0}
  };
- const ground=(g,vs,fs)=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{billow:{value:vortexMap},t:{value:0},k:{value:0},tone:lcFxTone},transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,vertexShader:vs,fragmentShader:'uniform sampler2D billow;uniform float t,k;uniform vec4 tone;vec3 dye(vec3 c){return mix(c,tone.rgb*(dot(c,vec3(.45))+.28),tone.a);}'+fs}));m.frustumCulled=false;m.renderOrder=4;scene.add(m);return m};
+ const ground=(g,vs,fs)=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{billow:{value:vortexMap},t:{value:0},k:{value:0},tone:lcFxTone,veil:lcVeil.map,veilAt:lcVeil.at},transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,vertexShader:vs,fragmentShader:lcVeiled('uniform sampler2D billow;uniform float t,k;uniform vec4 tone;vec3 dye(vec3 c){return mix(c,tone.rgb*(dot(c,vec3(.45))+.28),tone.a);}'+fs)}));m.frustumCulled=false;m.renderOrder=4;scene.add(m);return m};
  const grid=new THREE.PlaneGeometry(108,108,20,20).rotateX(-Math.PI/2);
  const swirl=ground(grid,'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   // Log-spiral arms: constant phase slides inward and turns with the funnel.
@@ -7693,7 +7740,7 @@ function lcFxTick(dt){
    const o=D[i];o.age+=dt;if(o.age>=o.life){D.splice(i,1);continue}if(o.age<0)continue;const u=o.age/o.life;let x,y,z,al=o.alpha*lcSmooth(0,.14,u)*(1-lcSmooth(.55,1,u)),size=o.size+o.grow*Math.sqrt(u);
    if(o.mode===1){lcInflow(o.r0,o.a0,u,V);x=V[0];y=V[1];z=V[2];size*=1-.35*lcSmooth(.7,1,u)}
    else if(o.mode===2){const r=lcGustR(o.age)*o.f+o.age*3;x=o.x0+Math.cos(o.a)*r;z=o.z0+Math.sin(o.a)*r;y=terrainHeightAt(x,z)+o.rise*4.2*u}
-   else{const e=Math.exp(-1.4*dt);o.vx*=e;o.vy*=e;o.vz*=e;x=o.x+=o.vx*dt;y=o.y+=o.vy*dt;z=o.z+=o.vz*dt}
+   else{const e=Math.exp(-1.4*dt);o.vx*=e;o.vy*=e;o.vz*=e;x=o.x+=o.vx*dt;z=o.z+=o.vz*dt;y=o.hug===undefined?o.y+=o.vy*dt:terrainHeightAt(x,z)+o.hug+size*o.flat*.36}
    if(o.mode)y+=size*o.flat*.36;
    A.set([x,y,z,size],n*4);L.set([...o.hue,al],n*4);T.set([o.rot+o.spin*o.age,o.flat],n*2);n++
   }
@@ -7703,7 +7750,7 @@ function lcFxTick(dt){
   for(let i=W.length-1;i>=0;i--){
    const o=W[i];o.age+=dt;if(o.age>=o.life){W.splice(i,1);continue}if(o.age<0)continue;const u=o.age/o.life,M=11,path=o.path||(o.path=new Float32Array(M*3));
    if(o.out){const R=lcGustR(o.age)*1.02,c=Math.cos(o.a),s=Math.sin(o.a);for(let j=0;j<M;j++){const r=Math.max(2.5,R-o.len*(1-j/(M-1))),x=o.x+c*r,z=o.z+s*r;path[j*3]=x;path[j*3+1]=terrainHeightAt(x,z)+o.y;path[j*3+2]=z}}
-   else if(o.trail)for(let j=0;j<M;j++){const d=o.len*(1-j/(M-1)),x=o.x-o.ux*d,z=o.z-o.uz*d;path[j*3]=x;path[j*3+1]=terrainHeightAt(x,z)+o.y;path[j*3+2]=z}
+   else if(o.trail){if(o.v){o.x+=o.ux*o.v*dt;o.z+=o.uz*o.v*dt}for(let j=0;j<M;j++){const d=o.len*(1-j/(M-1)),x=o.x-o.ux*d,z=o.z-o.uz*d;path[j*3]=x;path[j*3+1]=terrainHeightAt(x,z)+o.y;path[j*3+2]=z}}
    else for(let j=0;j<M;j++){lcInflow(o.r0,o.a,Math.max(0,Math.min(1,u*1.1-o.len*(1-j/(M-1)))),path,j*3);path[j*3+1]+=o.y}
    const al=.92*(o.soft||1)*lcSmooth(0,.16,u)*(1-lcSmooth(.76,1,u));lcStrip(S,path,M,q=>(o.wide||(o.out?1:.86))*(.2+.8*q),q=>al*q*(1-lcSmooth(.86,1,q)*.7),.75)
   }
@@ -8606,17 +8653,20 @@ function airTick(dt){
  if(el&&el.textContent!==msg)el.textContent=msg
 }
 const airAxis=new THREE.Vector3(0,0,1);
-function airRadar(ctx){
+function airRadar(ctx,at){
  if(!lcActive())return;
- ctx.save();
- const coord=v=>Math.max(11,Math.min(134,72.5+v*.25));
  for(const {mesh,to} of air.shots){
-  ctx.strokeStyle='#ffbd42';ctx.beginPath();ctx.moveTo(coord(mesh.position.x),coord(mesh.position.z));ctx.lineTo(coord(to.x),coord(to.z));ctx.stroke();
-  ctx.fillStyle='#fff6a8';ctx.fillRect(coord(mesh.position.x)-3,coord(mesh.position.z)-3,6,6)
+  const a=at(mesh.position.x,mesh.position.z),b=at(to.x,to.z);
+  ctx.strokeStyle='#ffbd42';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  ctx.fillStyle='#fff6a8';ctx.fillRect(a[0]-2,a[1]-2,4,4)
  }
+ // Cow 17 wears her own number. In the air, a line shows where a GUST would send her.
  const c=animals.find(a=>a.id===17);
- if(c){const x=coord(c.x),y=coord(c.z);if(c.airborne&&!c.jet){ctx.strokeStyle='#ffe188';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+air.aimX*25,y+air.aimZ*25);ctx.stroke()}ctx.fillStyle='#ffcf49';ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fill();ctx.fillStyle='#251604';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('17',x,y+4)}
- ctx.restore()
+ if(!c)return;
+ const [x,y]=at(c.x,c.z);
+ if(c.airborne&&!c.jet){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+air.aimX*18,y+air.aimZ*18);ctx.stroke()}
+ ctx.fillStyle='#fff';ctx.strokeStyle='#1b130a';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,6.2,0,2*Math.PI);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#1b130a';ctx.font='900 7.5px Outfit, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('17',x,y+.6)
 }
 function airCam(){
  const c=bovineCowCam.cow;
@@ -8664,7 +8714,11 @@ function lcBurst(t,stage){
 const lcDummy=new THREE.Object3D();
 function lcTick(dt){
  if(lcCoffee.count||lcCoffee.display)lcOrderHud();
- if(!lcActive())return;
+ if(!lcActive()){
+  // The town life below is Lincoln's. The effects are everybody's, and so are the hits
+  // that wait on them: a wind wall does its damage when it gets there.
+  if(!stormShowroom){if(!lcFx&&(lcHas('chaser')||lcHas('inflow')))lcFxReady();lcFxTick(dt)}
+  return}
  lcFxTick(dt);lcLifeTick(dt);
  if(lcFan){const near=Math.max(0,1-Math.hypot(storm.pos.x+274,storm.pos.z+226)/150);lcFan.rotation.z-=dt*(1.6+13*near*near)}
  const q=lcDummy;
@@ -8680,8 +8734,9 @@ function lcTick(dt){
   const b=lcBits[i];b.life-=dt;
   if(b.life<=0){lcBits.splice(i,1);continue}
   const dx=storm.pos.x-b.x,dz=storm.pos.z-b.z,r=Math.hypot(dx,dz)+1;
-  const pull=currentStorm==='tornado'&&r<storm.radius*1.8&&b.life>1?1:0;
-  b.vx+=(dx*.48-dz*1.18)*pull*dt;b.vz+=(dz*.48+dx*1.18)*pull*dt;
+  // Round and up in a tornado, less of it under a supercell, and straight off downwind in a derecho.
+  const pull=currentStorm!=='derecho'&&r<storm.radius*1.8&&b.life>1?currentStorm==='tornado'?1:.55:0,blow=currentStorm==='derecho'&&r<storm.radius*2.6&&b.life>.7?1:0;
+  b.vx+=(dx*.48-dz*1.18)*pull*dt+stormForms.dx*64*blow*dt;b.vz+=(dz*.48+dx*1.18)*pull*dt+stormForms.dz*64*blow*dt;b.vy+=blow*11*dt;
   if(b.sheet){
    const flutter=Math.sin(b.life*8+b.a);
    b.vx+=flutter*4*dt;b.vz-=flutter*3*dt;
@@ -10040,7 +10095,8 @@ let efMultiplier = 1.0;
 let funnelIntegrity = { value: 100, idleSeconds: 0, armed: false };
 let integrityDamageEvents = 0;
 // [SW:GAMEPLAY:ECONOMY_RUNWAY] Fractional MOO-LAH carried between awards.
-let liveMoolahRemainder = 0;
+// MOO-LAH already paid out for damage on this run. See addScore.
+let liveMoolahPaid = 0;
 let runEndedByRopeOut = false;
 let integrityCriticalAnnounced = false;
 let funnelScale = 1.0;
@@ -10088,19 +10144,19 @@ let pullVortexTimer = 0;
 // Storm Mission Objectives Tracker
 const missionObjectives = {
   tornado: [
-    { text: "Shatter Water Tower & Silo", done: false },
+    { text: "Shatter Both Landmarks", detail: () => landmarks.map(l => pressTitle(l.name)).join(' and '), done: false },
     { text: "Reach EF-4 Rating", detail: () => `${Math.round(efScoreThreshold('ef4')).toLocaleString()}+ PTS`, done: false },
     { text: "Beat the County Score Target", detail: () => `${getActiveCampaignLevel().scoreTarget.toLocaleString()} PTS`, done: false }
   ],
   supercell: [
-    { text: "Spawn 5+ Hail Corridors", count: 0, target: 5, done: false },
-    { text: "Strike 4 Power Poles with Lightning", count: 0, target: 4, done: false },
-    { text: "Reach HAIL 3.25\" Size (3,800+ PTS)", done: false }
+    { text: "Shatter Both Landmarks", detail: () => landmarks.map(l => pressTitle(l.name)).join(' and '), done: false },
+    { text: "Wreck 20 Buildings with HAIL or BOLT", detail: () => `${Math.min(20, missionObjectives.supercell[1].count)} so far`, count: 0, target: 20, done: false },
+    { text: "Beat the County Score Target", detail: () => `${getActiveCampaignLevel().scoreTarget.toLocaleString()} PTS`, done: false }
   ],
   derecho: [
-    { text: "Damage 30+ Town Structures", count: 0, target: 30, done: false },
-    { text: "Trigger 3 Microburst Blasts", count: 0, target: 3, done: false },
-    { text: "Reach 105+ MPH Wind (3,800+ PTS)", done: false }
+    { text: "Shatter Both Landmarks", detail: () => landmarks.map(l => pressTitle(l.name)).join(' and '), done: false },
+    { text: "Flatten 12 Buildings with SWEEP", detail: () => `${Math.min(12, missionObjectives.derecho[1].count)} so far`, count: 0, target: 12, done: false },
+    { text: "Beat the County Score Target", detail: () => `${getActiveCampaignLevel().scoreTarget.toLocaleString()} PTS`, done: false }
   ]
 };
 
@@ -10160,14 +10216,20 @@ function markGroundSwath(x, z, r) {
     const stampX = cx + Math.cos(angle) * scatter;
     const stampY = cy + Math.sin(angle) * scatter;
     const stampRadius = pixelRadius * (0.34 + Math.random() * 0.28);
-    const gradient = swathCtx.createRadialGradient(stampX, stampY, stampRadius * 0.08, stampX, stampY, stampRadius);
-    gradient.addColorStop(0, 'rgba(55, 30, 12, 0.27)');
-    gradient.addColorStop(0.58, 'rgba(58, 36, 18, 0.055)');
-    gradient.addColorStop(1, 'rgba(72, 43, 19, 0)');
+    // Torn turf behind a tornado, hail lying about behind a supercell, and grass
+    // combed flat the way it went behind a derecho.
+    const ice = currentStorm === 'supercell', comb = currentStorm === 'derecho';
+    const gradient = swathCtx.createRadialGradient(0, 0, stampRadius * 0.08, 0, 0, stampRadius);
+    gradient.addColorStop(0, ice ? 'rgba(226, 240, 246, 0.20)' : comb ? 'rgba(168, 148, 84, 0.24)' : 'rgba(55, 30, 12, 0.27)');
+    gradient.addColorStop(0.58, ice ? 'rgba(222, 238, 246, 0.075)' : comb ? 'rgba(120, 104, 56, 0.07)' : 'rgba(58, 36, 18, 0.055)');
+    gradient.addColorStop(1, ice ? 'rgba(222, 238, 246, 0)' : comb ? 'rgba(120, 104, 56, 0)' : 'rgba(72, 43, 19, 0)');
+    swathCtx.save(); swathCtx.translate(stampX, stampY);
+    if (comb) { swathCtx.rotate(Math.atan2(stormForms.dz, stormForms.dx)); swathCtx.scale(1.7, 0.42); }
     swathCtx.fillStyle = gradient;
     swathCtx.beginPath();
-    swathCtx.arc(stampX, stampY, stampRadius, 0, Math.PI * 2);
+    swathCtx.arc(0, 0, stampRadius, 0, Math.PI * 2);
     swathCtx.fill();
+    swathCtx.restore();
   }
   swathTexture.needsUpdate = true;
 }
@@ -10800,115 +10862,558 @@ function stormLookTick(dt, now) {
 }
 // [SW:STORM:LOOKS:END]
 
-// [SW:STORM:SUPERCELL] --- SUPERCELL 3D MESOCYCLONE ANVIL & HAIL CORRIDOR UPGRADE ---
-const supercellGroup = new THREE.Group();
-supercellGroup.visible = false;
-scene.add(supercellGroup);
-
-// Tier 1: Massive Upper Anvil Disc
-const anvilGeo = new THREE.CylinderGeometry(54, 38, 10, 32);
-const anvilMat = new THREE.MeshStandardMaterial({ color: '#0f172a', transparent: true, opacity: 0.85, roughness: 0.25 });
-const anvilMesh = new THREE.Mesh(anvilGeo, anvilMat);
-anvilMesh.position.y = 36;
-supercellGroup.add(anvilMesh);
-
-// Tier 2: Rotating Mid-Layer Mesocyclone Wall Cloud
-// [SW:VISUAL:STORM_CLOUD_SHADER] The supercell's wall cloud was a solid
-// #0284c7 cone: one flat sky-blue, no gradient, hard silhouette. The cyan is
-// the supercell's identity across the anvil, downdraft and hail, so it stays -
-// but it belongs at the top, with a storm-dark underside beneath it, which is
-// the way round a real wall cloud is lit. Height segments go 1 -> 6 so the
-// vertex churn has rings to move; that is 224 verts against 64, and it is what
-// lets the shape breathe instead of spinning as a rigid cone.
-const mesoWallGeo = new THREE.CylinderGeometry(36, 22, 12, 32, 6);
-const mesoWallMat = createStormCloudMaterial({
-  base: '#1d4a6b', top: '#2a9fd8', opacity: 0.80,
-  gradient: 0.083, edge: 0.5, churn: 1.4, density: 1.0, speed: 0.85
+// [SW:STORM:FORMS] --- THE SUPERCELL AND THE DERECHO ---
+//
+// These were a disc with a cone under it, and a see-through bowl. They are cloud now,
+// and cloud all the way through: there is no surface. Each is a rule for how thick the
+// air is at any point, and every pixel walks a ray through it, picking up colour and
+// losing sight of what is behind. That is what lets the edges fray, the rain hang in
+// front of a house and not behind it, and lightning go off inside.
+//
+//   supercell   an updraft wound like a screw, so that as it turns it seems to climb,
+//               hung from a deck that never quite ends; a wall cloud; a shaft of hail
+//   derecho     a line, not a thing: a shelf cloud that swings round to face its
+//               travel, the storm that is shoving it piled up over the top, dust
+//               rolling out from under it and a town's worth of rain behind
+//
+// It has to run on a phone, so: it is drawn small and scaled up, empty air is crossed
+// in long steps without looking anything up, and one look-up in the noise gives two
+// slices of real 3D. About thirty look-ups a pixel, against four hundred for the first
+// draft that looked the same.
+//
+// Built the first time somebody picks one, so a tornado player never pays for it.
+// Units are storm units; both groups are scaled with the EF rating.
+const STORM_BODY = Object.freeze({
+  // contact: how hard it leans on what it is standing over, against the tornado's 1.
+  // The other two cover more ground, so each roof gets less of them.
+  tornado: Object.freeze({ speed: 42, radius: 16, contact: 1 }),
+  supercell: Object.freeze({ speed: 38, radius: 20, contact: 0.6 }),
+  derecho: Object.freeze({ speed: 48, radius: 24, contact: 0.4 })
 });
-const mesoWallMesh = new THREE.Mesh(mesoWallGeo, mesoWallMat);
-mesoWallMesh.position.y = 25;
-supercellGroup.add(mesoWallMesh);
+const STORM_FACING = 2.5; // until it is driven somewhere the derecho shows its front
+const stormForms = { built: {}, yaw: STORM_FACING, dx: 0, dz: -1, beat: 0, flash: 1, crawl: 3, hail: 0, gale: 0, squash: 0, drops: [], sweeps: [], slams: [] };
+// What both share. The two flashes are placed in storm units, and w is how bright.
+const stormSky = {
+  t: { value: 0 }, sun: { value: new THREE.Vector3(-0.79, 0.43, 0.44) }, glow: { value: new THREE.Color('#ff9d57') }, fog: { value: new THREE.Color() },
+  bolt: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, noise: { value: null }, roofs: { value: null }
+};
+const supercellGroup = new THREE.Group(), derechoGroup = new THREE.Group();
+supercellGroup.visible = derechoGroup.visible = false;
+scene.add(supercellGroup, derechoGroup);
 
-// Tier 3: Core Downdraft Hail Funnel Shaft
-const downdraftGeo = new THREE.CylinderGeometry(22, 8, 16, 24);
-const downdraftMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.35, side: THREE.DoubleSide });
-const downdraftMesh = new THREE.Mesh(downdraftGeo, downdraftMat);
-downdraftMesh.position.y = 11;
-supercellGroup.add(downdraftMesh);
-
-// Supercell Hail Corridor Swarm Particles (800 Ice Shimmer Particles)
-const supercellHailCount = 800;
-const supercellHailGeo = new THREE.BufferGeometry();
-const supercellHailPos = new Float32Array(supercellHailCount * 3);
-const supercellHailMeta = [];
-
-for (let i = 0; i < supercellHailCount; i++) {
-  const angle = Math.random() * Math.PI * 2;
-  const r = Math.random() * 26;
-  const h = Math.random() * 32;
-  supercellHailPos[i * 3] = Math.cos(angle) * r;
-  supercellHailPos[i * 3 + 1] = h;
-  supercellHailPos[i * 3 + 2] = Math.sin(angle) * r;
-  supercellHailMeta.push({ angle, r, h, fallSpeed: 12 + Math.random() * 18 });
+// Two fields of noise, each beside a shifted copy of itself: the copy is the next
+// slice along, which is how a flat picture passes for a solid one.
+function stormNoise() {
+  const N = 128, field = seed => {
+    const f = new Float32Array(N * N), ease = a => a * a * (3 - 2 * a);
+    for (let n = 4; n <= 64; n *= 2) {
+      const grid = Float32Array.from({ length: n * n }, () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296));
+      for (let i = 0; i < f.length; i++) {
+        const u = (i % N) * n / N, v = Math.floor(i / N) * n / N, x = Math.floor(u), y = Math.floor(v), a = ease(u - x), b = ease(v - y), row = k => grid[k * n + x] * (1 - a) + grid[k * n + (x + 1) % n] * a;
+        f[i] += (row(y) * (1 - b) + row((y + 1) % n) * b) * Math.pow(4 / n, 0.78);
+      }
+    }
+    return f;
+  };
+  const A = field(1705), B = field(90210), pixels = new Uint8Array(N * N * 4), at = (f, x, y) => Math.min(255, f[(y % N) * N + x % N] * 116);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) pixels.set([at(A, x, y), at(A, x + 37, y + 17), at(B, x, y), at(B, x + 37, y + 17)], (y * N + x) * 4);
+  const map = new THREE.DataTexture(pixels, N, N, THREE.RGBAFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = map.needsUpdate = true;
+  return map;
 }
-supercellHailGeo.setAttribute('position', new THREE.BufferAttribute(supercellHailPos, 3));
-const supercellHailMat = new THREE.PointsMaterial({ color: '#e0f2fe', size: 1.4, transparent: true, opacity: 0.85 });
-const supercellHailSwarm = new THREE.Points(supercellHailGeo, supercellHailMat);
-supercellGroup.add(supercellHailSwarm);
 
-const hailStones = [];
-function spawnSupercellHail() {
-  playSound('hail');
-  const hailGeo = new THREE.SphereGeometry(1.3, 10, 10);
-  const hailMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.1, metalness: 0.6 });
-  for (let i = 0; i < 10; i++) {
-    const h = new THREE.Mesh(hailGeo, hailMat);
-    const hx = storm.pos.x + (Math.random() - 0.5) * 38;
-    const hz = storm.pos.z + (Math.random() - 0.5) * 38;
-    h.position.set(hx, terrainHeightAt(hx, hz) + 30, hz);
-    h.castShadow = true;
-    scene.add(h);
-    hailStones.push({ mesh: h, vy: -1.4 - Math.random() * 1.6, groundY: terrainHeightAt(hx, hz) + 0.65 });
+// The town from above, as heights, got by looking straight down at it once a run. It is
+// how a ray knows it has reached a roof, so a house stands in the rain instead of behind
+// it, and why there is no box of clear air round the courthouse clock.
+const stormTown = { size: 512, data: null, of: null, spots: new Map(), box: new THREE.Box3() };
+function stormTownMap() {
+  const T = stormTown, N = T.size, k = N / 800;
+  if (!T.data) {
+    T.data = new Uint8Array(N * N); T.seen = new Uint8Array(N * N * 4);
+    const map = stormSky.roofs.value = new THREE.DataTexture(T.data, N, N, THREE.LuminanceFormat); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+    T.page = new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, stencilBuffer: false });
+    T.eye = new THREE.OrthographicCamera(-420, 420, 420, -420, 1, 1200); T.eye.position.y = 600; T.eye.rotation.x = -Math.PI / 2; T.eye.updateMatrixWorld();
+    T.ink = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, blending: THREE.NoBlending,
+      vertexShader: 'varying float y; void main() { vec4 q = vec4(position, 1.);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nq = modelMatrix * q; y = q.y; gl_Position = vec4(q.x / 400., q.z / 400., -q.y / 300., 1.); }',
+      fragmentShader: 'varying float y; void main() { float h = clamp((y + 64.) / 256., 0., .9999) * 255.; gl_FragColor = vec4(floor(h) / 255., fract(h), 0., 1.); }'
+    });
+  }
+  if (T.of === targets[0]) return;
+  T.of = targets[0]; T.data.fill(0); T.spots.clear();
+  const town = [...targets, ...landmarks].filter(t => !t.destroyed && t.meshData?.group), groups = new Set(town.map(t => t.meshData.group)), rest = scene.children.filter(o => o.visible && !groups.has(o));
+  const onto = renderer.getRenderTarget(), auto = renderer.autoClear, shadows = renderer.shadowMap.autoUpdate, alpha = renderer.getClearAlpha(), clear = renderer.getClearColor(new THREE.Color()), sky = scene.background;
+  for (const o of rest) o.visible = false;
+  scene.background = null; scene.overrideMaterial = T.ink; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setClearColor(0, 0); renderer.setRenderTarget(T.page);
+  renderer.render(scene, T.eye); renderer.readRenderTargetPixels(T.page, 0, 0, N, N, T.seen);
+  renderer.setRenderTarget(onto); renderer.setClearColor(clear, alpha); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shadows; scene.overrideMaterial = null; scene.background = sky;
+  for (const o of rest) o.visible = true;
+  const cell = v => Math.max(0, Math.min(N - 1, Math.round((v + 400) * k - 0.5)));
+  for (const t of town) {
+    const b = T.box.setFromObject(t.meshData.group), spot = [cell(b.min.x), cell(b.max.x), cell(b.min.z), cell(b.max.z)], ground = terrainHeightAt(t.x, t.z);
+    if (!Number.isFinite(b.min.x)) continue;
+    T.spots.set(t, spot);
+    // A shade lower than it is, so that the air touches the wall.
+    for (let j = spot[2]; j <= spot[3]; j++) for (let i = spot[0]; i <= spot[1]; i++) { const q = j * N + i, p = q * 4; if (T.seen[p + 3]) T.data[q] = Math.max(T.data[q], Math.min(255, ((T.seen[p] + T.seen[p + 1] / 255) / 255 * 256 - 64 - ground) * (t.isTree ? 4 : 4.7))); }
+  }
+  stormSky.roofs.value.needsUpdate = true;
+}
+function stormTownDown(t) {
+  const T = stormTown, spot = T.spots.get(t);
+  if (!spot) return;
+  T.spots.delete(t); for (let j = spot[2]; j <= spot[3]; j++) T.data.fill(0, j * T.size + spot[0], j * T.size + spot[1] + 1);
+  stormSky.roofs.value.needsUpdate = true;
+}
+
+// The walk. `rules` supplies three things: cloud(p, m), how far inside the cloud p is,
+// with m = (place within a band, height, softness); haze(p), rain and dust as a colour
+// and a thickness; and paint(p, inside, m), what the cloud there looks like.
+const STORM_WALK = rules => `
+  uniform sampler2D billow, roofs; uniform vec3 sun, sunCol, fogColor, lo, hi; uniform vec4 bolt[2], place; uniform vec2 toward; uniform float t, steps, fogAmt, k; varying vec4 a, b;
+  const float TURN = 6.2831853;
+  vec2 nz(vec2 p) { return texture2DLodEXT(billow, p, .5).rb; }
+  vec2 n3(vec3 p, float lod) { float z = p.z * 7., i = floor(z), f = z - i; vec4 v = texture2DLodEXT(billow, p.xy + i * vec2(.2890625, .1328125), lod); return mix(v.rb, v.ga, f * f * (3. - 2. * f)); }
+  // One shelf: out sharply at the bottom, then drawing back in under the next.
+  float bump(float f) { return smoothstep(0., .14, f) * (1. - .9 * smoothstep(.20, 1., f)); }
+  float town(vec3 p) { vec2 q = vec2(p.x * place.w - p.z * toward.x, p.x * toward.x + p.z * place.w); return texture2DLodEXT(roofs, (place.xy + q * place.z + 400.) / 800., 0.).r * 51. / place.z; }
+  ${rules}
+  void main() {
+    vec3 ro = a.xyz / a.w, rd = normalize(b.xyz / b.w - ro), i0 = (lo - ro) / rd, i1 = (hi - ro) / rd, mn = min(i0, i1), mx = max(i0, i1);
+    float s = max(max(mn.x, mn.y), max(mn.z, 0.)), e = min(mx.x, min(mx.y, mx.z)); if (e <= s) discard;
+    // Start each ray a little out of step with its neighbours, or the steps show.
+    s += 1.8 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec4 seen = vec4(0.);
+    for (int i = 0; i < 80; i++) {
+      if (float(i) >= steps || s > e || seen.a > .97) break;
+      vec3 p = ro + rd * s, m; if (p.y < 20. && p.y < town(p)) break;
+      float deep = cloud(p, m), ds = deep < 0. ? clamp(-deep * .7, 1.3, 14.) : mix(1.3, 3., clamp(deep * .14, 0., 1.)) * clamp(m.z * .16, 1., 3.4);
+      vec4 f = haze(p + rd * ds * .5); if (f.a > 0.) { float q = 1. - exp(-f.a * ds); seen += vec4(f.rgb * q, q) * (1. - seen.a); }
+      if (deep > 0.) {
+        vec3 c = paint(p, deep, m);
+        for (int n = 0; n < 2; n++) if (bolt[n].w > 0.) { vec3 g = p - bolt[n].xyz; float q = dot(g, g); c += vec3(.62, .78, 1.) * bolt[n].w * (exp(-q * .0028) * 1.1 + exp(-q * .02)); }
+        float q = 1. - exp(-clamp(deep / m.z, 0., 1.) * ds * .55); seen += vec4(c * q, q) * (1. - seen.a);
+      }
+      s += ds;
+    }
+    seen.rgb = mix(seen.rgb, fogColor * seen.a, fogAmt); gl_FragColor = seen;
+  }`;
+const stormDraft = { target: null, scene: null, camera: null, size: new THREE.Vector2(), clear: new THREE.Color(), at: new THREE.Vector4(), m: new THREE.Matrix4(), i: new THREE.Matrix4() };
+// near: how far its own near side stands out, for what is solid. skin and nose: the same for
+// effects, all round and along the way it is going.
+function stormCloud(group, rules, lo, hi, near, middle, skin, nose) {
+  const D = stormDraft;
+  if (!D.target) {
+    D.target = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false });
+    D.scene = new THREE.Scene(); D.camera = new THREE.Camera(); stormSky.noise.value = stormNoise();
+  }
+  const own = { box: { value: new THREE.Vector4(-1, -1, 1, 1) }, fromClip: { value: new THREE.Matrix4() }, place: { value: new THREE.Vector4(0, 0, 1, 1) }, toward: { value: new THREE.Vector2(0, 1) }, sun: { value: new THREE.Vector3() }, lo: { value: lo }, hi: { value: hi }, steps: { value: 48 }, fogAmt: { value: 0 }, k: { value: 1 } };
+  const walk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { ...own, billow: stormSky.noise, roofs: stormSky.roofs, sunCol: stormSky.glow, fogColor: stormSky.fog, bolt: stormSky.bolt, t: stormSky.t },
+    vertexShader: 'uniform mat4 fromClip; uniform vec4 box; varying vec4 a, b; void main() { vec2 n = mix(box.xy, box.zw, position.xy * .5 + .5); a = fromClip * vec4(n, -1., 1.); b = fromClip * vec4(n, 1., 1.); gl_Position = vec4(n, 0., 1.); }',
+    fragmentShader: STORM_WALK(rules), depthTest: false, depthWrite: false, blending: THREE.NoBlending, extensions: { shaderTextureLOD: true }
+  }));
+  walk.frustumCulled = false; walk.visible = false; D.scene.add(walk);
+  // The small picture, laid back over the big one at the depth of the storm's near side.
+  const show = { map: { value: D.target.texture }, box: own.box, depth: { value: 0 }, px: { value: new THREE.Vector2() } };
+  const mesh = new THREE.Mesh(walk.geometry, new THREE.ShaderMaterial({
+    uniforms: show, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'uniform vec4 box; uniform float depth; varying vec2 u; void main() { vec2 n = mix(box.xy, box.zw, position.xy * .5 + .5); u = n * .5 + .5; gl_Position = vec4(n, depth, 1.); }',
+    fragmentShader: 'uniform sampler2D map; uniform vec2 px; varying vec2 u; void main() { gl_FragColor = texture2D(map, u) * .32 + (texture2D(map, u + px * vec2(1.2, .5)) + texture2D(map, u + px * vec2(-.5, 1.2)) + texture2D(map, u - px * vec2(1.2, .5)) + texture2D(map, u - px * vec2(-.5, 1.2))) * .17; }'
+  }));
+  mesh.frustumCulled = false; mesh.renderOrder = 3.5; group.add(mesh);
+  // Drawing the small picture means changing canvas halfway through a frame, which a
+  // phone hates, so the game loop does it first (stormCloudFirst). Anything else that
+  // draws the scene, the newspaper's photographer for one, gets it done on the spot.
+  let ready = null;
+  mesh.draw = lens => {
+    const { at, m, size } = D, S = group.scale.x, tier = productionQuality;
+    group.updateMatrixWorld(); lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
+    const px = lens.position.x - group.position.x, pz = lens.position.z - group.position.z, pd = Math.hypot(px, pz) || 1, pn = near * S / pd, onto = renderer.getRenderTarget();
+    if (onto) size.set(onto.width, onto.height); else renderer.getDrawingBufferSize(size);
+    at.set(group.position.x, group.position.y + middle * S, group.position.z, 1).applyMatrix4(m); lcVeil.map.value = D.target.texture;
+    lcVeil.at.value.set(1 / size.x, 1 / size.y, at.w - (skin - nose * (Math.sin(group.rotation.y) * px + Math.cos(group.rotation.y) * pz) / pd) * S);
+    at.set(group.position.x + px * pn, group.position.y + middle * S, group.position.z + pz * pn, 1).applyMatrix4(m); show.depth.value = at.w > 0 ? Math.min(0.9999, at.z / at.w) : -1;
+    m.multiply(group.matrixWorld); own.fromClip.value.copy(m).invert(); own.sun.value.copy(stormSky.sun.value).transformDirection(D.i.copy(group.matrixWorld).invert());
+    own.toward.value.set(-Math.sin(group.rotation.y), Math.cos(group.rotation.y)); own.place.value.set(group.position.x, group.position.z, S, Math.cos(group.rotation.y));
+    let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+    for (let i = 0; i < 8; i++) {
+      at.set(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z, 1).applyMatrix4(m);
+      if (at.w <= 0.1) { x0 = y0 = -1; x1 = y1 = 1; break; }
+      x0 = Math.min(x0, at.x / at.w); x1 = Math.max(x1, at.x / at.w); y0 = Math.min(y0, at.y / at.w); y1 = Math.max(y1, at.y / at.w);
+    }
+    own.box.value.set(Math.max(-1, x0), Math.max(-1, y0), Math.min(1, x1), Math.min(1, y1));
+    const share = tier === 'LOW' ? 0.36 : tier === 'BALANCED' ? 0.45 : 0.52; own.steps.value = tier === 'LOW' ? 38 : tier === 'BALANCED' ? 52 : 64;
+    const w = Math.max(8, Math.round(size.x * share)), h = Math.max(8, Math.round(size.y * share)); if (D.target.width !== w || D.target.height !== h) D.target.setSize(w, h);
+    show.px.value.set(1 / w, 1 / h);
+    const far = lens.position.distanceTo(group.position), thick = scene.fog ? scene.fog.density : 0; own.fogAmt.value = 0.42 * (1 - Math.exp(-thick * thick * far * far)); if (scene.fog) stormSky.fog.value.copy(scene.fog.color);
+    const auto = renderer.autoClear, shadows = renderer.shadowMap.autoUpdate, alpha = renderer.getClearAlpha(); renderer.getClearColor(D.clear);
+    walk.visible = true; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(D.target); renderer.setClearColor(0, 0); renderer.render(D.scene, D.camera);
+    walk.visible = false; renderer.setRenderTarget(onto); renderer.setClearColor(D.clear, alpha); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shadows;
+  };
+  mesh.first = lens => { mesh.draw(lens); ready = lens; };
+  mesh.onBeforeRender = (r, s, lens) => { if (ready !== lens) mesh.draw(lens); ready = null; };
+  return { mesh, k: own.k };
+}
+function stormCloudFirst(lens) {
+  const B = stormForms.built[currentStorm];
+  if (B && B.group.visible) B.cloud.first(lens); else lcVeil.map.value = lcVeil.none;
+}
+
+const STORM_SUPERCELL = `
+float cloud(vec3 p, out vec3 m) {
+  float sd = -99.; m = vec3(.5, 0., 3.);
+  // The updraft, wound like a screw and leaning a little as it goes up.
+  vec2 c = p.xz - vec2(.12, -.20) * (p.y - 26.); float r = length(c), h = clamp((p.y - 23.) / 30., 0., 1.), R = 21. + 17. * pow(h, .75), rough = R + 13. - r, low = p.y - 19.;
+  if (min(rough, low) < 0.) sd = min(rough, low) - 1.; else {
+    float q = atan(c.y, c.x) / TURN - t * .07, y = p.y + q * 5.6, f = fract(y / 5.6); vec2 n = nz(vec2(q * 3., p.y * .040)), o = nz(vec2(q * 8. + .3, p.y * .13 + .2));
+    sd = min(R - r + 5.2 * bump(f) * (1. - .35 * h) + .5 * sin(y * 5.1 + n.y * 9.) * (1. - h) + (n.x - .5) * 10. + (o.y - .5) * 4.6, (p.y - 22.5 - (n.y - .5) * 6.) * 1.1); m = vec3(f, h, 2.8);
+  }
+  // The wall cloud: lower, ragged, turning faster, slung toward the near side.
+  if (p.y < 27.) {
+    vec2 d = p.xz - vec2(-5., 9.); float far = min(mix(4.6, 14., smoothstep(9., 25., p.y)) + 6. - length(d), p.y - 6.);
+    if (far < 0.) sd = max(sd, far - 1.); else {
+      float w = atan(d.y, d.x) / TURN - t * .13; vec2 g = nz(vec2(w * 3., p.y * .06 + .4)), g2 = nz(vec2(w * 7. + .1, p.y * .16));
+      float s2 = min(far - 6. + (g.x - .5) * 9. + (g2.y - .5) * 5., (p.y - 10. - (g.y - .5) * 9.) * 1.2); if (s2 > sd) { sd = s2; m = vec3(.55 + .3 * g2.x, -.28, 2.4); }
+    }
+  }
+  // The deck it hangs from: no top, no edge, only less and less of it.
+  float over = min((p.y - 36.) * .8, (112. - length((p.xz - vec2(12., -28.)) * vec2(.80, 1.))) * .36);
+  if (over < 0.) return max(sd, over - 1.);
+  vec3 a = vec3(p.x + t * .5, p.y * 1.5, p.z) * .0082; vec2 b = n3(a, .5), b2 = n3(a * 3.3 + .3, 1.); float re = length((p.xz - vec2(12., -28.)) * vec2(.80, 1.));
+  float s3 = min((p.y - 50. - (b.x - .5) * 22. - (b2.x - .5) * 9. - re * .05) * .8, (74. + (b.y - .5) * 56. + (b2.y - .5) * 22. - re) * .36);
+  if (s3 > sd - 3.) { float z = clamp((s3 - sd + 3.) / 6., 0., 1.); sd = mix(sd, s3, z) + 3. * z * (1. - z); m = mix(m, vec3(.3 + .7 * b2.x, 1. + clamp((p.y - 50.) / 40., 0., 1.), 8.), z); }
+  return sd;
+}
+vec4 haze(vec3 p) {
+  vec2 d = p.xz - vec2(4., -4.); float r = length(d); if (p.y > 27. || r > 44.) return vec4(0.);
+  float a = atan(d.y, d.x) / TURN; vec2 n = nz(vec2(a * 9., p.y * .012 + t * .55)), o = nz(vec2(a * 23. + r * .02, p.y * .02 + t * .9));
+  float s = smoothstep(31., 14., r) * smoothstep(27., 20., p.y) * (.35 + .9 * smoothstep(.35, .8, n.x * .55 + o.y * .5)) * (.55 + .7 * smoothstep(-12., 20., d.x - d.y * .6));
+  // Cold air off the hail, creeping along the ground.
+  float mist = p.y < 7. ? smoothstep(44., 18., r) * exp(-p.y * .55) * smoothstep(.3, .75, nz(p.xz * .012 + t * .01).x) : 0.;
+  return vec4(mix(vec3(.40, .53, .52), vec3(.78, .87, .88), max(o.y, mist)), (s * .021 + mist * .05) * k);
+}
+vec3 paint(vec3 p, float sd, vec3 m) {
+  float h = clamp(m.y, 0., 1.), top = clamp(m.y - 1., 0., 1.), under = smoothstep(.0, .24, m.x), edge = exp(-sd * .16), west = smoothstep(35., -55., p.x);
+  // Which way the surface faces is known; the billows on it are read off the noise.
+  vec2 c = p.xz - vec2(.12, -.20) * (p.y - 26.); vec3 N = normalize(vec3(c, 6. + 26. * top).xzy); vec3 a = vec3(p.x + t * .5, p.y * 1.5, p.z) * .0082 * 2.2;
+  float lit = clamp(.40 + .38 * dot(N, sun) + (n3(a, 1.).x - n3(a + sun * vec3(1., 1.5, 1.) * .07, 1.).x) * 1.9 * (.30 + .70 * top) + (bump(m.x) - .42) * .62 * (1. - top) * step(0., m.y), 0., 1.);
+  vec3 q = mix(mix(vec3(.066, .094, .106), vec3(.215, .262, .288), smoothstep(-.2, .95, m.y)), vec3(.36, .40, .43), top);
+  q *= (.34 + 1.15 * lit) * mix(.34, 1.04, under) * (.66 + .62 * edge);
+  q += sunCol * (pow(lit, 2.5) * (.05 + .30 * west * (.35 + .65 * h)) + .05 * west * top) * edge;
+  return q + vec3(.035, .135, .118) * exp(-max(0., p.y - 11.) * .080) * (1.1 - lit * .4);
+}`;
+
+const STORM_DERECHO = `
+// It spreads as it goes up, into the storm that is pushing it.
+float fan(vec3 p) { return clamp((p.y - 24.) / 40., 0., 1.); }
+// x: how far ahead of the line. y: how much of it is left here. It thins out toward
+// both ends, and never comes right up to the camera.
+vec2 bow(vec3 p) { float k = .0046, s = 2. * k * p.x; return vec2((-p.z - 27. + k * p.x * p.x) / sqrt(1. + s * s), (1. - smoothstep(46. + 94. * fan(p), 106. + 78. * fan(p), abs(p.x))) * (1. - smoothstep(50., 80., dot(p.xz, toward)))); }
+float cloud(vec3 p, out vec3 m) {
+  vec2 w = bow(p); m = vec3(.5, 0., 3.); float face = 12. - .34 * (min(p.y, 52.) - 7.) - .62 * clamp(p.y - 22., 0., 30.), g = smoothstep(21., 46., p.y), deck = smoothstep(34., 58., p.y);
+  // Nowhere near it: say how far, and look nothing up.
+  float far = min(min(face + 17. + 25. * g - w.x, p.y - 1.), min(94. - p.y, w.x - face + 54. + 40. * deck)); if (w.y < .02) return -16.; if (far < 0.) return far - 1.;
+  float h = clamp((p.y - 7.) / 20., 0., 1.); vec2 n = nz(vec2(p.x * .0048 + .2, p.y * .030 + .1)), b = n3(p * vec3(.0080, .0150, .0105) + vec3(0., -t * .005, t * .008), .5), b2 = n3(p * vec3(.015, .036, .022) + .3, 1.);
+  float y = p.y + p.x * .022 + (n.y - .5) * 5., f = fract((y - 1.) / 6.0), fine = sin(y * 4.4 + n.x * 7.) * .4 + sin(y * 9.7 + b2.x * 5.) * .2;
+  // A wall leaning back: shelf on shelf at its foot, and over them the storm itself.
+  float lip = face + (mix(7.6, 4.4, h) * bump(f) + fine) * (1. - g) + (n.x - .5) * 9. + (b2.y - .5) * 5. + ((b.x - .5) * 34. + (b2.x - .5) * 14.) * g;
+  float sill = 7. + max(0., -w.x) * .30 + (b.y - .5) * 11. * smoothstep(4., -14., w.x) + (b2.x - .5) * 5.5, sd = min(lip - w.x, (p.y - sill) * 1.1), deep = face - w.x + (b.y - .5) * 26., back = max(0., place.w);
+  // Every way out of it frays and thins to nothing, so there is never a line where it
+  // stops. From behind it is mostly rain: somebody has to steer through this.
+  float left = min(w.y * 1.6, 1.) * (1. - smoothstep(42. + 82. * fan(p), 96. + 84. * fan(p), abs(p.x) + (b.y - .5) * 80. + (b2.x - .5) * 34.)) * (1. - smoothstep(12. + 26. * deck, 42. - 8. * g + 56. * deck, deep)) * (1. - smoothstep(mix(44., 10., back), mix(88., 37., back), p.y + (b.x - .5) * 44. + (b2.y - .5) * 16.)) * smoothstep(94., 74., p.y);
+  if (left < .02) return -9.;
+  m = vec3(mix(f, .5 + .5 * b2.x, g), h + g, mix(1.9, 5., g) / (left * left * left)); return sd;
+}
+vec4 haze(vec3 p) {
+  vec2 w = bow(p); if (p.y > 34. || w.y < .02 || w.x > 32. || w.x < -66.) return vec4(0.);
+  float a = -p.z, r = .5, rain = smoothstep(4., -10., w.x) * smoothstep(-66., -14., w.x) * smoothstep(34., 12., p.y) * w.y, dust = 0., roll = .5;
+  if (rain > .01) { r = nz(vec2(p.x * .034, a * .006 + p.y * .010 - t * .62)).x * .55 + nz(vec2(p.x * .09 + .3, a * .010 + p.y * .016 - t * .95)).y * .5; rain *= .30 + 1.15 * smoothstep(.36, .78, r); }
+  if (w.x > -9. && p.y < 19.) { vec2 d = n3(vec3(p.x * .017, p.y * .036 - t * .10, a * .017 - t * .34), .5); roll = d.x * .62 + d.y * .42; float tall = 5. + 13. * roll; dust = smoothstep(-9., 6., w.x) * smoothstep(32., 11., w.x) * smoothstep(tall, tall * .25, p.y) * smoothstep(.28, .64, roll) * w.y; }
+  float q = rain * .015 + dust * .165;
+  return vec4(mix(mix(vec3(.24, .355, .375), vec3(.60, .72, .74), r), mix(vec3(.40, .315, .215), vec3(.78, .67, .51), smoothstep(.3, .8, roll + p.y * .03)), dust * .165 / (q + 1e-4)), q * k);
+}
+vec3 paint(vec3 p, float sd, vec3 m) {
+  float under = smoothstep(.0, .28, m.x), edge = exp(-sd * .15), h = clamp(m.y, 0., 1.), top = clamp(m.y - 1., 0., 1.);
+  vec3 N = normalize(vec3(-.0092 * p.x, .30 + .34 * h + .25 * top, -1.)), a = p * vec3(.015, .036, .022) + .3;
+  float lit = clamp(.44 + .34 * dot(N, sun) + (n3(a, 1.).x - n3(a + sun * vec3(.015, .036, .022) * 4., 1.).x) * 1.5 * (.25 + .75 * top - .55 * smoothstep(40., 66., p.y)) + (bump(m.x) - .42) * .60 * (1. - top), 0., 1.);
+  vec3 c = mix(mix(vec3(.046, .076, .098), vec3(.140, .186, .224), h), vec3(.205, .250, .288), top); float sky = smoothstep(40., 84., p.y);
+  c *= (.30 + 1.2 * lit) * mix(.26, 1.1, under) * (.62 + .66 * edge);
+  c += sunCol * pow(lit, 2.5) * (.02 + .10 * h + .10 * top) * edge; c = mix(c, vec3(.150, .190, .225) * (.8 + .4 * lit), sky * .6);
+  // Daylight from out front, coming in under the shelf and up through the rain.
+  return c + vec3(.050, .190, .200) * exp(-max(0., p.y - 6.) * .19) * (1.1 - lit * .4);
+}`;
+
+// Falling water and flying straw: quads the graphics card moves by itself.
+function stormBits(max, uniforms, vertexShader, fragmentShader) {
+  const g = new THREE.InstancedBufferGeometry(), seed = Float32Array.from({ length: max * 4 }, () => Math.random());
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = max;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: stormSky.t, veil: lcVeil.map, veilAt: lcVeil.at, ...uniforms }, vertexShader, fragmentShader: lcVeiled(fragmentShader), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false; m.renderOrder = 6; m.userData.max = max; return m;
+}
+function stormVeil(geometry, uniforms, order, vertexShader, fragmentShader, extra = {}) {
+  const m = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms: { billow: { value: vortexMap }, t: stormSky.t, veil: lcVeil.map, veilAt: lcVeil.at, ...uniforms }, vertexShader, fragmentShader: order > 3.5 ? lcVeiled(fragmentShader) : fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...extra }));
+  m.frustumCulled = false; m.renderOrder = order; return m;
+}
+// The storm's shadow, and what it leaves lying about. The grid is laid over the ground.
+function stormGround(size, cells, uniforms, colour) {
+  const m = stormVeil(new THREE.PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2), uniforms, 1,
+    'varying vec2 p, w; void main() { p = position.xz; vec4 q = modelMatrix * vec4(position, 1.); w = q.xz; gl_Position = projectionMatrix * viewMatrix * q; }',
+    `uniform sampler2D billow; uniform float t, k; varying vec2 p, w; ${colour}`, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -5 });
+  m.lay = (S, yaw) => {
+    const a = m.geometry.attributes.position, c = Math.cos(yaw), s = Math.sin(yaw);
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i); a.setY(i, (terrainHeightAt(storm.pos.x + (x * c + z * s) * S, storm.pos.z + (z * c - x * s) * S) - storm.pos.y + 0.34) / S); }
+    a.needsUpdate = true;
+  };
+  return m;
+}
+const STORM_FLAT = 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const STORM_DUST = `uniform sampler2D billow; uniform float t, k; varying vec2 v;
+    void main() {
+      float d = texture2D(billow, vec2(v.x * 5., v.y * .55 - t * .9)).r * .6 + texture2D(billow, vec2(v.x * 12. + .3, v.y * .8 - t * 1.5)).g * .5;
+      float al = min(1.35, k) * pow(1. - v.y, .8) * smoothstep(-.02, .12, v.y) * smoothstep(.34, .8, d + (1. - v.y) * .28) * smoothstep(0., .12, v.x) * smoothstep(1., .88, v.x) * .92;
+      gl_FragColor = vec4(mix(vec3(.50, .39, .26), vec3(.90, .80, .63), v.y * .6 + d * .5), al);
+    }`;
+
+function buildSupercell() {
+  const { mesh, k } = stormCloud(supercellGroup, STORM_SUPERCELL, new THREE.Vector3(-88, 0, -100), new THREE.Vector3(112, 94, 60), 44, 22, 16, 0);
+  // A stone picks a new spot every time it falls, hops once, and is gone.
+  const bits = stormBits(460, { k }, `
+      attribute vec4 seed; uniform float t, k; varying vec2 v; varying float c, fall;
+      void main() {
+        float clock = seed.z + t * (.95 + .5 * seed.w), life = fract(clock), turn = floor(clock), size = length(modelMatrix[0].xyz), go = clamp(life / .76, 0., 1.), hop = clamp((life - .76) / .24, 0., 1.);
+        vec2 r = fract(vec2(seed.x + turn * .6180, seed.y + turn * .7548)); float a = r.x * 6.2831853, o = sqrt(r.y) * 29.;
+        fall = step(life, .76); vec3 p = vec3(cos(a) * o * mix(.68, 1., go), mix(26., .35, go) + hop * (1. - hop) * (9. + 16. * seed.w), sin(a) * o * mix(.68, 1., go)); p.xz += vec2(cos(a * 7.), sin(a * 5.)) * hop * 2.6;
+        vec4 q = modelViewMatrix * vec4(p, 1.); vec3 up = normalize((viewMatrix * vec4(-.12, 1., .05, 0.)).xyz), side = normalize(cross(up, -q.xyz)); float s = (.20 + .30 * seed.w * seed.w) * size;
+        q.xyz += side * position.x * s + up * (position.y + .5 * fall) * s * mix(1.1, 13., fall); v = position.xy + .5; c = min(1.7, k) * (1. - .75 * smoothstep(.55, 1., hop)) * smoothstep(0., .1, life); gl_Position = projectionMatrix * q;
+      }`,
+    'varying vec2 v; varying float c, fall; void main() { float x = abs(v.x - .5) * 2.; float a = fall > .5 ? (1. - x * x) * pow(1. - v.y, 1.6) * .42 : smoothstep(1., .55, length(v - .5) * 2.) * .8; if (a < .02) discard; gl_FragColor = vec4(mix(vec3(.80, .92, 1.), vec3(1.), a), min(1., a * c)); }');
+  // Frost is fixed to the lawn, not to the storm: it lies still while the storm goes over it.
+  const ground = stormGround(170, 26, { k }, `
+      float bit(vec2 q) { vec2 c = floor(q), f = fract(q) - .5; float r = fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453), s = fract(r * 57.3); return step(.52, r) * smoothstep(.34 * (.5 + .5 * s), .1, length(f - vec2(r - .75, s - .5) * .5)); }
+      void main() {
+        float r = length(p), n = texture2D(billow, w * .021).r, shade = .50 * smoothstep(84., 12., r), lie = smoothstep(44., 15., r + (n - .55) * 31.), ice = min(1., lie * (.30 * smoothstep(.34, .78, n) + .34 * max(bit(w * 1.15), .8 * bit(w * 2.1 + 7.3))) * min(1.35, k));
+        float al = 1. - (1. - shade) * (1. - ice); if (al < .01) discard; gl_FragColor = vec4((vec3(.80, .90, .93) * ice + vec3(.012, .030, .040) * shade * (1. - ice)) / al, al);
+      }`);
+  supercellGroup.add(ground, bits);
+  return { group: supercellGroup, k, cloud: mesh, bits, ground };
+}
+
+function buildDerecho() {
+  const { mesh, k } = stormCloud(derechoGroup, STORM_DERECHO, new THREE.Vector3(-184, 0, -62), new THREE.Vector3(184, 95, 100), 46, 14, 0, 34);
+  // Straight-line wind, and what it is carrying: leaves, straw, boards, somebody's post.
+  const bits = stormBits(280, { k }, `
+      attribute vec4 seed; uniform float t, k; varying vec2 v; varying float c, kind; varying vec3 hue;
+      void main() {
+        hue = seed.x < .40 ? vec3(.30, .35, .12) : seed.x < .68 ? vec3(.62, .48, .21) : seed.x < .94 ? vec3(.42, .30, .20) : vec3(.86, .84, .78); kind = step(.90, seed.w);
+        float clock = seed.z + t * mix(.95 + .7 * seed.w, .62 + .5 * seed.y, kind), life = fract(clock), turn = floor(clock), size = length(modelMatrix[0].xyz);
+        vec2 r = fract(vec2(seed.x + turn * .618, seed.y + turn * .7548)); float side = (r.x - .5) * 2., along = mix(46., -74., life), y = .8 + r.y * r.y * 15. + smoothstep(-20., -60., along) * 4.;
+        vec3 p = vec3(side * 58., y + kind * abs(sin(life * 19. + seed.x * 9.)) * 2.4, along + side * side * 10.);
+        vec4 q = modelViewMatrix * vec4(p, 1.); vec3 go = normalize((modelViewMatrix * vec4(0., 0., -1., 0.)).xyz), up = normalize(cross(go, -q.xyz)); v = position.xy + .5;
+        if (kind > .5) { float a = t * (7. + 6. * seed.x) + seed.y * 6., s = sin(a), o = cos(a); q.xyz += vec3(mat2(o, s, -s, o) * (position.xy * vec2(1., .34 + .5 * abs(sin(a * 1.3)))), 0.) * (.8 + 1.1 * seed.y) * size; }
+        else q.xyz += go * position.x * (16. + 26. * seed.y) * size + up * position.y * (.18 + .24 * seed.x) * size;
+        c = smoothstep(0., .12, life) * smoothstep(1., .8, life) * (.45 + .55 * k); gl_Position = projectionMatrix * q;
+      }`,
+    'varying vec2 v; varying float c, kind; varying vec3 hue; void main() { if (kind > .5) { vec2 q = abs(v - .5) * 2.; float a = smoothstep(1.02, .86, hue.r > .8 || hue.g < .32 ? max(q.x, q.y) : length(q)); if (a < .1) discard; gl_FragColor = vec4(hue * (.8 + .35 * v.y), a * min(1., c)); } else { float y = 1. - abs(v.y - .5) * 2.; gl_FragColor = vec4(.93, .95, .94, y * y * pow(v.x, .7) * smoothstep(1., .9, v.x) * min(1.6, c) * .34); } }');
+  const ground = stormGround(210, 28, { k }, `
+      void main() {
+        float s = .0092 * p.x, ahead = (-p.y - 27. + .0046 * p.x * p.x) / sqrt(1. + s * s), shade = .52 * smoothstep(-74., -8., ahead) * smoothstep(30., 6., ahead) * (1. - smoothstep(44., 102., abs(p.x)));
+        if (shade < .01) discard; gl_FragColor = vec4(.012, .028, .036, shade);
+      }`);
+  derechoGroup.add(ground, bits);
+  return { group: derechoGroup, k, cloud: mesh, bits, ground };
+}
+
+// Sun, colours and shape for whichever storm has just been picked.
+function dressStormForm() {
+  const F = stormForms;
+  if (currentStorm === 'tornado') { dressStorm(); return; }
+  stormTownMap();
+  if (!F.built[currentStorm]) F.built[currentStorm] = currentStorm === 'supercell' ? buildSupercell() : buildDerecho();
+  stormSky.sun.value.copy(dirLight.position).sub(dirLight.target.position).normalize();
+  // Hail comes with ice in its dust and blue in its lightning. The derecho brings the county's own dirt.
+  if (currentStorm === 'supercell') { lcFxHue.value.setRGB(0.36, 0.50, 1); lcFxTone.value.set(0.86, 0.96, 1.04, 0.62); }
+  else { lcFxHue.value.setRGB(0.18, 0.42, 1); lcFxTone.value.set(1, 1, 1, 0); }
+}
+
+// How far a thing is from the storm, in the storm's own shape. The derecho is a
+// line: wide across its travel, thin along it.
+function stormGap(x, z) {
+  const dx = x - storm.pos.x, dz = z - storm.pos.z;
+  if (currentStorm !== 'derecho') return Math.hypot(dx, dz);
+  const F = stormForms;
+  return Math.hypot((dx * -F.dz + dz * F.dx) / 1.32, (dx * F.dx + dz * F.dz) / 0.86);
+}
+
+function stormFormsClear() {
+  const F = stormForms;
+  F.hail = F.gale = F.squash = 0; F.drops.length = 0; stormTown.of = null; F.yaw = STORM_FACING; lcVeil.map.value = lcVeil.none;
+  for (const s of [...F.sweeps, ...F.slams]) scene.remove(s.mesh);
+  F.sweeps.length = F.slams.length = 0;
+  if (F.stones) F.stones.count = 0;
+  stormSky.bolt.value.forEach(b => { b.w = 0; });
+}
+
+function stormFormsTick(dt, now, moveX, moveZ) {
+  const F = stormForms, B = F.built[currentStorm];
+  if (!B || !B.group.visible || dt <= 0) return;
+  stormSky.t.value = now * 0.001; F.beat++; stormTownMap();
+  const ice = currentStorm === 'supercell', q = lcFxShare(), S = funnelScale;
+  B.bits.geometry.instanceCount = Math.round(B.bits.userData.max * (0.35 + 0.65 * q));
+  F.hail = Math.max(0, F.hail - dt); F.gale = Math.max(0, F.gale - dt); F.squash *= Math.exp(-4.5 * dt);
+  B.k.value += ((ice ? (F.hail > 0 ? 2 : 1) : (F.gale > 0 ? 2.1 : 1)) - B.k.value) * Math.min(1, dt * 6);
+  B.group.scale.set(S * (1 + F.squash * 0.10), S * (1 - F.squash * 0.17), S * (1 + F.squash * 0.10));
+
+  // Lightning that never leaves the cloud, and now and then a crawler across the front of it.
+  const inside = (i, w) => {
+    const x = (Math.random() - 0.5) * (ice ? 64 : 96), y = ice ? 30 + Math.random() * 26 : 14 + Math.random() * Math.random() * 56;
+    stormSky.bolt.value[i].set(x, y, ice ? Math.random() * 30 - 8 : -31 + 0.0046 * x * x + 0.34 * (Math.min(y, 52) - 7) + 0.62 * Math.max(0, Math.min(30, y - 22)) + Math.random() * 6, w);
+  };
+  stormSky.bolt.value.forEach(b => { b.w = b.w < 0.015 ? 0 : b.w * Math.exp(-7.5 * dt); });
+  F.flash -= dt; if (F.flash <= 0) { F.flash = 0.7 + Math.random() * 2.1; inside(F.beat % 2, 0.5 + Math.random() * 0.8); }
+  F.crawl -= dt;
+  if (F.crawl <= 0 && ice) {
+    F.crawl = 3.2 + Math.random() * 4; lcFxReady();
+    const side = Math.random() < 0.5 ? -1 : 1, up = storm.pos.y + 47 * S, z = storm.pos.z + 34 * S;
+    lcBolt(new THREE.Vector3(storm.pos.x + side * (4 + Math.random() * 10) * S, up, z), new THREE.Vector3(storm.pos.x + side * (34 + Math.random() * 14) * S, up + (4 + Math.random() * 9) * S, z - 14 * S), { wide: 0.8, life: 0.3, amp: 8 * S, k: 4, forks: 3 });
+    inside(0, 0.9);
+  }
+
+  if (!ice) {
+    // Swing round to face the way it is going.
+    if (Math.hypot(moveX, moveZ) > 0.12) { const turn = Math.atan2(-moveX, -moveZ) - F.yaw; F.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3.4); }
+    F.dx = -Math.sin(F.yaw); F.dz = -Math.cos(F.yaw); B.group.rotation.y = F.yaw;
+    if (runActive && gameStarted && F.gale > 0) { lcFxReady(); for (F.rush = (F.rush || 0) + dt * 60 * q; F.rush > 1; F.rush--) stormStreak((Math.random() - 0.5) * 108 * S, -40 * S + Math.random() * 40 * S, 190 + Math.random() * 90, 1); }
+  }
+  // The shadow lies on the ground, whatever the ground is doing.
+  if (F.beat % 2) B.ground.lay(S, ice ? 0 : F.yaw);
+  stormDropsTick(dt); stormSweepsTick(dt);
+}
+
+// A streak that travels: `side` across the wind, `ahead` along it.
+function stormStreak(side, ahead, speed, wide = 1.7) {
+  const F = stormForms;
+  lcFx.streaks.push({ trail: true, v: speed, x: storm.pos.x - F.dz * side + F.dx * ahead, z: storm.pos.z + F.dx * side + F.dz * ahead, ux: F.dx, uz: F.dz, y: 0.8 + Math.random() * 13, age: 0, life: 0.45 + Math.random() * 0.4, len: 26 + Math.random() * 34, wide });
+}
+
+// ---- HAIL: stones the size of the insurance claim, most of them with a roof in mind ----
+const stormRoof = t => terrainHeightAt(t.x, t.z) + (landmarks.includes(t) ? 9 : 6.5);
+function stormReachable(reach) {
+  return [...landmarks.filter(l => !l.destroyed && stormSize() >= bigNeeds(l)), ...targets.filter(t => !t.destroyed && !t.isTree)].map(t => [t, stormGap(t.x, t.z)]).filter(e => e[1] < reach).sort((a, b) => a[1] - b[1]).map(e => e[0]);
+}
+const stormStrike = (t, amount, source) => (landmarks.includes(t) ? damageLandmark(t, amount * 0.8) : damageTarget(t, amount, source));
+function stormHail() {
+  const F = stormForms, big = lcHas('pull'), n = big ? 34 : 24, reach = storm.radius * (big ? 3 : 2.6), roofs = stormReachable(reach);
+  lcFxReady(); playSound('hail'); addCameraShake(0.9); F.hail = 1.7;
+  for (let i = 0; i < n; i++) {
+    const t = roofs.length && Math.random() < 0.74 ? roofs[Math.floor(Math.random() * roofs.length)] : null, a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * reach * 0.9;
+    const x = t ? t.x + (Math.random() - 0.5) * 6 : storm.pos.x + Math.cos(a) * r, z = t ? t.z + (Math.random() - 0.5) * 6 : storm.pos.z + Math.sin(a) * r;
+    F.drops.push({ x, z, t, hit: big ? 82 : 68, wait: i / n * 1.3 + Math.random() * 0.08, size: 1.5 + Math.random() * 1.5, vy: 0, y: null, hops: 0, spin: Math.random() * 6 });
   }
 }
-
-// [SW:STORM:DERECHO] --- DERECHO 3D BOW ECHO WIND SHELF & MICROBURST UPGRADE ---
-const derechoGroup = new THREE.Group();
-derechoGroup.visible = false;
-scene.add(derechoGroup);
-
-// Forward Sweeping Bow Echo Shelf Cloud (60-unit wide curved arc)
-const bowShelfGeo = new THREE.CylinderGeometry(55, 42, 16, 32, 1, true, -Math.PI * 0.4, Math.PI * 0.8);
-const bowShelfMat = new THREE.MeshStandardMaterial({ color: '#1e293b', transparent: true, opacity: 0.78, roughness: 0.3, side: THREE.DoubleSide });
-const bowShelfMesh = new THREE.Mesh(bowShelfGeo, bowShelfMat);
-bowShelfMesh.position.y = 18;
-derechoGroup.add(bowShelfMesh);
-
-// Forward Microburst Gale Vector Lines (400 Streak Lines)
-const derechoLinesCount = 400;
-const derechoLinesGeo = new THREE.BufferGeometry();
-const derechoLinesPos = new Float32Array(derechoLinesCount * 6); // 2 points per line segment
-const derechoLinesMeta = [];
-
-for (let i = 0; i < derechoLinesCount; i++) {
-  const lx = (Math.random() - 0.5) * 60;
-  const ly = 1.0 + Math.random() * 14;
-  const lz = (Math.random() - 0.5) * 30;
-  const length = 4.0 + Math.random() * 6.0;
-
-  derechoLinesPos[i * 6] = lx;
-  derechoLinesPos[i * 6 + 1] = ly;
-  derechoLinesPos[i * 6 + 2] = lz;
-  derechoLinesPos[i * 6 + 3] = lx;
-  derechoLinesPos[i * 6 + 4] = ly;
-  derechoLinesPos[i * 6 + 5] = lz - length;
-
-  derechoLinesMeta.push({ lx, ly, lz, length, speed: 35 + Math.random() * 25 });
+function stormDropsTick(dt) {
+  const F = stormForms, D = F.drops;
+  if (!D.length) { if (F.stones) F.stones.count = 0; return; }
+  if (!F.stones) {
+    F.stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#eaf7ff', roughness: 0.22, metalness: 0, emissive: '#6d9cb8', emissiveIntensity: 0.55, flatShading: true }), 96);
+    F.stones.frustumCulled = false; scene.add(F.stones);
+  }
+  const q = lcDummy; let n = 0;
+  for (let i = D.length - 1; i >= 0; i--) {
+    const o = D[i]; o.wait -= dt; if (o.wait > 0) continue;
+    if (o.y === null) { o.y = storm.pos.y + 27 * funnelScale; o.vy = -70 - 26 * funnelScale; }
+    o.vy -= 60 * dt; o.y += o.vy * dt; o.spin += dt * 9;
+    const floor = o.hops ? terrainHeightAt(o.x, o.z) + 0.6 : o.t && !o.t.destroyed ? stormRoof(o.t) : terrainHeightAt(o.x, o.z) + 0.6;
+    if (o.y <= floor && o.vy < 0) {
+      o.y = floor;
+      if (o.hops++) { if (o.hops > 2) { D.splice(i, 1); continue; } o.vy *= -0.3; } else {
+        o.vy = 13 + Math.random() * 10; o.vx = (Math.random() - 0.5) * 18; o.vz = (Math.random() - 0.5) * 18;
+        for (let k = 0; k < 5; k++) { const a = k * 1.257 + o.spin; lcPuff({ x: o.x, y: floor + 0.5, z: o.z, vx: Math.cos(a) * 15, vz: Math.sin(a) * 15, vy: 4 + Math.random() * 6, life: 0.55, size: 2, grow: 6.5, alpha: 0.9, hue: [0.90, 0.97, 1] }); }
+        lcGlow(o.x, floor + 1, o.z, 13, 0.2, [0.55, 0.78, 1], 0.95); lcSparks(o.x, floor, o.z, 4);
+        if (o.t) { if (Math.random() < 0.4) playMaterialSound('metal', o.x, o.z, 0.34, { priority: 2, trigger: 'hail:roof' }); if (runActive && !o.t.destroyed) stormStrike(o.t, o.hit, 'hail'); }
+      }
+    }
+    if (o.hops) { o.x += (o.vx || 0) * dt; o.z += (o.vz || 0) * dt; }
+    if (n < 96) { const s = o.size; if (o.hops) { q.position.set(o.x, o.y, o.z); q.rotation.set(o.spin, o.spin * 0.7, 0); q.scale.setScalar(s); } else { q.position.set(o.x, o.y + s * 3, o.z); q.rotation.set(0, 0, 0); q.scale.set(s * 0.8, s * 4.2, s * 0.8); } q.updateMatrix(); F.stones.setMatrixAt(n++, q.matrix); }
+  }
+  F.stones.count = n; F.stones.instanceMatrix.needsUpdate = true;
 }
-derechoLinesGeo.setAttribute('position', new THREE.BufferAttribute(derechoLinesPos, 3));
-const derechoLinesMat = new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.75, linewidth: 2 });
-const derechoWindLines = new THREE.LineSegments(derechoLinesGeo, derechoLinesMat);
-derechoGroup.add(derechoWindLines);
+
+// ---- BLAST and BURST: the whole middle of the storm falls out of the sky ----
+function stormBlast() {
+  // The supercell drops it straight down the middle. The derecho drops it off the front of
+  // the shelf, on what it is being driven at, where it can also be seen.
+  const F = stormForms, X = lcFxReady(), ice = currentStorm === 'supercell', big = lcHas('gust'), ahead = ice ? 0 : 38 * funnelScale, x = storm.pos.x + F.dx * ahead, z = storm.pos.z + F.dz * ahead, reach = storm.radius * (ice ? 2.8 : 2.35) * (big ? 1.18 : 1), hit = (ice ? 74 : 80) * (big ? 1.5 : 1);
+  const k = { value: 0 }, mesh = stormVeil(stormBlast.shape || (stormBlast.shape = new THREE.CylinderGeometry(11, 17, 26, 40, 1, true).translate(0, 13, 0)), { k, hue: { value: new THREE.Color(ice ? '#eaf8ff' : '#cdbd9f') }, lid: { value: ice ? 0.99 : 0.3 }, thick: { value: ice ? 1 : 0.62 } }, ice ? 2.5 : 5,
+    'varying vec2 v; varying vec3 n, e; void main() { v = uv; vec4 w = modelMatrix * vec4(position, 1.); n = mat3(modelMatrix) * normal; e = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    `uniform sampler2D billow; uniform float t, k, lid, thick; uniform vec3 hue; varying vec2 v; varying vec3 n, e;
+      void main() {
+        float s = texture2D(billow, vec2(v.x * 7., v.y * .3 + t * 3.1)).r * .55 + texture2D(billow, vec2(v.x * 19. + .3, v.y * .4 + t * 4.3)).g * .5, drop = smoothstep(1. - k * 1.5 - .12, 1. - k * 1.5, v.y), gone = 1. - smoothstep(.72, 1., k);
+        gl_FragColor = vec4(hue * (.82 + .3 * s), thick * smoothstep(1., lid, v.y) * drop * gone * (.35 + .75 * smoothstep(.35, .75, s)) * smoothstep(0., .6, abs(dot(normalize(n), normalize(e)))));
+      }`);
+  mesh.position.set(x, terrainHeightAt(x, z), z); mesh.scale.setScalar(funnelScale); scene.add(mesh); F.slams.push({ mesh, k, t: 0 });
+  playSound('gust'); F.squash = 1; stormSky.bolt.value[0].set(0, ice ? 30 : 16, ice ? 20 : -24, 1.1);
+  lcFxAfter(0.19, () => {
+    const { x: px, z: pz } = storm.pos;
+    playSound('explode'); addCameraShake(1.9); storm.pos.x = x; storm.pos.z = z; lcGustFx(); storm.pos.x = px; storm.pos.z = pz;
+    // It hits hardest underneath, and each roof goes when the front gets to it.
+    const near = [...landmarks, ...targets].filter(t => !t.destroyed).map(t => [t, Math.hypot(t.x - x, t.z - z)]).filter(e => e[1] < reach);
+    for (const [t, d] of near) { const power = hit * (0.65 + 1.9 * (1 - d / reach)), wait = lcGustWhen(d); lcFxAfter(wait, () => { if (runActive) stormStrike(t, power, ice ? 'downburst' : 'microburst'); }); }
+  });
+}
+
+// ---- BOLT: one for the best target, then one each for its neighbours ----
+function stormBolts() {
+  const X = lcFxReady(), big = lcHas('gridZap'), S = funnelScale, marks = stormReachable(storm.radius * 3.1).slice(0, big ? 6 : 4);
+  X.flash = 0.4; playSound('zap'); addCameraShake(1.5); stormSky.bolt.value[1].set(0, 42, 24, 1.7);
+  // Out of the edge of the thunderhead on that side, where the whole length of it shows.
+  const strike = (x, y, z, first) => { const dx = x - storm.pos.x, dz = z - storm.pos.z, n = Math.hypot(dx, dz) || 1; lcBolt(new THREE.Vector3(storm.pos.x + (dx / n * 40 + (Math.random() - 0.5) * 12) * S, storm.pos.y + (50 + Math.random() * 6) * S, storm.pos.z + (Math.max(-6, dz / n * 22) + 16) * S), new THREE.Vector3(x, y, z), { wide: first ? 3 : 1.8, life: first ? 0.55 : 0.38, amp: 11, k: 5, forks: first ? 7 : 3, sky: true }); lcCrack(x, y, z, first); };
+  if (!marks.length) { const a = Math.random() * 6.283, x = storm.pos.x + Math.cos(a) * 22, z = storm.pos.z + Math.sin(a) * 22; strike(x, terrainHeightAt(x, z) + 0.5, z, true); return; }
+  marks.forEach((t, i) => lcFxAfter(i * 0.1, () => { strike(t.x, stormRoof(t) + 1.5, t.z, !i); if (i) { playSound('zap'); addCameraShake(0.5); } if (runActive) stormStrike(t, 175, 'bolt'); }));
+}
+
+// ---- SWEEP: the front lets go of a piece of itself and it carries on without it ----
+function stormSweepShape() {
+  const P = [], T = [], I = [], g = new THREE.BufferGeometry();
+  for (let j = 0; j <= 60; j++) { const u = j / 60, s = u * 2 - 1, z = -(1 - s * s) * 13; P.push(s * 52, -0.5, z, s * 54, 21, z + 7); T.push(u, 0, u, 1); if (j < 60) { const k = j * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
+  return g;
+}
+const stormSweepAt = t => 14 + 128 * (1 - Math.exp(-2.4 * t)) / 0.944, stormSweepWhen = d => (d < 16 ? 0 : -Math.log(Math.max(0.02, 1 - (d - 14) / 128 * 0.944)) / 2.4);
+function stormSweepWall() {
+  const F = stormForms, X = lcFxReady(), big = lcHas('pull'), S = Math.sqrt(funnelScale), half = (big ? 54 : 46), reach = big ? 150 : 128, k = { value: 1 }, q = lcFxShare();
+  const mesh = stormVeil(stormSweepWall.shape || (stormSweepWall.shape = stormSweepShape()), { k }, 6, STORM_FLAT, STORM_DUST);
+  mesh.rotation.y = F.yaw; scene.add(mesh); F.sweeps.push({ mesh, k, t: 0, x: storm.pos.x, z: storm.pos.z, dx: F.dx, dz: F.dz, S, wide: half / 47 });
+  playSound('gust'); addCameraShake(1.5); F.squash = 0.45;
+  for (let i = 0; i < 84 * q; i++) {
+    const s = Math.random() * 2 - 1, v = 120 + Math.random() * 90, a = 14 - s * s * 12;
+    lcPuff({ x: storm.pos.x - F.dz * s * half + F.dx * a, z: storm.pos.z + F.dx * s * half + F.dz * a, hug: 0.4 + Math.random() * 3, vx: F.dx * v, vz: F.dz * v, life: 0.9 + Math.random() * 0.55, size: 5, grow: 13, flat: 0.72, alpha: 0.92, age: -Math.random() * 0.1 });
+  }
+  for (let i = 0; i < 40 * q; i++) stormStreak((Math.random() - 0.5) * half * 2, Math.random() * 26, 170 + Math.random() * 90, 2);
+  for (const t of [...landmarks, ...targets]) {
+    if (t.destroyed) continue;
+    const dx = t.x - storm.pos.x, dz = t.z - storm.pos.z, ahead = dx * F.dx + dz * F.dz, side = Math.abs(dz * F.dx - dx * F.dz);
+    if (ahead < -18 || ahead > reach || side > half) continue;
+    lcFxAfter(stormSweepWhen(ahead), () => { if (runActive) stormStrike(t, (big ? 150 : 108) * (1.15 - 0.55 * Math.max(0, ahead) / reach), 'wind wall'); });
+  }
+}
+function stormSweepsTick(dt) {
+  const F = stormForms;
+  for (let i = F.sweeps.length - 1; i >= 0; i--) {
+    const s = F.sweeps[i]; s.t += dt;
+    if (s.t > 1.35) { scene.remove(s.mesh); s.mesh.material.dispose(); F.sweeps.splice(i, 1); continue; }
+    const a = stormSweepAt(s.t), x = s.x + s.dx * a, z = s.z + s.dz * a;
+    s.mesh.position.set(x, terrainHeightAt(x, z), z); s.mesh.scale.set(s.wide, s.S * (0.6 + 0.6 * Math.min(1, s.t * 4) + 0.75 * s.t), 1); s.k.value = 1.3 * (1 - lcSmooth(0.6, 1.35, s.t));
+  }
+  for (let i = F.slams.length - 1; i >= 0; i--) { const s = F.slams[i]; s.t += dt; s.k.value = Math.min(1, s.t / 0.62); if (s.t > 0.62) { scene.remove(s.mesh); s.mesh.material.dispose(); F.slams.splice(i, 1); } }
+}
+
+// ---- GALE: three seconds of the forecast being right ----
+function stormGale() {
+  const F = stormForms; lcFxReady();
+  F.gale = lcHas('gridZap') ? 4.4 : 3.1; playSound('gust'); addCameraShake(1.4);
+  for (let i = 0; i < 26 * lcFxShare(); i++) stormStreak((Math.random() - 0.5) * 110, -30 + Math.random() * 60, 200 + Math.random() * 80);
+}
+// [SW:STORM:FORMS:END]
 
 // [SW:VISUAL:LIGHTNING]
 // Tube geometry, not THREE.Line. LineBasicMaterial.linewidth is ignored by the
@@ -12636,9 +13141,10 @@ function destroyComedyProp(prop) {
 
 function damageNearbyComedyProps(amount, range) {
   comedyProps.forEach(prop => {
-    if (prop.destroyed || prop.stage > currentStage) return;
+    if (prop.destroyed) return;
     const dist = Math.hypot(prop.x - storm.pos.x, prop.z - storm.pos.z);
     if (dist <= range) {
+      if (tooSmallFor(prop)) return;
       prop.health -= amount;
       if (prop.health <= 0) destroyComedyProp(prop);
     }
@@ -12918,6 +13424,9 @@ function destroyTarget(target, source = 'storm') {
   target.health = 0;
   scene.remove(target.meshData.group);
   destroyedTargetsCount++;
+  stormTownDown(target);
+  if (!target.isTree && (source === 'hail' || source === 'bolt')) missionObjectives.supercell[1].count++;
+  if (!target.isTree && source === 'wind wall') missionObjectives.derecho[1].count++;
   if (!target.isTree) pressNote(PRESS_STORES[target.meshData.label] ? 'store' : 'house', target.meshData.label || '', PRESS_STORES[target.meshData.label] || 18, target.x, target.z);
   const pts = target.points || target.meshData.points || (target.isCommercial ? 100 : (target.isTree ? 25 : 60));
   const awarded = addScore(pts);
@@ -13715,13 +14224,12 @@ function triggerPullFeedback() {
   pullLightComedyProps(originX, originZ);
 }
 
-// LANDMARK DAMAGE WITH STAGE 2 UNLOCK LOCK
+// Landmarks ask for a size, not for a minute of the clock ([SW:GAMEPLAY:SIZE_LOCKS]).
 function damageLandmark(lm, amount) {
   if (lm.destroyed) return;
 
-  if (currentStage < 2) { // Stage 1 Shield
-    return;
-  }
+  if (tooSmallFor(lm)) return;
+  if (lm.stood?.userData.pile !== lm.meshData.group) lm.stood = pressStandIn(lm.meshData.group);
 
   lm.health -= amount;
   if(lm.meshData?.sign&&lm.health>0){
@@ -13750,10 +14258,11 @@ function damageLandmark(lm, amount) {
   if (lm.health <= 0) {
     lm.health = 0;
     lm.destroyed = true;
+    stormTownDown(lm);
     if (lm.meshData.beacon) lm.meshData.group.remove(lm.meshData.beacon);
     scene.remove(lm.meshData.group);
     destroyedLandmarksCount++;
-    pressNote('landmark', lm.name, 100, lm.x, lm.z, lm.meshData.group);
+    pressNote('landmark', lm.name, 100, lm.x, lm.z, lm.stood);
     const awarded = addScore(500);
     if (awarded > 0) spawnScorePopup(lm.x, terrainHeightAt(lm.x, lm.z) + 10, lm.z, `+${awarded}`, '#f59e0b');
     // [SW:VISUAL:ACTOR_DAMAGE] Pass the authored wreck and the real footprint.
@@ -13765,6 +14274,8 @@ function damageLandmark(lm, amount) {
     if(lm.meshData.sign)lcRubble(lm);
   }
 }
+
+const runDamagePay = score => (globalThis.__SW_ECONOMY__?.damagePay ? globalThis.__SW_ECONOMY__.damagePay(score) : Math.floor(160 * Math.pow(Math.max(0, score) / 100000, 0.6)));
 
 // CONTINUOUS SCORE + STAGE-CAPPED EF PROGRESSION + SCORE DOUBLER SUPPORT
 function addScore(pts) {
@@ -13790,20 +14301,13 @@ function addScore(pts) {
   integrityDamageEvents += 1;
 
   if (typeof swRpgAwardMoolah === 'function') {
-    // [SW:GAMEPLAY:ECONOMY_RUNWAY] Was floor(awarded / 65), which paid ~1,960
-    // during a single strong run -- most of the old catalogue before the results
-    // screen even appeared. See SW_RPG_UPGRADES for the arithmetic.
-    //
-    // The remainder is carried rather than floored away. At the old divisor a
-    // typical ~600-point award lost 0.2 of a coin to the floor and nobody could
-    // tell; at this one it would lose nearly half of every award, so the rate
-    // written above would not be the rate actually paid. Carrying it makes the
-    // divisor mean what it says.
-    liveMoolahRemainder += awarded / 320;
-    const liveMoolah = Math.floor(liveMoolahRemainder);
-    if (liveMoolah > 0) {
-      liveMoolahRemainder -= liveMoolah;
-      swRpgAwardMoolah(liveMoolah, 'destruction');
+    // [SW:GAMEPLAY:ECONOMY_RUNWAY] Paid while you play, on the curve in
+    // src/gameplay/economy/run-pay.ts: quick at first, slower the longer it goes
+    // on. The results page pays the rest and shows the whole run's total.
+    const owed = runDamagePay(destructionScore) - liveMoolahPaid;
+    if (owed > 0) {
+      liveMoolahPaid += owed;
+      swRpgAwardMoolah(owed, 'destruction');
     }
   }
   return awarded;
@@ -13836,11 +14340,21 @@ function pressNote(kind, name, weight, x, z, body = null) {
   if (!runActive || (typeof openingCinematicState !== 'undefined' && openingCinematicState.active)) return;
   const note = { kind, name, weight: weight + efRatingRank(efRating) * 3, x, z, at: efRunClock, ef: efRating, body };
   press.notes.push(note);
-  if (press.notes.length > 80) press.notes.splice(0, 20);
+  // Out of paper: it is the sheds that go, not the courthouse.
+  if (press.notes.length > 80) { const light = new Set([...press.notes].sort((a, b) => a.weight - b.weight).slice(0, 20)); press.notes = press.notes.filter(n => !light.has(n)); }
   if (x === undefined || press.taken >= 9 || note.weight <= press.best) return;
   if (press.want && press.want.weight >= note.weight) return;
   if (efRunClock - press.lastAt < 5 && note.weight < press.best + 20) return;
   press.want = { ...note, due: efRunClock + 0.42 };
+}
+
+// A landmark as it stood before it was touched. By the time the shutter opens the real
+// one is a pile of itself.
+function pressStandIn(group) {
+  const as = new THREE.Group(), like = (to, from) => { to.position.copy(from.position); to.quaternion.copy(from.quaternion); to.scale.copy(from.scale); return to; };
+  for (const part of group.children) if (part.isMesh && part.visible) as.add(like(new THREE.Mesh(part.geometry, part.material), part));
+  as.userData.pile = group;
+  return like(as, group);
 }
 
 const pressSheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -13848,11 +14362,12 @@ const pressSheet = (w, h) => { const c = document.createElement('canvas'); c.wid
 // Stand somewhere with a view of the thing and the storm behind it.
 function pressAim(cam, x, z, close) {
   const sx = storm.pos.x, sz = storm.pos.z, gap = Math.hypot(sx - x, sz - z), mx = x * 0.62 + sx * 0.38, mz = z * 0.62 + sz * 0.38;
+  const rides = comedyProps.filter(p => p.kind === 'ferris' || p.kind === 'carousel');
   let best = null;
   for (let i = 0; i < 9; i++) {
     const a = (i - 4) * 0.3, d = close + gap * 0.8, cx = mx + Math.sin(a) * d, cz = mz + Math.cos(a) * d;
     let cost = Math.abs(a) * 0.5;
-    for (const t of targets) {
+    for (const t of [...targets, ...rides]) {
       if (t.destroyed) continue;
       const u = ((t.x - cx) * (mx - cx) + (t.z - cz) * (mz - cz)) / (d * d);
       if (u < -0.05 || u > 0.72) continue;
@@ -13863,14 +14378,22 @@ function pressAim(cam, x, z, close) {
   }
   cam.position.set(best.cx, terrainHeightAt(best.cx, best.cz) + 13 + close * 0.05, best.cz);
   cam.lookAt(mx, terrainHeightAt(mx, mz) + 17 * Math.min(1.7, funnelScale), mz);
+  return { x, z };
 }
 
 function pressShoot(canvas, aim, fov) {
   const el = renderer.domElement, W = el.width, H = el.height, cam = press.camera || (press.camera = new THREE.PerspectiveCamera(40, 1.6, 0.5, 3500));
   cam.aspect = W / H; cam.fov = fov; cam.updateProjectionMatrix();
-  aim(cam);
-  // Nobody wants "WRECKED! +143" printed across the picture.
-  const hidden = [...activeScorePopups.map(p => p.sprite), ...mapPickups.map(p => p.group)].filter(o => o && o.visible);
+  const of = aim(cam), line = of && currentStorm === 'derecho' && derechoGroup.visible ? derechoGroup : null, stood = line && [line.position.clone(), line.rotation.y];
+  if (line) {
+    // A line of storms goes on for miles and is over the photographer as often as not.
+    // For the length of the exposure it faces the camera, just behind what it came for.
+    const dx = cam.position.x - of.x, dz = cam.position.z - of.z, n = Math.hypot(dx, dz) || 1, back = 42 * line.scale.x + 8;
+    line.rotation.y = Math.atan2(-dx, -dz) - 0.3;
+    line.position.x = of.x - dx / n * back; line.position.z = of.z - dz / n * back;
+  }
+  // Nobody wants "WRECKED! +143" printed across the picture, or a padlock on the tower.
+  const hidden = [...activeScorePopups.map(p => p.sprite), ...mapPickups.map(p => p.group), ...sizeTags.pool, ...(line && lcFx ? [lcFx.dust.m, lcFx.wall, ...stormForms.sweeps.map(s => s.mesh), ...stormForms.slams.map(s => s.mesh)] : [])].filter(o => o && o.visible);
   for (const o of hidden) o.visible = false;
   const sky = skyDome.position.clone(), shadows = renderer.shadowMap.autoUpdate;
   skyDome.position.copy(cam.position); renderer.shadowMap.autoUpdate = false;
@@ -13879,6 +14402,7 @@ function pressShoot(canvas, aim, fov) {
   canvas.getContext('2d').drawImage(el, (W - w) / 2, (H - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
   skyDome.position.copy(sky); renderer.shadowMap.autoUpdate = shadows;
   for (const o of hidden) o.visible = true;
+  if (line) { line.position.copy(stood[0]); line.rotation.y = stood[1]; }
 }
 
 // Called just before the frame the player sees is drawn.
@@ -13889,10 +14413,10 @@ function pressFrame() {
     press.spare = press.spare || pressSheet(640, 400);
     // A landmark is off the map the moment it falls, which is no use to a
     // photographer. It goes back up, halfway over, for the length of one exposure.
-    const body = w.body && !w.body.parent ? w.body : null;
+    const body = w.body, pile = body && body.userData.pile.parent ? body.userData.pile : null;
+    if (pile) pile.visible = false;
     if (body) {
       const dx = storm.pos.x - w.x, dz = storm.pos.z - w.z, gap = Math.hypot(dx, dz) || 1;
-      body.userData.stood = [body.position.clone(), body.quaternion.clone()];
       body.position.y += 2.2;
       body.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz / gap, 0, -dx / gap), 0.3));
       body.updateMatrix(); scene.add(body); body.updateMatrixWorld(true);
@@ -13900,7 +14424,7 @@ function pressFrame() {
     pressShoot(press.spare, cam => pressAim(cam, w.x, w.z, w.body ? 70 : 84), 40);
     if (body) {
       scene.remove(body);
-      body.position.copy(body.userData.stood[0]); body.quaternion.copy(body.userData.stood[1]); body.updateMatrix();
+      if (pile) pile.visible = true;
     }
     w.body = null;
     [press.photo, press.spare] = [press.spare, press.photo];
@@ -14736,7 +15260,7 @@ function init3DWorld() {
   chaserVans.forEach(van => scene.remove(van.mesh));
   activeExplosionFragments.forEach(fragment => scene.remove(fragment.mesh));
   activeSetpieceEffects.forEach(effect => scene.remove(effect.mesh));
-  hailStones.forEach(hail => scene.remove(hail.mesh));
+  stormFormsClear();
   clearGridZapEffects();
   clearGustEffects();
   clearPullEffects();
@@ -14769,7 +15293,6 @@ function init3DWorld() {
   chaserVans.length = 0;
   activeExplosionFragments.length = 0;
   activeSetpieceEffects.length = 0;
-  hailStones.length = 0;
   activeScorePopups.forEach(p => scene.remove(p.sprite));
   activeScorePopups.length = 0;
   clearRampageFeedback();
@@ -14915,7 +15438,6 @@ function selectStormClass(type) {
     if (tab) tab.classList.add('active');
     setUI('stormIconHead', '');
     if (typeof tornadoGroup !== 'undefined' && tornadoGroup) tornadoGroup.visible = true;
-    storm.speed = 42; storm.radius = 16;
     setUI('lblBtn1', 'PULL'); setUI('lblBtn2', 'GUST'); setUI('lblBtn3', 'ZAP');
     setUI('verbSpace', 'SPACE: Pull (Inward Gravitational Vortex)');
     setUI('verbQ', 'Q: Gust (360° Explosive Shockwave)');
@@ -14925,22 +15447,22 @@ function selectStormClass(type) {
     if (tab) tab.classList.add('active');
     setUI('stormIconHead', '');
     if (typeof supercellGroup !== 'undefined' && supercellGroup) supercellGroup.visible = true;
-    storm.speed = 36; storm.radius = 26;
     setUI('lblBtn1', 'HAIL'); setUI('lblBtn2', 'BLAST'); setUI('lblBtn3', 'BOLT');
-    setUI('verbSpace', 'SPACE: Hail Corridor (Raining Barrage)');
-    setUI('verbQ', 'Q: Downburst Blast (Directional Shockwave)');
-    setUI('verbE', 'E: Targeted Lightning Super-Strike');
+    setUI('verbSpace', 'SPACE: Hail (Big Stones, Aimed at Roofs)');
+    setUI('verbQ', 'Q: Blast (A Downburst Under the Storm)');
+    setUI('verbE', 'E: Bolt (Strikes the Nearest Few)');
   } else if (type === 'derecho') {
     const tab = getCachedEl('tabDerecho');
     if (tab) tab.classList.add('active');
     setUI('stormIconHead', '');
     if (typeof derechoGroup !== 'undefined' && derechoGroup) derechoGroup.visible = true;
-    storm.speed = 54; storm.radius = 34;
     setUI('lblBtn1', 'SWEEP'); setUI('lblBtn2', 'BURST'); setUI('lblBtn3', 'GALE');
-    setUI('verbSpace', 'SPACE: Wind Wall Sweep (80m Mega Surge)');
-    setUI('verbQ', 'Q: Microburst (High-Damage Blast Ring)');
-    setUI('verbE', 'E: Dust Gale Surge (Structure Weakening)');
+    setUI('verbSpace', 'SPACE: Sweep (A Wall of Wind, Straight Ahead)');
+    setUI('verbQ', 'Q: Burst (A Microburst Under the Storm)');
+    setUI('verbE', 'E: Gale (Faster and Harder for Three Seconds)');
   }
+  storm.speed = STORM_BODY[type].speed; storm.radius = STORM_BODY[type].radius;
+  dressStormForm();
 
   if (gameStarted) {
     updateEFRating();
@@ -14993,61 +15515,9 @@ function triggerAbility(slot) {
       if(lcActive())lcZap();else triggerGridZapCascade();
     }
   } else if (currentStorm === 'supercell') {
-    if (slot === 'primary') { // HAIL CORRIDOR
-      spawnSupercellHail();
-      missionObjectives.supercell[0].count++;
-      landmarks.forEach(lm => {
-        const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-        if (dist < storm.radius * 3.0) damageLandmark(lm, 55);
-      });
-    } else if (slot === 'secondary') { // DOWNBURST
-      playSound('gust');
-      addCameraShake(1.6);
-      landmarks.forEach(lm => {
-        const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-        if (dist < storm.radius * 3.2) damageLandmark(lm, 110);
-      });
-      targets.forEach(t => {
-        const dist = Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z);
-        if (dist < storm.radius * 2.0) damageTarget(t, 110, 'downburst');
-      });
-    } else if (slot === 'tertiary') { // LIGHTNING SUPER-STRIKE
-      playSound('zap');
-      triggerLightningStrike(storm.pos.x + 8, storm.pos.z + 8);
-      missionObjectives.supercell[1].count++;
-      landmarks.forEach(lm => {
-        const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-        if (dist < storm.radius * 3.2) damageLandmark(lm, 150);
-      });
-    }
+    if (slot === 'primary') stormHail(); else if (slot === 'secondary') stormBlast(); else stormBolts();
   } else if (currentStorm === 'derecho') {
-    if (slot === 'primary') { // WIND WALL SWEEP
-      playSound('gust');
-      addCameraShake(1.4);
-      landmarks.forEach(lm => {
-        const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-        if (dist < storm.radius * 3.4) damageLandmark(lm, 90);
-      });
-      targets.forEach(t => {
-        const dist = Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z);
-        if (dist < storm.radius * 2.6) damageTarget(t, 70, 'wind wall');
-      });
-    } else if (slot === 'secondary') { // MICROBURST BLAST
-      playSound('explode');
-      addCameraShake(2.0);
-      missionObjectives.derecho[1].count++;
-      landmarks.forEach(lm => {
-        const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-        if (dist < storm.radius * 3.2) damageLandmark(lm, 140);
-      });
-      targets.forEach(t => {
-        const dist = Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z);
-        if (dist < storm.radius * 2.2) damageTarget(t, 140, 'microburst');
-      });
-    } else if (slot === 'tertiary') { // DUST SURGE
-      playSound('zap');
-      triggerPowerFlash();
-    }
+    if (slot === 'primary') stormSweepWall(); else if (slot === 'secondary') stormBlast(); else stormGale();
   }
 
   const propDamage = slot === 'secondary' ? 145 : (slot === 'tertiary' ? 110 : 85);
@@ -15056,17 +15526,12 @@ function triggerAbility(slot) {
   damageNearbyChainSetpieces(propDamage * 0.82, propRange);
 }
 
-// STRICT STAGE EF CAPS & REAL-TIME EAS SYNC
 // [SW:GAMEPLAY:EF_LADDER] The EF rating is the run's whole sense of climb, and it
-// used to be decorative. Its thresholds were absolute scores - EF-3 at 3,800,
-// EF-4 at 7,000, EF-5 at 11,000 - while a real run finishes near 150,000.
-// Fitting a rate model to two device data points and simulating this ladder put
-// EF-4 at t=60s and EF-5 at t=120s: exactly the stage boundaries. The score gates
-// never bound at all; the clock alone drove the badge, so the tornado sat at
-// maximum size and multiplier for most of every round.
+// has been decorative twice: once with thresholds a tenth of what a run scores,
+// once with thresholds taken from the star target. Both times the district clock
+// handed out the sizes. Now only damage does. Each rung is a number of points,
+// measured against whole runs by weak, average and strong drivers.
 //
-// Each rung is now a fraction of the county's own scoreTarget, so it has to be
-// earned and it scales with the campaign instead of drifting away from it.
 // [SW:ARCH:ECONOMY_PRELUDE] The ladder itself now lives in TypeScript, at
 // src/gameplay/economy/economy-system.ts, compiled to an IIFE and inlined above
 // this script by build-web.mjs. It is typechecked by tsc and covered by
@@ -15078,10 +15543,10 @@ function triggerAbility(slot) {
 // build if the prelude is absent, so they should never be reached in a shipped
 // package.
 function efScoreThreshold(rung) {
-  const target = getActiveCampaignLevel().scoreTarget || 45000;
+  const pays = getActiveCampaignLevel().scoreMultiplier || 1;
   const economy = globalThis.__SW_ECONOMY__;
-  if (economy) return economy.efScoreThreshold(rung, target);
-  return ({ ef1: 0.02, ef2: 0.06, ef3: 0.18, ef4: 0.40, ef5: 0.75 })[rung] * target;
+  if (economy) return economy.efScoreThreshold(rung, pays);
+  return ({ ef1: 900, ef2: 4500, ef3: 16000, ef4: 38000, ef5: 75000 })[rung] * pays;
 }
 
 // EF-0 .. EF-5 as a number, so peaks can be compared without string ordering.
@@ -15165,18 +15630,15 @@ function updateEFRating() {
   let mult = 1.0;
   let scaleVal = 1.0;
 
-  // [SW:ARCH:ECONOMY_PRELUDE] Stage ceilings and score thresholds both live in
-  // resolveEfRating; stage 1 caps at EF-2 and stage 2 at EF-4 so the run climbs
-  // through its three acts instead of topping out in the first one.
+  // [SW:ARCH:ECONOMY_PRELUDE] The points each size takes live in resolveEfRating.
+  // Nothing but damage grows a storm, apart from a floor per district.
   const economy = globalThis.__SW_ECONOMY__;
   if (economy) {
-    const earned = economy.resolveEfRating(currentStage, destructionScore, getActiveCampaignLevel().scoreTarget);
-    // [SW:GAMEPLAY:EF_STEP] Show the ladder being climbed, one rung at a time.
-    // Without this the badge went EF-2 -> EF-4: stage 1 caps at EF-2 while the
-    // score keeps rising past it, so a competent run reaches the stage-2
-    // boundary already above the EF-4 gate and the ceiling lifts two rungs in
-    // one frame. stepEfRating holds the skipped rung -- badge, multiplier and
-    // funnel scale together -- for EF_PROMOTION_DWELL_SECONDS of run clock.
+    const earned = economy.resolveEfRating(currentStage, destructionScore, getActiveCampaignLevel().scoreMultiplier);
+    // [SW:GAMEPLAY:EF_STEP] Show the ladder being climbed, one rung at a time, even
+    // when a chain reaction pays for two of them at once. stepEfRating holds the
+    // skipped rung -- badge, multiplier and funnel scale together -- for
+    // EF_PROMOTION_DWELL_SECONDS of run clock.
     // Falls back to the earned rating if an older prelude has no stepper.
     const rating = typeof economy.stepEfRating === 'function'
       ? economy.stepEfRating(efRating, earned, Math.max(0, efRunClock - efBadgeChangedAt))
@@ -15184,20 +15646,10 @@ function updateEFRating() {
     badgeText = rating.badge;
     mult = rating.multiplier;
     scaleVal = rating.funnelScale;
-  } else if (currentStage === 1) {
-    if (destructionScore >= efScoreThreshold('ef2')) { badgeText = 'EF-2'; mult = 1.6; scaleVal = 1.25; }
-    else if (destructionScore >= efScoreThreshold('ef1')) { badgeText = 'EF-1'; mult = 1.25; scaleVal = 1.1; }
-    else { badgeText = 'EF-0'; mult = 1.0; scaleVal = 1.0; }
-  } else if (currentStage === 2) {
-    if (destructionScore >= efScoreThreshold('ef4')) { badgeText = 'EF-4'; mult = 2.8; scaleVal = 1.8; }
-    else if (destructionScore >= efScoreThreshold('ef3')) { badgeText = 'EF-3'; mult = 2.2; scaleVal = 1.5; }
-    else if (destructionScore >= efScoreThreshold('ef2')) { badgeText = 'EF-2'; mult = 1.6; scaleVal = 1.25; }
-    else { badgeText = 'EF-1'; mult = 1.25; scaleVal = 1.1; }
   } else {
-    if (destructionScore >= efScoreThreshold('ef5')) { badgeText = 'EF-5'; mult = 3.8; scaleVal = 2.2; }
-    else if (destructionScore >= efScoreThreshold('ef4')) { badgeText = 'EF-4'; mult = 2.8; scaleVal = 1.8; }
-    else if (destructionScore >= efScoreThreshold('ef3')) { badgeText = 'EF-3'; mult = 2.2; scaleVal = 1.5; }
-    else { badgeText = 'EF-2'; mult = 1.6; scaleVal = 1.25; }
+    [['ef1', 'EF-1', 1.25, 1.1], ['ef2', 'EF-2', 1.6, 1.25], ['ef3', 'EF-3', 2.2, 1.5], ['ef4', 'EF-4', 2.8, 1.8], ['ef5', 'EF-5', 3.8, 2.2]].forEach(([rung, badge, m, scale], i) => {
+      if (destructionScore >= efScoreThreshold(rung) || i < [0, 0, 1, 3][currentStage]) { badgeText = badge; mult = m; scaleVal = scale; }
+    });
   }
 
   funnelScale = scaleVal;
@@ -15219,7 +15671,7 @@ function updateEFRating() {
   const grew = efRatingRank(badgeText) > efRatingRank(peakEfRating);
   if (badgeText !== efRating) efBadgeChangedAt = efRunClock;
   efRating = badgeText;
-  if (grew) pressNote('storm', badgeText, 8 + efRatingRank(badgeText) * 9, storm.pos.x, storm.pos.z);
+  if (grew) { pressNote('storm', badgeText, 8 + efRatingRank(badgeText) * 9, storm.pos.x, storm.pos.z); announceSize(efRatingRank(badgeText)); }
   // Peak follows what was DISPLAYED, not what the score alone earned: the
   // newspaper reports the storm the player watched. The cost is bounded by the
   // dwell -- a rung crossed in the last couple of seconds of a run may not make
@@ -15227,6 +15679,7 @@ function updateEFRating() {
   if (efRatingRank(badgeText) > efRatingRank(peakEfRating)) peakEfRating = badgeText;
   efMultiplier = mult;
   setUI('efBadge', badgeText);
+  updateGrowthHud();
   if (mediaHeadlineTimer <= 0) setUI('easTicker', easNewsText);
 }
 
@@ -15243,14 +15696,13 @@ function updateObjectives() {
     missionObjectives.tornado[0].done = (destroyedLandmarksCount >= 2);
     missionObjectives.tornado[1].done = (destructionScore >= efScoreThreshold('ef4'));
     missionObjectives.tornado[2].done = (destructionScore >= getActiveCampaignLevel().scoreTarget);
-  } else if (currentStorm === 'supercell') {
-    missionObjectives.supercell[0].done = (missionObjectives.supercell[0].count >= 5);
-    missionObjectives.supercell[1].done = (missionObjectives.supercell[1].count >= 4);
-    missionObjectives.supercell[2].done = (destructionScore >= 3800);
-  } else if (currentStorm === 'derecho') {
-    missionObjectives.derecho[0].done = (destroyedTargetsCount >= 30);
-    missionObjectives.derecho[1].done = (missionObjectives.derecho[1].count >= 3);
-    missionObjectives.derecho[2].done = (destructionScore >= 3800);
+  } else {
+    // These two used to finish themselves: press the button five times, score 3,800.
+    // A bot driving at random got an S+ and three stars with either of them.
+    const goals = missionObjectives[currentStorm];
+    goals[0].done = destroyedLandmarksCount >= 2;
+    goals[1].done = goals[1].count >= goals[1].target;
+    goals[2].done = destructionScore >= getActiveCampaignLevel().scoreTarget;
   }
   renderObjectives();
 }
@@ -15277,7 +15729,7 @@ function renderObjectives() {
       const dist = Math.round(Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z));
       const inRange = dist < (storm.radius * 3.2);
       let rangeTag = inRange ? '<b style="color:var(--gold)">[IN RANGE!]</b>' : `${dist}m`;
-      if (currentStage < 2) rangeTag = '<b style="color:var(--red)">[SHIELDED - STAGE 2]</b>';
+      if (stormSize() < bigNeeds(lm)) rangeTag = `<b style="color:var(--red)">[NEEDS EF-${bigNeeds(lm)}]</b>`;
       const pct = Math.ceil((lm.health / lm.maxHealth) * 100);
       html += `<div style="font-size:9px;color:var(--cyan);margin-top:2px;">[TARGET] ${lm.name}: ${pct}% HP (${rangeTag})</div>`;
     }
@@ -15376,16 +15828,18 @@ function finishRun() {
 
   finalizeBovineRun();
   updateHighScore(currentStorm, destructionScore);
+  const paidLevel = getActiveCampaignLevel().id, starsBefore = getCampaignStars(paidLevel);
   completeCampaignRun(grade, destructionScore, doneCount);
 
   if (typeof swRpgAwardForAcceptedResult === 'function') {
     swRpgAwardForAcceptedResult({
       destructionScore,
-      baseScore,
-      maxComboReached,
-      currentStage,
+      scoreTarget: target,
       grade,
-      doneCount
+      bonusGoals: challengeCount,
+      starsBefore,
+      starsNow: getCampaignStars(paidLevel),
+      alreadyPaid: liveMoolahPaid
     });
   }
 
@@ -15417,7 +15871,7 @@ function resetWarningRun() {
     ? integrityEconomy.newIntegrityState()
     : { value: 100, idleSeconds: 0, armed: false };
   integrityDamageEvents = 0;
-  liveMoolahRemainder = 0;
+  liveMoolahPaid = 0;
   runEndedByRopeOut = false;
   pressReset();
   if (typeof closeFrontPage === 'function') closeFrontPage(true);
@@ -15739,7 +16193,7 @@ function animate(now) {
         updateEFRating();
       }
       setUI('stormDesc', `DISTRICT 1: PINE RIDGE - ${timeStr} REMAINING`);
-      setUI('stageStatusTag', 'PINE RIDGE: NEIGHBORHOOD (EF-2 MAX)');
+      setUI('stageStatusTag', 'PINE RIDGE: NEIGHBORHOOD');
     } else if (nextStage === 2) {
       if (currentStage !== 2) {
         currentStage = 2;
@@ -15751,7 +16205,7 @@ function animate(now) {
         updateDistrictChallengeHud();
       }
       setUI('stormDesc', `DISTRICT 2: MAIN STREET - ${timeStr} REMAINING`);
-      setUI('stageStatusTag', 'MAIN STREET: LANDMARKS UNLOCKED!');
+      setUI('stageStatusTag', 'MAIN STREET: SHOPS AND SIGNS');
     } else {
       if (currentStage !== 3) {
         currentStage = 3;
@@ -15862,8 +16316,9 @@ function animate(now) {
   // writing storm.speed, which selectStormClass rewrites for every form.
   const chaserScale = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('chaser')) ? 1.19 : 1;
   if(runActive&&Math.hypot(moveX,moveZ)>.08){const n=Math.hypot(moveX,moveZ);air.aimX=moveX/n;air.aimZ=moveZ/n}
-  storm.pos.x += moveX * storm.speed * chaserScale * dt;
-  storm.pos.z += moveZ * storm.speed * chaserScale * dt;
+  const pace = storm.speed * chaserScale * (stormForms.gale > 0 ? 1.35 : 1);
+  storm.pos.x += moveX * pace * dt;
+  storm.pos.z += moveZ * pace * dt;
 
   storm.pos.x = Math.max(-380, Math.min(380, storm.pos.x));
   storm.pos.z = Math.max(-380, Math.min(380, storm.pos.z));
@@ -15979,42 +16434,14 @@ function animate(now) {
   // LAYERED STORM SOUNDSCAPE MODULATION
   updateStormSoundscape(isMoving ? storm.speed : 0, efMultiplier);
 
-  // SUPERCELL 3D ANVIL ROTATION & HAIL SWARM ANIMATION
-  if (currentStorm === 'supercell') {
-    anvilMesh.rotation.y += 0.015;
-    mesoWallMesh.rotation.y -= 0.035;
-    downdraftMesh.rotation.y += 0.06;
-
-    const sHailPos = supercellHailSwarm.geometry.attributes.position;
-    for (let i = 0; i < supercellHailCount; i++) {
-      const meta = supercellHailMeta[i];
-      meta.h -= meta.fallSpeed * dt;
-      if (meta.h <= 0) meta.h = 32;
-      meta.angle += 0.06;
-      sHailPos.setXYZ(i, Math.cos(meta.angle) * meta.r, meta.h, Math.sin(meta.angle) * meta.r);
-    }
-    sHailPos.needsUpdate = true;
-  }
-
-  // DERECHO 3D BOW ECHO SHELF & MICROBURST WIND STREAKS ANIMATION
-  if (currentStorm === 'derecho') {
-    bowShelfMesh.rotation.y = THREE.MathUtils.lerp(bowShelfMesh.rotation.y, Math.atan2(moveX, moveZ || 1), 0.1);
-    
-    const dLinesPos = derechoWindLines.geometry.attributes.position;
-    for (let i = 0; i < derechoLinesCount; i++) {
-      const meta = derechoLinesMeta[i];
-      meta.lz += meta.speed * dt;
-      if (meta.lz > 30) meta.lz = -30;
-      dLinesPos.setXYZ(i * 2, meta.lx, meta.ly, meta.lz);
-      dLinesPos.setXYZ(i * 2 + 1, meta.lx, meta.ly, meta.lz - meta.length);
-    }
-    dLinesPos.needsUpdate = true;
-  }
+  stormFormsTick(dt, now, moveX, moveZ);
 
   // OPTIMIZED TACTICAL VIEW CAMERA DISTANCE & MOVEMENT LOOK-AHEAD
   let baseCamY = isMobileDevice ? 44 : 46, baseCamZ = isMobileDevice ? 104 : 108;
-  if (currentStorm === 'supercell') { baseCamY = isMobileDevice ? 62 : 64; baseCamZ = isMobileDevice ? 145 : 150; }
-  else if (currentStorm === 'derecho') { baseCamY = isMobileDevice ? 73 : 76; baseCamZ = isMobileDevice ? 172 : 178; }
+  // Close enough to see what is being hit. Both used to sit so far back that at
+  // full size the town disappeared into the haze.
+  if (currentStorm === 'supercell') { baseCamY = isMobileDevice ? 58 : 60; baseCamZ = isMobileDevice ? 134 : 138; }
+  else if (currentStorm === 'derecho') { baseCamY = isMobileDevice ? 58 : 60; baseCamZ = isMobileDevice ? 136 : 140; }
 
   targetCamY = baseCamY * funnelScale * mobileFactor;
   targetCamZ = baseCamZ * funnelScale * mobileFactor;
@@ -16120,21 +16547,13 @@ function animate(now) {
     }
   });
 
-  // Supercell Raining Hail
-  for (let i = hailStones.length - 1; i >= 0; i--) {
-    const h = hailStones[i];
-    h.mesh.position.y += h.vy;
-    if (h.mesh.position.y <= h.groundY) {
-      scene.remove(h.mesh);
-      hailStones.splice(i, 1);
-      if (runActive) addScore(5);
-    }
-  }
-
-  // Active Navigation Damage
-  if (isMoving && runActive) {
+  // Whatever the storm is standing on. This used to stop the moment the stick was
+  // let go, so a player who parked on something to finish it off watched nothing
+  // happen to it.
+  if (runActive && gameStarted && !frontPageUp && !openingCinematicState.active) {
+    const lean = STORM_BODY[currentStorm].contact * (stormForms.gale > 0 ? 1.9 : 1);
     powerPoles.forEach(pole => {
-      const dist = Math.hypot(pole.x - storm.pos.x, pole.z - storm.pos.z);
+      const dist = stormGap(pole.x, pole.z);
       if (dist < storm.radius * 1.4 && !pole.sparked) {
         pole.sparked = true;
         setPoleWrecked(pole.index);
@@ -16145,9 +16564,9 @@ function animate(now) {
     wreckStreetPropsNear(storm.pos.x, storm.pos.z, storm.radius * 1.4);
 
     landmarks.forEach(lm => {
-      const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
+      const dist = stormGap(lm.x, lm.z);
       if (dist < storm.radius * 1.8 && !lm.destroyed) {
-        damageLandmark(lm, 65 * dt * efMultiplier);
+        damageLandmark(lm, 65 * dt * efMultiplier * lean);
       }
     });
 
@@ -16177,12 +16596,12 @@ function animate(now) {
     }
 
     targets.forEach(t => {
-      const dist = Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z);
-      if (dist < storm.radius * 1.5) damageTarget(t, 55 * dt * efMultiplier, 'contact');
+      const dist = stormGap(t.x, t.z);
+      if (dist < storm.radius * 1.5) damageTarget(t, 55 * dt * efMultiplier * lean, 'contact');
     });
 
-    damageNearbyComedyProps(72 * dt * efMultiplier, storm.radius * 1.55);
-    damageNearbyChainSetpieces(48 * dt * efMultiplier, storm.radius * 1.7);
+    damageNearbyComedyProps(72 * dt * efMultiplier * lean, storm.radius * 1.55);
+    damageNearbyChainSetpieces(48 * dt * efMultiplier * lean, storm.radius * 1.7);
   }
 
   if (globalThis.__SW_V510_UPDATE__) globalThis.__SW_V510_UPDATE__(dt, now, isMoving);
@@ -16198,7 +16617,8 @@ function animate(now) {
     const gag = activeGagProps[i];
     gag.orbitAngle += 0.11;
     gag.altitude = Math.min(30, gag.altitude + dt * 17);
-    gag.mesh.position.set(
+    if (currentStorm === 'derecho') { gag.mesh.position.x += stormForms.dx * 66 * dt; gag.mesh.position.z += stormForms.dz * 66 * dt; gag.mesh.position.y = terrainHeightAt(gag.mesh.position.x, gag.mesh.position.z) + 2 + Math.min(12, gag.altitude * 0.6); }
+    else gag.mesh.position.set(
       storm.pos.x + Math.cos(gag.orbitAngle) * (10 + gag.altitude * 0.3),
       storm.pos.y + gag.altitude,
       storm.pos.z + Math.sin(gag.orbitAngle) * (10 + gag.altitude * 0.3)
@@ -16327,6 +16747,7 @@ function animate(now) {
   updateEFRating();
   if (stormShowroom) { funnelScale = 1.25; tornadoGroup.scale.setScalar(funnelScale); }
   updateObjectives();
+  sizeTagsTick(dt);
   renderRadar();
 
   if (typeof updateOpeningCinematic === 'function' && typeof openingCinematicState !== 'undefined' && openingCinematicState.active) {
@@ -16369,86 +16790,276 @@ function animate(now) {
   setUI('footageVal', mediaMoments);
 
   if(stormShowroom)showroomCamera(now);
-  if(openingCinematicState.active)drawFarm();else {if(!stormShowroom)airCam();if(runActive)pressFrame();renderer.render(scene,camera)}
+  if(openingCinematicState.active)drawFarm();else {if(!stormShowroom)airCam();if(runActive)pressFrame();stormCloudFirst(camera);renderer.render(scene,camera)}
   requestAnimationFrame(animate);
 }
 
-function renderRadar() {
-  const rCtx = getCachedEl('radarCanvas') ? getCachedEl('radarCanvas').getContext('2d') : null;
-  if (!rCtx) return;
-  rCtx.clearRect(0, 0, 145, 145);
-  rCtx.strokeStyle = 'rgba(74, 222, 128, 0.4)';
-  rCtx.beginPath();
-  rCtx.arc(72.5, 72.5, 55, 0, Math.PI * 2);
-  rCtx.moveTo(72.5, 0); rCtx.lineTo(72.5, 145);
-  rCtx.moveTo(0, 72.5); rCtx.lineTo(145, 72.5);
-  rCtx.stroke();
+// [SW:GAMEPLAY:SIZE_LOCKS] --- WHAT A SMALL STORM CANNOT BREAK YET ---
+//
+// "Aw, I can't destroy the Ferris wheel" was the first thing every new player
+// said. They took it for a matter of size. It was a hidden clock, and the only
+// answer the game gave was to do nothing at all.
+//
+// The rule is a size now, and it lives in src/gameplay/economy/economy-system.ts
+// (SIZE_NEEDED). This is the wiring, and the half that matters more: saying so.
+// A thing that is too big for the storm wears the size it needs, visibly holds
+// on when the storm leans on it, and says so once in words. When the storm gets
+// there, the lock turns into an arrow and the game says that too.
+var sizeTags = { clock: 0, pool: [], art: {}, told: 0, runs: 0, fill: -1, next: -1, hint: null, list: null };
 
-  // Storm Position Dot
-  const rx = 72.5 + (storm.pos.x / 220) * 55;
-  const rz = 72.5 + (storm.pos.z / 220) * 55;
-
-  rCtx.fillStyle = '#ef4444';
-  rCtx.beginPath(); rCtx.arc(rx, rz, 10, 0, Math.PI * 2); rCtx.fill();
-
-  // Radar Wayfinding Beacons with In-Range Pulse & Distance Indicators
-  landmarks.forEach(lm => {
-    if (!lm.destroyed) {
-      const lmx = 72.5 + (lm.x / 220) * 55;
-      const lmz = 72.5 + (lm.z / 220) * 55;
-      const dist = Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z);
-      const inRange = dist < (storm.radius * 3.2);
-
-      if (inRange && currentStage >= 2) { // Pulsing Gold/White Ring when in ability hit range
-        rCtx.strokeStyle = '#ffffff';
-        rCtx.lineWidth = 2;
-        rCtx.beginPath(); rCtx.arc(lmx, lmz, 11 + Math.sin(performance.now() * 0.01) * 3, 0, Math.PI * 2); rCtx.stroke();
-      }
-
-      rCtx.fillStyle = currentStage < 2 ? '#64748b' : (lm.icon === 'water-tower' ? '#38bdf8' : '#fbbf24');
-      rCtx.beginPath(); rCtx.arc(lmx, lmz, 7, 0, Math.PI * 2); rCtx.fill();
-    }
-  });
-
-  // Magenta diamonds advertise optional Rampage-style chain-reaction businesses.
-  chainSetpieces.forEach(setpiece => {
-    if (setpiece.destroyed) return;
-    const setpieceX = 72.5 + (setpiece.x / 220) * 55;
-    const setpieceZ = 72.5 + (setpiece.z / 220) * 55;
-    rCtx.save();
-    rCtx.translate(setpieceX, setpieceZ);
-    rCtx.rotate(Math.PI / 4);
-    rCtx.fillStyle = setpiece.stage <= currentStage ? '#f472b6' : '#6b214f';
-    rCtx.fillRect(-4, -4, 8, 8);
-    rCtx.restore();
-  });
-
-  // Stage 3 Substation Radar Beacons
-  if (currentStage === 3) {
-    const stage3Elapsed = stage3ElapsedSeconds();
-    substations.forEach(sub => {
-      if (!sub.destroyed) {
-        const subx = 72.5 + (sub.x / 220) * 55;
-        const subz = 72.5 + (sub.z / 220) * 55;
-        rCtx.fillStyle = stage3Elapsed >= sub.activeAfter ? '#38bdf8' : '#475569';
-        rCtx.beginPath(); rCtx.arc(subx, subz, 6, 0, Math.PI * 2); rCtx.fill();
-      }
-    });
-  }
-
-  // Moving witness crews: blue squares are news vans, amber dots are storm chasers.
-  chaserVans.forEach(crew => {
-    const crewX = 72.5 + (crew.x / 220) * 55;
-    const crewZ = 72.5 + (crew.z / 220) * 55;
-    rCtx.fillStyle = crew.role === 'news' ? '#60a5fa' : '#fbbf24';
-    if (crew.role === 'news') {
-      rCtx.fillRect(crewX - 2.5, crewZ - 2.5, 5, 5);
-    } else {
-      rCtx.beginPath(); rCtx.arc(crewX, crewZ, 2.8, 0, Math.PI * 2); rCtx.fill();
-    }
-  });
-  airRadar(rCtx);
+function bigName(item) {
+  const props = { billboard: 'the billboard', coffee: 'the coffee sign', corndog: 'the giant corn dog', ferris: 'the Ferris wheel', carousel: 'the carousel' };
+  return props[item.kind] || `the ${typeof pressTitle === 'function' ? pressTitle(item.name || 'landmark') : item.name}`;
 }
+
+function bigNeeds(item) {
+  if (item.needs === undefined) {
+    const economy = globalThis.__SW_ECONOMY__;
+    item.needs = economy?.sizeNeeded ? economy.sizeNeeded(landmarks.includes(item) ? 'landmark' : item.kind) : 0;
+  }
+  return item.needs;
+}
+
+// An EF boost is worth one size for as long as it lasts.
+function stormSize() {
+  return Math.min(5, Math.max(0, efRatingRank(efRating)) + (efBoostTimer > 0 ? 1 : 0));
+}
+
+function bigThings() {
+  const S = sizeTags;
+  if (!S.list || S.a !== landmarks[0] || S.b !== comedyProps[0]) {
+    S.a = landmarks[0]; S.b = comedyProps[0];
+    S.list = [...landmarks, ...comedyProps].filter(item => bigNeeds(item) > 0);
+  }
+  return S.list;
+}
+
+// True when the storm is not big enough for this, in which case it shows it.
+function tooSmallFor(item) {
+  const needs = bigNeeds(item), size = stormSize(), S = sizeTags;
+  if (size >= needs) return false;
+  if (S.clock - (item.bumpedAt ?? -9) > 1.15) {
+    item.bumpedAt = S.clock;
+    lcFxReady();
+    const ground = terrainHeightAt(item.x, item.z), wide = (item.meshData?.footprint || 9) * 0.5;
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + S.clock; lcPuff({ x: item.x + Math.cos(a) * wide, y: ground + 1, z: item.z + Math.sin(a) * wide, vx: Math.cos(a) * 5, vz: Math.sin(a) * 5, vy: 1.4, life: 0.75, size: 2.4, grow: 5, alpha: 0.55 }); }
+    playMaterialSound('metal', item.x, item.z, 0.42, { priority: 2, trigger: 'size:held' });
+    if (!item.told && S.told < 4) {
+      item.told = true; S.told++;
+      const name = bigName(item);
+      showGagToast(`${name[0].toUpperCase()}${name.slice(1)} needs an EF-${needs}. You're an EF-${Math.max(0, efRatingRank(efRating))}.`, 2800);
+    }
+  }
+  return true;
+}
+
+function announceSize(rank) {
+  if (!runActive || !gameStarted || rank < 1) return;
+  const meter = getCachedEl('growMeter');
+  if (meter) { meter.classList.remove('up'); void meter.offsetWidth; meter.classList.add('up'); }
+  const fresh = bigThings().filter(item => !item.destroyed && bigNeeds(item) === rank);
+  if (!fresh.length) return;
+  fresh.forEach(item => { item.openedAt = sizeTags.clock; });
+  // The wheel first: it is the one everybody asked for.
+  const names = fresh.sort((a, b) => (b.kind === 'ferris') - (a.kind === 'ferris')).map(bigName);
+  showGagToast(`EF-${rank}! Now you can take ${names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`}.`, 3400);
+  playSound('siren');
+  addCameraShake(1.1);
+}
+
+function updateGrowthHud() {
+  const S = sizeTags, meter = getCachedEl('growMeter'), economy = globalThis.__SW_ECONOMY__;
+  if (!meter || !economy?.growthToward) return;
+  const growth = economy.growthToward(efRating, destructionScore, getActiveCampaignLevel().scoreMultiplier), fill = Math.round(growth.fill * 200) / 200;
+  if (S.fill !== fill) { S.fill = fill; meter.style.setProperty('--fill', fill); meter.classList.toggle('near', growth.next !== null && fill > 0.8); }
+  if (S.next !== growth.next) {
+    S.next = growth.next;
+    setUI('growNext', growth.next === null ? '' : `EF-${growth.next}`);
+    meter.classList.toggle('top', growth.next === null);
+    meter.setAttribute('aria-label', growth.next === null ? 'Storm size EF-5, as big as they come' : `Storm size EF-${growth.rank}, growing toward EF-${growth.next}`);
+  }
+  // Two short lines for somebody's first few runs, then it stays out of the way.
+  if (destructionScore === 0) S.runs = Object.values(campaignProgress.levels || {}).reduce((n, level) => n + (level.runs || 0), 0);
+  const hint = S.runs > 2 || growth.rank > 2 ? '' : growth.rank < 1 ? 'Wreck small stuff to grow' : 'The big stuff needs an EF-3';
+  if (S.hint !== hint) { S.hint = hint; setUI('growHint', hint); }
+}
+
+// One drawing per tag, shared by everything that wears it.
+function sizeTagArt(key) {
+  const S = sizeTags;
+  if (S.art[key]) return S.art[key];
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 224; c.height = 112;
+  const pill = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  if (key === 'open') {
+    g.lineJoin = 'round'; g.beginPath(); g.moveTo(72, 26); g.lineTo(152, 26); g.lineTo(112, 90); g.closePath();
+    g.strokeStyle = '#2a1a05'; g.lineWidth = 22; g.stroke(); g.strokeStyle = g.fillStyle = '#ffcf49'; g.lineWidth = 10; g.stroke(); g.fill();
+    g.beginPath(); g.moveTo(84, 30); g.lineTo(140, 30); g.strokeStyle = '#fff1bd'; g.lineWidth = 6; g.stroke();
+  } else {
+    const hot = key[0] === 'h';
+    pill(7, 15, 210, 82, 24); g.fillStyle = hot ? '#b3261e' : 'rgba(9,17,29,0.94)'; g.fill(); g.lineWidth = 6; g.strokeStyle = hot ? '#ffe0ac' : '#c3cfdb'; g.stroke();
+    g.strokeStyle = g.fillStyle = '#ffcf49'; g.lineWidth = 8; g.beginPath(); g.moveTo(35, 60); g.lineTo(35, 50); g.arc(48, 50, 13, Math.PI, 0); g.lineTo(61, 60); g.stroke();
+    pill(27, 55, 42, 29, 6); g.fill();
+    g.fillStyle = '#fff'; g.font = '900 52px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`EF-${key.slice(1)}`, 82, 59);
+  }
+  const map = new THREE.CanvasTexture(c); map.anisotropy = 4; map.encoding = renderer.outputEncoding;
+  return S.art[key] = map;
+}
+
+const sizeTagBox = new THREE.Box3();
+function sizeTagsTick(dt) {
+  const S = sizeTags; S.clock += dt;
+  let used = 0;
+  if (runActive && gameStarted && !frontPageUp && !openingCinematicState.active && !bovineCowCam.active) {
+    const size = stormSize(), tall = Math.max(24, Math.min(46, window.innerHeight * 0.068)), unit = tall / (window.innerHeight / 2) * Math.tan(camera.fov * Math.PI / 360);
+    for (const item of bigThings()) {
+      if (item.destroyed || !item.meshData?.group) continue;
+      const group = item.meshData.group, locked = size < bigNeeds(item), bump = locked ? Math.max(0, 1 - (S.clock - (item.bumpedAt ?? -9)) / 0.65) : 0;
+      // Holding on: it shudders where it stands.
+      if (bump > 0 || item.shaken) { group.position.x = item.x + Math.sin(S.clock * 61) * 0.42 * bump; group.position.z = item.z + Math.cos(S.clock * 53) * 0.3 * bump; item.shaken = bump > 0; }
+      const far = Math.hypot(item.x - storm.pos.x, item.z - storm.pos.z), reach = locked ? 190 : 240;
+      if (far > reach || used >= 12) continue;
+      if (!(S.clock - (item.sizedAt ?? -9) < 2.5)) { item.sizedAt = S.clock; sizeTagBox.setFromObject(group); item.top = Number.isFinite(sizeTagBox.max.y) ? sizeTagBox.max.y - group.position.y : 12; }
+      const tag = S.pool[used] || (S.pool[used] = scene.add(new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false }))).children[scene.children.length - 1]);
+      used++;
+      const map = sizeTagArt(locked ? `${bump > 0 ? 'h' : 'n'}${bigNeeds(item)}` : 'open'), fresh = Math.max(0, 1 - (S.clock - (item.openedAt ?? -9)) / 1.4);
+      if (tag.material.map !== map) { tag.material.map = map; tag.material.needsUpdate = true; }
+      const grow = (locked ? 1 + 0.34 * bump : 0.92) + 0.9 * fresh * fresh;
+      tag.scale.set(unit * 2 * grow, unit * grow, 1);
+      tag.position.set(item.x, group.position.y + Math.min(item.top + 3.5, 30 * Math.sqrt(funnelScale)) + (locked ? 0 : 1.1 * Math.abs(Math.sin(S.clock * 3.4))) + fresh * 5, item.z);
+      // Behind a storm the size of a town block, a tag steps back.
+      const behind = currentStorm !== 'tornado' && item.z < storm.pos.z - 12 && Math.abs(item.x - storm.pos.x) < 44 * funnelScale;
+      tag.material.opacity = stormEaseIn(reach, reach - 50, far) * (behind ? 0.32 : 1); tag.renderOrder = 30; tag.visible = true;
+    }
+  }
+  for (let i = used; i < S.pool.length; i++) S.pool[i].visible = false;
+}
+function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// [SW:GAMEPLAY:SIZE_LOCKS:END]
+
+// [SW:UI:RADAR] --- THE SCOPE ---
+//
+// The old one was the whole county on a disc the width of a thumb: seven kinds of
+// coloured dot, no key, and the storm wandering about among them. This one keeps
+// the storm in the middle, so where a mark sits is the way to push the stick, and
+// shows five things. The marks are the ones the world wears: gold is yours for the
+// taking, a ring with a number needs that size first.
+var radar = null;
+const RADAR_REACH = 168;
+
+function radarMark(g, kind, x, y, n = 3, beat = 0) {
+  g.lineJoin = 'round';
+  if (kind === 'open') {
+    g.fillStyle = '#ffcf49'; g.strokeStyle = '#1b1205'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 5.2, 0, 6.2832); g.fill(); g.stroke();
+    if (beat) { g.strokeStyle = `rgba(255,207,73,${1 - beat})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5 + beat * 7, 0, 6.2832); g.stroke(); }
+  } else if (kind === 'need') {
+    g.fillStyle = '#152436'; g.strokeStyle = '#b4c2d1'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, 6.2832); g.fill(); g.stroke();
+    g.fillStyle = '#e8eef5'; g.font = '900 8.5px Outfit, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + 0.7);
+  } else if (kind === 'boom') {
+    g.fillStyle = '#ff7a3d'; g.strokeStyle = '#2a0f04'; g.lineWidth = 1.2; g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i * 0.3927, r = i % 2 ? 2.8 : 6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    g.closePath(); g.fill(); g.stroke();
+  } else if (kind === 'goal') {
+    g.strokeStyle = '#fff'; g.lineWidth = 1.7; g.beginPath(); g.arc(x, y, 6.6 + beat * 2.2, 0, 6.2832); g.stroke();
+    if (n === 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.3, 0, 6.2832); g.fill(); }
+  } else if (kind === 'gift') {
+    g.fillStyle = n || '#38bdf8'; g.strokeStyle = '#eef6ff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 4.8); g.lineTo(x + 4.8, y); g.lineTo(x, y + 4.8); g.lineTo(x - 4.8, y); g.closePath(); g.fill(); g.stroke();
+  }
+}
+
+// What the bonus on the card is asking for, so the scope can point at it.
+function radarGoals() {
+  const goal = getDistrictChallenge(currentStage);
+  if (!goal || goal.done) return [];
+  const up = list => list.filter(item => !item.destroyed);
+  if (goal.kind === 'props') return up(comedyProps).filter(prop => prop.stage === goal.stage && prop.tags.some(tag => goal.tags.includes(tag)));
+  if (goal.kind === 'landmark') return up(landmarks);
+  if (goal.kind === 'chain') return up(chainSetpieces);
+  if (goal.kind === 'grid') return currentStage === 3 ? up(substations) : [];
+  if (goal.kind === 'vehicle') return up(townCars);
+  return [];
+}
+
+function showRadarKey(seconds = 6) {
+  const key = getCachedEl('radarKey');
+  if (!key) return;
+  key.querySelectorAll('canvas').forEach(c => {
+    if (c.dataset.drawn) return;
+    c.dataset.drawn = '1'; c.width = c.height = 48; const g = c.getContext('2d'); g.scale(3, 3);
+    radarMark(g, c.dataset.mark, 8, 8, { need: 3, goal: 0, gift: '#38bdf8' }[c.dataset.mark]);
+  });
+  const on = !key.classList.contains('on');
+  key.classList.toggle('on', on);
+  clearTimeout(showRadarKey.timer);
+  if (on) showRadarKey.timer = setTimeout(() => key.classList.remove('on'), seconds * 1000);
+}
+
+// Roads and water do not move, so they are drawn once and slid about underneath.
+function radarMap(scale) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), px = v => (v + 400) * scale;
+  c.width = c.height = Math.ceil(800 * scale);
+  g.strokeStyle = 'rgba(150,176,204,0.30)'; g.lineCap = 'round';
+  for (let r = -320; r <= 320; r += 80) for (const across of [true, false]) {
+    g.lineWidth = (Math.abs(r) >= 160 ? 8 : 11) * scale; g.beginPath();
+    for (let u = -400; u <= 400; u += 16) { const v = r + (lcActive() ? lcBend(r, u, across) : 0); g.lineTo(px(across ? u : v), px(across ? v : u)); }
+    g.stroke();
+  }
+  if (lcActive()) { g.strokeStyle = 'rgba(86,164,216,0.62)'; g.lineWidth = 13 * scale; g.beginPath(); for (let z = -400; z <= 400; z += 10) g.lineTo(px(lcCreek(z)), px(z)); g.stroke(); }
+  return c;
+}
+
+function renderRadar() {
+  const canvas = getCachedEl('radarCanvas');
+  if (!canvas) return;
+  const S = radar || (radar = { beat: 0, css: 0 });
+  if (S.beat++ % 40 === 0) {
+    const css = canvas.clientWidth || S.css || 116, ratio = Math.min(2.5, window.devicePixelRatio || 1);
+    if (css !== S.css || ratio !== S.ratio) { S.css = css; S.ratio = ratio; canvas.width = canvas.height = Math.round(css * ratio); S.map = null; }
+  }
+  if (S.beat % 2) return;
+  const g = canvas.getContext('2d'), R = S.css / 2, k = R / RADAR_REACH, sx = storm.pos.x, sz = storm.pos.z, now = performance.now() * 0.001, county = getActiveCampaignLevel().id;
+  if (!S.map || S.county !== county) { S.map = radarMap(k * S.ratio); S.county = county; }
+  const at = (x, z) => [(x - sx) * k, (z - sz) * k], inside = (p, edge = 6) => Math.hypot(p[0], p[1]) < R - edge;
+  g.setTransform(S.ratio, 0, 0, S.ratio, R * S.ratio, R * S.ratio);
+  g.clearRect(-R, -R, 2 * R, 2 * R);
+  g.drawImage(S.map, (-400 - sx) * k, (-400 - sz) * k, 800 * k, 800 * k);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(126,217,146,0.20)';
+  for (const r of [0.36, 0.69]) { g.beginPath(); g.arc(0, 0, R * r, 0, 6.2832); g.stroke(); }
+  // The sweep: a slow arm with a fading trail.
+  const arm = now * 1.5;
+  for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(126,217,146,${0.15 * (1 - i / 12)})`; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, arm - (i + 1) * 0.062, arm - i * 0.062); g.closePath(); g.fill(); }
+  // Buildings: green while they stand, a brown smudge once they do not.
+  for (const wrecked of [true, false]) {
+    g.fillStyle = wrecked ? 'rgba(186,128,80,0.62)' : '#86d893'; const w = wrecked ? 2 : 3.2;
+    for (const t of targets) { if (t.isTree || Boolean(t.destroyed) !== wrecked) continue; const x = (t.x - sx) * k, y = (t.z - sz) * k; if (x * x + y * y < R * R) g.fillRect(x - w / 2, y - w / 2, w, w); }
+  }
+  const beat = now % 1.1 / 1.1, size = stormSize(), wanted = [];
+  mapPickups.forEach(p => { if (p.collected) return; const q = at(p.x, p.z); if (inside(q)) radarMark(g, 'gift', q[0], q[1], p.color); });
+  chainSetpieces.forEach(s => { if (s.destroyed) return; const q = at(s.x, s.z); if (inside(q)) radarMark(g, 'boom', q[0], q[1]); });
+  const big = [...bigThings().map(item => [item, size >= bigNeeds(item)]), ...(currentStage === 3 ? substations.filter(sub => stage3ElapsedSeconds() >= sub.activeAfter).map(sub => [sub, true]) : [])];
+  big.forEach(([item, open]) => {
+    if (item.destroyed) return;
+    const q = at(item.x, item.z);
+    if (inside(q)) radarMark(g, open ? 'open' : 'need', q[0], q[1], bigNeeds(item), open ? beat : 0);
+    else if (open) wanted.push([q, '#ffcf49']);
+  });
+  radarGoals().forEach(item => { const q = at(item.x, item.z); if (inside(q)) radarMark(g, 'goal', q[0], q[1], bigThings().includes(item) || chainSetpieces.includes(item) || substations.includes(item) ? 1 : 0, Math.abs(Math.sin(now * 3))); else wanted.push([q, '#ffffff']); });
+  airRadar(g, at);
+  // The storm, drawn as far as it reaches.
+  const reach = Math.max(6.5, storm.radius * 1.5 * k);
+  g.fillStyle = 'rgba(255,92,70,0.30)'; g.beginPath(); g.arc(0, 0, reach, 0, 6.2832); g.fill();
+  g.save(); g.rotate(now * 4.2); g.strokeStyle = '#fff'; g.lineWidth = 2.1; g.lineCap = 'round';
+  for (const flip of [0, Math.PI]) { g.beginPath(); for (let i = 0; i <= 10; i++) { const a = flip + i * 0.26, r = 1.2 + i * reach * 0.082; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); }
+  g.restore();
+  // Off the edge: the nearest few things worth crossing town for.
+  wanted.sort((a, b) => Math.hypot(...a[0]) - Math.hypot(...b[0])).slice(0, 3).forEach(([q, colour], i) => {
+    const a = Math.atan2(q[1], q[0]), tip = R - 3.5 - (i ? 0 : beat * 2);
+    g.save(); g.rotate(a); g.fillStyle = colour; g.strokeStyle = '#0a1420'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tip, 0); g.lineTo(tip - 8.5, -5.4); g.lineTo(tip - 6.4, 0); g.lineTo(tip - 8.5, 5.4); g.closePath(); g.fill(); g.stroke(); g.restore();
+  });
+  // Nobody is born knowing what an orange star means.
+  if (!S.taught && runActive && gameStarted && !frontPageUp && !openingCinematicState.active && efRunClock > 1.2) { S.taught = true; if (sizeTags.runs < 2) showRadarKey(9); }
+}
+// [SW:UI:RADAR:END]
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(animate),{once:true});
 else requestAnimationFrame(animate);
@@ -19035,32 +19646,35 @@ const SW_RPG_SLOT_COUNT = 3;
 const SW_RPG_ACTIVE_SLOTS = Object.freeze([]);
 
 // [SW:GAMEPLAY:ECONOMY_RUNWAY] Prices and payout are one decision, so they are
-// tuned together and the arithmetic is written down.
+// tuned together: the prices are here, what a run pays is in
+// src/gameplay/economy/run-pay.ts, and run-pay.test.ts plays measured runs against
+// this shelf to see how long it lasts.
 //
-// Measured before: a 127,649-point run paid at least 4,211 MOO-LAH against a
-// 2,175 catalogue -- one good run bought the entire store twice, and there was
-// nothing left to earn. The rates below put a strong run near 1,100 against a
-// 6,450 catalogue, so owning everything is about six good rounds, and the two
-// top items stay out of reach of a single lucky run.
+// History, because it has now gone wrong twice. In August one good run bought the
+// store twice over. In September that became about six good runs. By December the
+// scores had outgrown it again and the director had more money than there were
+// things to buy. The cause both times was paying a share of the raw score; pay is
+// on a curve now. A sharp player empties this 13,350 shelf in about 40 runs of
+// Lincoln, or about 30 by moving through the counties, where new stars pay.
 //
 // Kept in step with src/gameplay/economy/moolah-system.ts by
 // scripts/verify-economy-tables.mjs, because these two tables had already
 // drifted apart once.
 const SW_RPG_UPGRADES = Object.freeze({
-  pull: { key: 'pull', label: 'PULL VORTEX', cost: 300, base: 2.5, upgraded: 3.8, unit: 's' },
-  gust: { key: 'gust', label: 'GUST BURST', cost: 350, base: 90, upgraded: 160, unit: ' DMG' },
-  gridZap: { key: 'gridZap', label: 'GRID ZAP', cost: 400, base: 6, upgraded: 10, unit: ' NODES' },
-  chaser: { key: 'chaser', label: 'CHASER GEARING', cost: 450, base: 42, upgraded: 50, unit: ' SPEED' },
-  inflow: { key: 'inflow', label: 'DEEP INFLOW', cost: 550, base: 100, upgraded: 65, unit: '% DRAIN' },
-  twinFunnel: { key: 'twinFunnel', label: 'TWIN TWISTER', cost: 1200, base: 0, upgraded: 1, unit: ' SATELLITE' }
+  pull: { key: 'pull', label: 'PULL VORTEX', cost: 500, base: 2.5, upgraded: 3.8, unit: 's' },
+  gust: { key: 'gust', label: 'GUST BURST', cost: 650, base: 90, upgraded: 160, unit: ' DMG' },
+  gridZap: { key: 'gridZap', label: 'GRID ZAP', cost: 800, base: 6, upgraded: 10, unit: ' NODES' },
+  chaser: { key: 'chaser', label: 'CHASER GEARING', cost: 950, base: 42, upgraded: 50, unit: ' SPEED' },
+  inflow: { key: 'inflow', label: 'DEEP INFLOW', cost: 1200, base: 100, upgraded: 65, unit: '% DRAIN' },
+  twinFunnel: { key: 'twinFunnel', label: 'TWIN TWISTER', cost: 2500, base: 0, upgraded: 1, unit: ' SATELLITE' }
 });
 
 const SW_RPG_SKINS = Object.freeze({
   'default-classic': { key: 'default-classic', label: 'CLASSIC DUST DEVIL', cost: 0, coreColor: '#334155', accentColor: '#64748b', suctionGlow: '#94a3b8' },
-  'midnight-neon': { key: 'midnight-neon', label: 'MIDNIGHT NEON', cost: 400, coreColor: '#1e1b4b', accentColor: '#38bdf8', suctionGlow: '#818cf8' },
-  'crimson-fury': { key: 'crimson-fury', label: 'CRIMSON FURY', cost: 800, coreColor: '#450a0a', accentColor: '#ef4444', suctionGlow: '#f87171' },
-  'golden-harvest': { key: 'golden-harvest', label: 'GOLDEN HARVEST', cost: 600, coreColor: '#451a03', accentColor: '#f59e0b', suctionGlow: '#fbbf24' },
-  'emerald-tempest': { key: 'emerald-tempest', label: 'EMERALD TEMPEST', cost: 1400, coreColor: '#022c22', accentColor: '#10b981', suctionGlow: '#34d399' },
+  'midnight-neon': { key: 'midnight-neon', label: 'MIDNIGHT NEON', cost: 750, coreColor: '#1e1b4b', accentColor: '#38bdf8', suctionGlow: '#818cf8' },
+  'crimson-fury': { key: 'crimson-fury', label: 'CRIMSON FURY', cost: 1800, coreColor: '#450a0a', accentColor: '#ef4444', suctionGlow: '#f87171' },
+  'golden-harvest': { key: 'golden-harvest', label: 'GOLDEN HARVEST', cost: 1200, coreColor: '#451a03', accentColor: '#f59e0b', suctionGlow: '#fbbf24' },
+  'emerald-tempest': { key: 'emerald-tempest', label: 'EMERALD TEMPEST', cost: 3000, coreColor: '#022c22', accentColor: '#10b981', suctionGlow: '#34d399' },
   // [SW:CAMPAIGN:STAR_SKINS] Earned against campaign stars, never sold. Thirty
   // stars were reachable across the ten counties and bought nothing at all;
   // MOO-LAH already has a catalogue, so stars needed a currency of their own
@@ -19295,16 +19909,18 @@ function swRpgAwardMoolah(amount, reason = 'score') {
 
 function swRpgAwardForAcceptedResult(result) {
   if (!result) return null;
-  // [SW:GAMEPLAY:ECONOMY_RUNWAY] Rates chosen with the prices in SW_RPG_UPGRADES,
-  // not separately. The grade bonus is deliberately the part that did NOT shrink
-  // much: it is the only component a weak run can move by playing better rather
-  // than by scoring more, and it should stay worth chasing.
-  const base = Math.floor(((result.destructionScore || 0) + (result.baseScore || 0)) / 300);
-  const combo = Math.floor((result.maxComboReached || 1.0) * 15);
-  const gradeBonus = (result.grade === 'S+' || result.grade === 'UDDER CHAOS') ? 140 : (result.grade === 'A' ? 80 : (result.grade === 'B' ? 45 : 20));
-  const amount = Math.max(40, base + combo + gradeBonus);
+  // [SW:GAMEPLAY:ECONOMY_RUNWAY] The damage was paid while it was being done; this
+  // adds the grade, the bonus goals and any new stars. The reward on record is the
+  // whole run's, which is the number the paper prints.
+  const economy = globalThis.__SW_ECONOMY__;
+  const pay = economy && economy.resolveRunPay
+    ? economy.resolveRunPay(result)
+    : { damage: runDamagePay(result.destructionScore), grade: 0, goals: 0, stars: 0, total: Math.max(25, runDamagePay(result.destructionScore)) };
+  const paid = Math.max(0, Number(result.alreadyPaid) || 0);
+  const amount = Math.max(0, pay.total - paid);
   const reward = {
-    amount,
+    amount: amount + paid,
+    parts: pay,
     reason: 'county-clear',
     timestamp: new Date().toISOString()
   };
@@ -19567,6 +20183,12 @@ function pressPrint(source, canvas, zoom = null) {
 // ---- Morning ----------------------------------------------------------------
 const frontPage = { el: null, onDone: null, tick: 0 };
 
+// The desk has "tornado" set in type. When it is one of the others it says so.
+function pressForm(text) {
+  const kind = { supercell: 'supercell', derecho: 'derecho' }[currentStorm];
+  return kind ? String(text).replace(/\b(tornado|funnel)\b(?! cake)/gi, word => (word[0] < 'a' ? kind[0].toUpperCase() + kind.slice(1) : kind)) : text;
+}
+
 function morningEdition(level = getActiveCampaignLevel()) {
   const entry = campaignProgress.levels[level.id] || {}, runs = entry.runs || 0;
   const editions = PRESS_MORNING[level.id] || PRESS_MORNING['lincoln-county'];
@@ -19591,7 +20213,7 @@ function setFoldedPaper() {
   if (!canvas) return;
   const level = getActiveCampaignLevel(), entry = campaignProgress.levels[level.id] || {}, stars = getCampaignStars(level.id);
   const need = level.scoreTarget * [0.6, 1, 1.5, 1.5][stars];
-  const [headline, , , picture] = morningEdition(level), stops = Array.isArray(level.districts) ? level.districts.map(stop => stop[0]) : [];
+  const [headline, , , picture] = morningEdition(level).map(pressForm), stops = Array.isArray(level.districts) ? level.districts.map(stop => stop[0]) : [];
   pressTextures();
   setUI('tvPaperHeadline', headline);
   setUI('tvActiveCountyStation', `${pressDay()}, five cents`);
@@ -19654,7 +20276,7 @@ function buildFrontPage() {
 
 function setFrontPage() {
   const level = getActiveCampaignLevel(), entry = campaignProgress.levels[level.id] || {}, runs = entry.runs || 0;
-  const [headline, deck, story, picture] = morningEdition(level), [url, caption] = PRESS_PICTURES[picture];
+  const [headline, deck, story, picture] = morningEdition(level).map(pressForm), [url, caption] = PRESS_PICTURES[picture];
   const stars = getCampaignStars(level.id), target = level.scoreTarget;
   setUI('fpToday', PRESS_TODAY[runs % PRESS_TODAY.length]);
   setUI('fpTomorrow', PRESS_TOMORROW[runs % PRESS_TOMORROW.length]);
@@ -19668,7 +20290,8 @@ function setFrontPage() {
     const goal = getDistrictChallenge(stage), [name, ...rest] = String(goal ? goal.text : '').split(': ');
     return `<li><b>${stage}</b><strong>${pressEsc(pressTitle(DISTRICTS[stage].name))}</strong><span>${pressEsc(rest.join(': ') || name)}, +${goal ? goal.reward : 450}</span></li>`;
   }).join('');
-  document.getElementById('fpPay').innerHTML = `Stars at <b>${pressNumber(target * 0.6)}</b>, <b>${pressNumber(target)}</b> and, with all three storm objectives, <b>${pressNumber(target * 1.5)}</b>.`;
+  const starPay = globalThis.__SW_ECONOMY__?.newStarPay ? globalThis.__SW_ECONOMY__.newStarPay(stars, 3, target) : 0;
+  document.getElementById('fpPay').innerHTML = `Stars at <b>${pressNumber(target * 0.6)}</b>, <b>${pressNumber(target)}</b> and, with all three storm objectives, <b>${pressNumber(target * 1.5)}</b>.${starPay ? ` ${stars ? (stars > 1 ? 'The last one pays' : 'The last two pay') : 'All three pay'} <b>${pressNumber(starPay)} MOO-LAH</b>.` : ''}`;
   document.getElementById('fpRecord').innerHTML = entry.bestScore ? `Your best here is <b>${pressNumber(entry.bestScore)}</b>, ${stars === 1 ? '1 star' : `${stars} stars`}.` : `Nobody has flattened ${pressEsc(pressTitle(level.name))} yet. <b>${pressNumber(target)}</b> would do it.`;
   document.getElementById('fpSkip').hidden = !(typeof openingCinematicState !== 'undefined' && openingCinematicState.active);
   const canvas = document.getElementById('fpPhoto'), image = new Image();
@@ -19826,7 +20449,7 @@ function pressStory({ ropedOut, held, score, grade }) {
   if (destroyedSubstationsCount) took.push(pressCount(destroyedSubstationsCount, 'substation', 'substations'));
   if (destroyedCarsCount) took.push(pressCount(destroyedCarsCount, 'vehicle', 'vehicles'));
   const strength = `An ${peakEfRating} ${form}`;
-  if (ropedOut) return `The funnel over ${county} thinned out, lifted and was gone after ${held}, with ${score} on the board. The weather desk notes that a storm which stops destroying things stops being a storm.${took.length ? ` It did get ${pressList(took)}.` : ''}`;
+  if (ropedOut) return `The ${pressForm('funnel')} over ${county} thinned out, lifted and was gone after ${held}, with ${score} on the board. The weather desk notes that a storm which stops destroying things stops being a storm.${took.length ? ` It did get ${pressList(took)}.` : ''}`;
   if (grade === 'F' || (grade === 'C' && !took.length)) return `${strength} passed through ${county} this afternoon and was, by most accounts, polite about it. Residents who slept through it are asked to look outside when they get a chance. The score desk counted ${score}.`;
   const close = [
     chainReactionsCount ? pressCount(chainReactionsCount, 'chain reaction', 'chain reactions').replace(/^./, c => c.toUpperCase()) + ' did the rest.' : '',
@@ -19924,18 +20547,21 @@ function refreshNewspaperResults() {
   // [SW:GAMEPLAY:INTEGRITY] A rope-out is a different story from a run that went
   // the distance, and the paper should say so rather than printing the same copy
   // over a short score. The clock is the evidence: how long the storm held.
-  const ropedOut = typeof runEndedByRopeOut !== 'undefined' && runEndedByRopeOut;
+  // Running out of storm is one story and running out of county is another. With six
+  // buildings in ten gone, nobody is going to print that it lost interest.
+  const lots = targets.filter(t => !t.isTree), cleaned = runEndedByRopeOut && lots.filter(t => t.destroyed).length >= lots.length * 0.6;
+  const ropedOut = runEndedByRopeOut && !cleaned;
   const heldSeconds = Math.max(0, Math.round((level.durationSeconds || 180) - (typeof runTimeRemaining === 'number' ? runTimeRemaining : 0)));
   const held = heldSeconds < 60 ? `${heldSeconds} seconds` : `${Math.floor(heldSeconds / 60)}:${String(heldSeconds % 60).padStart(2, '0')}`;
 
   // The biggest thing that came down leads, unless the run was too quiet to boast.
-  const seed = Math.round(destructionScore) % 97, opinion = pressTitle(resolveNewspaperHeadline({ title, grade, score }));
+  const seed = Math.round(destructionScore) % 97, opinion = pressForm(pressTitle(resolveNewspaperHeadline({ title, grade, score })));
   const leads = press.notes.filter(n => n.weight >= 44).sort((a, b) => b.weight - a.weight);
   const proud = !ropedOut && grade !== 'F' && grade !== 'C';
   let headline = null;
   if (proud) for (const lead of leads) { headline = pressLead(lead, seed); if (headline) break; }
-  if (headlineEl) headlineEl.textContent = ropedOut ? 'Funnel Ropes Out Over County, Starved of Inflow' : headline || opinion;
-  setUI('npDeck', ropedOut ? `Storm held for ${held}, then lost interest` : headline ? opinion : proud ? 'Structures compared notes afterward' : grade === 'F' ? 'Residents asked if that was all of it' : 'Several roofs described as ‘looser’');
+  if (headlineEl) headlineEl.textContent = pressForm(ropedOut ? 'Funnel Ropes Out Over County, Starved of Inflow' : headline || opinion);
+  setUI('npDeck', ropedOut ? `Storm held for ${held}, then lost interest` : cleaned ? `Storm leaves after ${held}, out of things to hit` : headline ? opinion : proud ? 'Structures compared notes afterward' : grade === 'F' ? 'Residents asked if that was all of it' : 'Several roofs described as ‘looser’');
   if (copyEl) copyEl.textContent = copyEl.dataset.full = pressStory({ ropedOut, held, score, grade });
   press.verdict = { id: level.id, kind: ropedOut ? 'rope' : proud && grade !== 'B' ? 'big' : proud ? null : 'small' };
   if (!press.verdict.kind) press.verdict = null;
@@ -20913,6 +21539,7 @@ function closeShowroom() {
   if (newsChopperState.meshGroup) newsChopperState.meshGroup.visible = true;
   camera.clearViewOffset(); camera.fov = b.fov; camera.position.copy(b.camera); camera.updateProjectionMatrix();
   dressStorm(swRpgActiveSkinKey());
+  dressStormForm();
 }
 
 function showDemo(key) {
@@ -20960,7 +21587,9 @@ function shopItemState(kind, key) {
 
 // How many more runs that is, going by the last one. No last run, no guess.
 function shopRunsAway(short) {
-  const last = swRpgStore.lastReward && swRpgStore.lastReward.amount;
+  // What that run would pay if played again: new stars pay once. Rewards from
+  // before the December rescale have no parts, and would promise far too much.
+  const reward = swRpgStore.lastReward, last = reward && reward.parts ? reward.amount - (reward.parts.stars || 0) : 0;
   if (!last) return `You need ${shopMoney(short)} more.`;
   const runs = Math.ceil(short / last);
   return `You need ${shopMoney(short)} more. That is ${runs === 1 ? 'one more run' : `about ${runs} more runs`} like your last one.`;
@@ -21343,7 +21972,7 @@ function updateSatelliteVortex(dt) {
   for (const t of targets) if (!t.destroyed && Math.hypot(t.x - posX, t.z - posZ) <= reach) damageTarget(t, hit, 'twin twister');
   for (const lm of landmarks) if (!lm.destroyed && Math.hypot(lm.x - posX, lm.z - posZ) <= reach + 4) damageLandmark(lm, hit * 0.6);
   for (const prop of comedyProps) {
-    if (prop.destroyed || prop.stage > currentStage || Math.hypot(prop.x - posX, prop.z - posZ) > reach) continue;
+    if (prop.destroyed || Math.hypot(prop.x - posX, prop.z - posZ) > reach || tooSmallFor(prop)) continue;
     prop.health -= hit;
     if (prop.health <= 0) destroyComedyProp(prop);
   }

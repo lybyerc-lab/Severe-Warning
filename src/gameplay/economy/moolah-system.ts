@@ -1,3 +1,4 @@
+import { resolveRunPay } from './run-pay.ts';
 import type {
   MoolahUpgradeKey,
   MoolahUpgradeDefinition,
@@ -26,7 +27,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   pull: {
     key: 'pull',
     label: 'PULL VORTEX',
-    cost: 300,
+    cost: 500,
     base: 2.5,
     upgraded: 3.8,
     unit: 's'
@@ -34,7 +35,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   gust: {
     key: 'gust',
     label: 'GUST BURST',
-    cost: 350,
+    cost: 650,
     base: 90,
     upgraded: 160,
     unit: ' DMG'
@@ -42,7 +43,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   gridZap: {
     key: 'gridZap',
     label: 'GRID ZAP',
-    cost: 400,
+    cost: 800,
     base: 6,
     upgraded: 10,
     unit: ' NODES'
@@ -50,7 +51,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   chaser: {
     key: 'chaser',
     label: 'CHASER GEARING',
-    cost: 450,
+    cost: 950,
     base: 42,
     upgraded: 50,
     unit: ' SPEED'
@@ -58,7 +59,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   inflow: {
     key: 'inflow',
     label: 'DEEP INFLOW',
-    cost: 550,
+    cost: 1200,
     base: 100,
     upgraded: 65,
     unit: '% DRAIN'
@@ -66,7 +67,7 @@ export const MOOLAH_UPGRADES: Record<MoolahUpgradeKey, MoolahUpgradeDefinition> 
   twinFunnel: {
     key: 'twinFunnel',
     label: 'TWIN TWISTER',
-    cost: 1200,
+    cost: 2500,
     base: 0,
     upgraded: 1,
     unit: ' SATELLITE'
@@ -85,7 +86,7 @@ export const MOOLAH_SKINS: Record<StormFunnelSkinKey, MoolahSkinDefinition> = Ob
   'midnight-neon': {
     key: 'midnight-neon',
     label: 'MIDNIGHT NEON',
-    cost: 400,
+    cost: 750,
     coreColor: '#1e1b4b',
     accentColor: '#38bdf8',
     suctionGlow: '#818cf8'
@@ -93,7 +94,7 @@ export const MOOLAH_SKINS: Record<StormFunnelSkinKey, MoolahSkinDefinition> = Ob
   'crimson-fury': {
     key: 'crimson-fury',
     label: 'CRIMSON FURY',
-    cost: 800,
+    cost: 1800,
     coreColor: '#450a0a',
     accentColor: '#ef4444',
     suctionGlow: '#f87171'
@@ -101,7 +102,7 @@ export const MOOLAH_SKINS: Record<StormFunnelSkinKey, MoolahSkinDefinition> = Ob
   'golden-harvest': {
     key: 'golden-harvest',
     label: 'GOLDEN HARVEST',
-    cost: 600,
+    cost: 1200,
     coreColor: '#451a03',
     accentColor: '#f59e0b',
     suctionGlow: '#fbbf24'
@@ -109,7 +110,7 @@ export const MOOLAH_SKINS: Record<StormFunnelSkinKey, MoolahSkinDefinition> = Ob
   'emerald-tempest': {
     key: 'emerald-tempest',
     label: 'EMERALD TEMPEST',
-    cost: 1400,
+    cost: 3000,
     coreColor: '#022c22',
     accentColor: '#10b981',
     suctionGlow: '#34d399'
@@ -265,11 +266,9 @@ export class MoolahSystem implements MoolahSystemContract {
     };
   }
 
+  /** What a run pays. The rules live in run-pay.ts, where the game reads them too. */
   public calculateReward(input: MoolahRewardCalculationInput): number {
-    const scoreBase = Math.floor((input.destructionScore + input.baseScore) / 100);
-    const comboBonus = Math.floor((input.maxCombo || 1.0) * 15);
-    const bovineBonus = Math.floor((input.cowAirtimeSeconds || 0) * 10);
-    return Math.max(10, scoreBase + comboBonus + bovineBonus);
+    return resolveRunPay(input).total;
   }
 
   public awardReward(amount: number, reason: string): void {

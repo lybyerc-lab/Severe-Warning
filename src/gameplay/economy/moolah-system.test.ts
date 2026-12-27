@@ -10,12 +10,14 @@ test('MoolahSystem: calculates rewards and manages upgrade purchases', () => {
 
   // Calculate and award reward
   const reward = moolah.calculateReward({
-    destructionScore: 1200,
-    baseScore: 300,
-    maxCombo: 2.5,
-    cowAirtimeSeconds: 3
+    destructionScore: 100000,
+    scoreTarget: 45000,
+    grade: 'B',
+    bonusGoals: 1,
+    starsBefore: 0,
+    starsNow: 1
   });
-  assert.equal(reward > 0, true);
+  assert.equal(reward, 160 + 25 + 15 + 75);
 
   // Read the prices from the table rather than hard-coding them: repricing the
   // shop is a tuning decision and should not have to come with a test edit, but

@@ -25,6 +25,17 @@ export interface EfRating {
   readonly funnelScale: number;
 }
 
+/** Where a storm stands between its current size and the next one. */
+export interface Growth {
+  readonly rank: number;
+  /** The next size up, or null at the top. */
+  readonly next: number | null;
+  /** 0..1 of the way there. */
+  readonly fill: number;
+  /** Points still needed. */
+  readonly togo: number;
+}
+
 export interface GradeInput {
   /** How many of the storm's three objectives are complete. */
   readonly objectivesDone: number;

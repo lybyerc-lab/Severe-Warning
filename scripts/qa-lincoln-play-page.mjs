@@ -139,7 +139,7 @@ try {
   await p.waitForFunction(() => stormShowroom);
   await p.locator('.uv-card[data-key="twinFunnel"]').tap();
   await p.locator('.uv-do').first().tap();
-  check(await p.evaluate(() => swRpgEquippedSlots().includes('twinFunnel') && swRpgStore.moolah === 3800), 'the Twin Twister can be bought and goes straight onto the storm');
+  check(await p.evaluate(() => swRpgEquippedSlots().includes('twinFunnel') && swRpgStore.moolah === 5000 - SW_RPG_UPGRADES.twinFunnel.cost), 'the Twin Twister can be bought and goes straight onto the storm');
   await shot('shop');
   await p.locator('.uv-tab').nth(1).tap();
   await p.locator('.uv-card[data-key="crimson-fury"]').tap();

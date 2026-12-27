@@ -1,3 +1,4 @@
+import type { RunPayInput } from './run-pay.ts';
 /**
  * [SW:ARCH:MOOLAH_CONTRACTS]
  * Type definitions for the MOO-LAH storm currency and Storm Triangle upgrade loadout.
@@ -64,12 +65,7 @@ export interface MoolahStoreState {
   } | null;
 }
 
-export interface MoolahRewardCalculationInput {
-  destructionScore: number;
-  baseScore: number;
-  maxCombo: number;
-  cowAirtimeSeconds?: number;
-}
+export type MoolahRewardCalculationInput = RunPayInput;
 
 export interface MoolahSystemContract {
   getBalance(): number;

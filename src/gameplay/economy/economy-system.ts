@@ -1,22 +1,65 @@
 // [SW:ARCH:ECONOMY_SYSTEM]
 // The run economy, as pure functions. No THREE, no DOM, no globals.
 //
-// Every threshold here is a FRACTION of the active county's score target rather
-// than a literal. Literals are exactly how this drifted: the ladder shipped with
-// EF-5 at 11,000 while a real run finished near 150,000, so simulating it against
-// the observed device curve put EF-4 at t=60s and EF-5 at t=120s - precisely the
-// stage boundaries. The score gates never bound at all; the clock alone drove the
-// badge, and the tornado sat at maximum size and multiplier for most of a round.
-import type { EfRating, Grade, GradeInput, RunStage } from './economy-contracts.ts';
+// GROWTH IS EARNED BY WRECKING THINGS, AND BY NOTHING ELSE.
+//
+// Players take that for granted, and for a long time it was not true. The ladder
+// was first a set of absolute scores a tenth of what a real run makes, then a set
+// of fractions of the county's star target, which is what a PASSING run scores
+// and not what a good one does. Both times every gate was cleared before its
+// district opened, so the clock handed out the sizes: EF-3 at one minute, EF-5 at
+// two, whoever was driving. On top of that the biggest things in town were locked
+// to the same clock, so a first-time player who drove straight to the Ferris
+// wheel bounced off it for two minutes with nothing on screen to say why.
+//
+// So: the rungs below are points of damage measured against whole runs by weak,
+// average and strong drivers, no district holds a storm down any more, and the
+// things a small storm cannot break ask for a SIZE (see SIZE_NEEDED), never for
+// a time.
+import type { EfRating, Grade, GradeInput, Growth, RunStage } from './economy-contracts.ts';
 
-/** Fractions of the county score target at which each rung is earned. */
+/**
+ * Points at which each size is earned in a county that pays x1.00. Counties that
+ * pay more per building ask for proportionally more, so the same wreckage grows
+ * the storm by the same amount everywhere.
+ *
+ * From thirty whole runs across five counties: a wandering first-timer reaches
+ * EF-3 in 30-75 seconds and EF-4 around the two-minute mark; somebody who aims at
+ * things gets EF-3 inside the first minute and EF-5 with a minute or less to go.
+ * Before this every one of them got EF-3 at 65 seconds and EF-5 at 125.
+ */
 export const EF_LADDER = Object.freeze({
-  ef1: 0.02,
-  ef2: 0.06,
-  ef3: 0.18,
-  ef4: 0.40,
-  ef5: 0.75,
+  ef1: 900,
+  ef2: 4_500,
+  ef3: 16_000,
+  ef4: 38_000,
+  ef5: 75_000,
 });
+
+/**
+ * The size nobody falls below once a district opens. The last district holds the
+ * fairground rides, so its floor is the size that can take them: a player having
+ * a bad run still gets the Ferris wheel in the final minute.
+ */
+export const STAGE_FLOOR = Object.freeze({ 1: 0, 2: 1, 3: 3 });
+
+/**
+ * How big a storm has to be before a thing will come up. Anything not listed can
+ * be taken at any size. Two steps on purpose: "signs need an EF-2" and "the big
+ * stuff needs an EF-3" is as much as anyone should have to learn mid-storm.
+ */
+export const SIZE_NEEDED: Readonly<Record<string, number>> = Object.freeze({
+  billboard: 2,
+  coffee: 2,
+  corndog: 2,
+  ferris: 3,
+  carousel: 3,
+  landmark: 3,
+});
+
+export function sizeNeeded(kind: string): number {
+  return Object.prototype.hasOwnProperty.call(SIZE_NEEDED, kind) ? SIZE_NEEDED[kind]! : 0;
+}
 
 /** Used when no county is active yet; matches the first county's target. */
 export const DEFAULT_SCORE_TARGET = 45_000;
@@ -56,12 +99,9 @@ export function efRungRank(badge: string): number {
  * The rating to SHOW, given the rating that has been EARNED.
  *
  * Reported from play on 2026-08-29: "the tornado never hits EF-3, it goes from
- * 2 to 4." The cause is structural rather than a tuning slip. Stage 1 caps at
- * EF-2 while the score keeps climbing past it, so a competent run arrives at the
- * stage-2 boundary already above the EF-4 gate; resolveEfRating is a pure
- * function of (stage, score), the ceiling lifts from EF-2 to EF-4 in one frame,
- * and EF-3 is never a value the badge takes. Nothing in the ladder ever required
- * the climb to be walked.
+ * 2 to 4." District ceilings caused that one, and they are gone, but a single big
+ * chain reaction or a district floor can still carry a storm past two rungs in
+ * one frame, and nothing in the ladder itself requires the climb to be walked.
  *
  * So the badge climbs AT MOST ONE RUNG PER EF_PROMOTION_DWELL_SECONDS. Every
  * rung is therefore displayed -- badge, multiplier and funnel scale together,
@@ -105,39 +145,39 @@ function safeTarget(scoreTarget: number): number {
   return Number.isFinite(scoreTarget) && scoreTarget > 0 ? scoreTarget : DEFAULT_SCORE_TARGET;
 }
 
-/** Score at which `rung` is earned in the given county. */
-export function efScoreThreshold(rung: keyof typeof EF_LADDER, scoreTarget: number): number {
-  return EF_LADDER[rung] * safeTarget(scoreTarget);
+const RUNGS = Object.freeze(['ef1', 'ef2', 'ef3', 'ef4', 'ef5'] as const);
+
+/** Score at which `rung` is earned, given what the county pays for damage. */
+export function efScoreThreshold(rung: keyof typeof EF_LADDER, scoreMultiplier: number): number {
+  const pays = Number.isFinite(scoreMultiplier) && scoreMultiplier > 0 ? scoreMultiplier : 1;
+  return Math.round(EF_LADDER[rung] * pays);
 }
 
 /**
- * The rating for a score, honouring each stage's ceiling.
+ * The rating a storm has earned.
  *
- * Stage 1 caps at EF-2 and stage 2 at EF-4 on purpose: the run should climb
- * through its three acts rather than reach the top in the first one. The stage
- * ceiling and the score threshold are two independent gates and BOTH have to
- * open, which is what the old absolute ladder lost - its score gate was so low
- * that only the stage ceiling was ever doing any work.
+ * There used to be a ceiling per district (EF-2, then EF-4). It is gone: a player
+ * wrecking everything in sight and watching the badge refuse to move is being
+ * told the wrong thing about how the game works. Only the floor is left.
  */
-export function resolveEfRating(stage: RunStage, destructionScore: number, scoreTarget: number): EfRating {
+export function resolveEfRating(stage: RunStage, destructionScore: number, scoreMultiplier: number): EfRating {
   const score = Number.isFinite(destructionScore) ? destructionScore : 0;
-  const at = (rung: keyof typeof EF_LADDER) => score >= efScoreThreshold(rung, scoreTarget);
+  let rank: number = STAGE_FLOOR[stage] ?? 0;
+  RUNGS.forEach((rung, i) => { if (score >= efScoreThreshold(rung, scoreMultiplier)) rank = Math.max(rank, i + 1); });
+  return RATING_BY_RANK[rank]!;
+}
 
-  if (stage === 1) {
-    if (at('ef2')) return RATING.ef2;
-    if (at('ef1')) return RATING.ef1;
-    return RATING.ef0;
-  }
-  if (stage === 2) {
-    if (at('ef4')) return RATING.ef4;
-    if (at('ef3')) return RATING.ef3;
-    if (at('ef2')) return RATING.ef2;
-    return RATING.ef1;
-  }
-  if (at('ef5')) return RATING.ef5;
-  if (at('ef4')) return RATING.ef4;
-  if (at('ef3')) return RATING.ef3;
-  return RATING.ef2;
+/** How far along the storm is toward its next size, for the meter in the HUD. */
+export function growthToward(displayedBadge: string, destructionScore: number, scoreMultiplier: number): Growth {
+  const rank = Math.max(0, efRungRank(displayedBadge));
+  const score = Number.isFinite(destructionScore) ? Math.max(0, destructionScore) : 0;
+  if (rank >= RUNGS.length) return { rank, next: null, fill: 1, togo: 0 };
+  const to = efScoreThreshold(RUNGS[rank]!, scoreMultiplier);
+  const start = rank > 0 ? efScoreThreshold(RUNGS[rank - 1]!, scoreMultiplier) : 0;
+  // A district's floor can lift a storm above what it has earned. Its bar then
+  // starts from nothing, so that wrecking things still visibly moves it.
+  const from = score >= start ? start : 0;
+  return { rank, next: rank + 1, fill: Math.min(1, Math.max(0, (score - from) / (to - from))), togo: Math.max(0, Math.ceil(to - score)) };
 }
 
 /**

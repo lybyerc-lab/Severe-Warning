@@ -433,6 +433,8 @@ src/gameplay/economy/economy-system.ts
 src/gameplay/economy/moolah-contracts.ts
 src/gameplay/economy/moolah-system.test.ts
 src/gameplay/economy/moolah-system.ts
+src/gameplay/economy/run-pay.test.ts
+src/gameplay/economy/run-pay.ts
 src/gameplay/loop/game-loop-contracts.ts
 src/gameplay/loop/game-loop-controller.ts
 src/gameplay/physics/collision-detection-system.ts
