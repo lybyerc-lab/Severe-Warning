@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset=utf-8><title>Probe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SWProbe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#7a1fa2;color:#fff;font:13px monospace}
+#f{position:fixed;inset:0;border:4px solid lime;box-sizing:border-box}pre{margin:0;padding:30px 70px}</style></head><body><div id=f><pre id=o></pre></div>
+<script>
+const d=document.createElement('div');d.style.cssText='position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(d);
+const u=x=>{const e=document.createElement('div');e.style.cssText='position:absolute;height:'+x;document.body.append(e);const h=e.offsetHeight;e.remove();return h};
+if(!localStorage.a)localStorage.a='from-'+(navigator.standalone?'app':'safari');
+if(!navigator.standalone&&!location.hash)history.replaceState(null,'','#save=hello');
+let n=0;const go=()=>{const c=getComputedStyle(d),E=document.documentElement;o.textContent=['inner '+innerWidth+'x'+innerHeight,'screen '+screen.width+'x'+screen.height,'vh '+u('100vh')+' dvh '+u('100dvh')+' svh '+u('100svh')+' lvh '+u('100lvh')+' body '+document.body.offsetHeight,'insets '+c.padding,'standalone '+navigator.standalone+' touch '+navigator.maxTouchPoints,'fsapi '+!!E.requestFullscreen+' '+!!E.webkitRequestFullscreen,'lock '+typeof screen.orientation?.lock,'ls '+localStorage.a+' hash '+location.hash,navigator.userAgent.slice(0,60),navigator.userAgent.slice(60)].join('\n')};
+setInterval(go,300);go()</script></body></html>

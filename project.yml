@@ -1,0 +1,7 @@
+name: Sim
+options: {bundleIdPrefix: test.sim}
+targets:
+  Host: {type: application, platform: iOS, deploymentTarget: "17.0", sources: [Host], settings: {GENERATE_INFOPLIST_FILE: YES}}
+  UITests: {type: bundle.ui-testing, platform: iOS, deploymentTarget: "17.0", sources: [UITests], dependencies: [{target: Host}], settings: {GENERATE_INFOPLIST_FILE: YES}}
+schemes:
+  UITests: {build: {targets: {Host: all, UITests: all}}, test: {targets: [UITests]}}
