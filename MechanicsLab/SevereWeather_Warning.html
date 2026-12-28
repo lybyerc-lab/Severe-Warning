@@ -5728,10 +5728,12 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
 let flyGround=null;
 function flyPatches(){
  if(!flyGround){
-  flyGround=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.62,depthWrite:false,map:lcPaint(64,64,x=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'#ffff');g.addColorStop(.55,'#fff8');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)},false)}),38);
+  flyGround=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false,map:lcPaint(64,64,x=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'#ffff');g.addColorStop(.5,'#fffd');g.addColorStop(.75,'#fff6');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)},false)}),38);
   flyGround.frustumCulled=false;scene.add(flyGround)
  }
- let n=0;for(const c of animals){if(c.airborne||n>=38||!c.mesh.visible)continue;const k=productionBaseOf(c.mesh);flyMatrix.makeRotationY(c.mesh.rotation.y).scale(flyV.set(2.5*k,1,4.4*k)).setPosition(c.x,c.groundY+.09,c.z);flyGround.setMatrixAt(n++,flyMatrix)}
+ // It leans away from the sun, to meet the shadow where that one starts.
+ const {x:sx,z:sz}=SHADOW_LIGHT_OFFSET,sn=-.6/Math.hypot(sx,sz);
+ let n=0;for(const c of animals){if(c.airborne||n>=38||!c.mesh.visible)continue;const k=productionBaseOf(c.mesh);flyMatrix.makeRotationY(c.mesh.rotation.y).scale(flyV.set(3*k,1,4.3*k)).setPosition(c.x+sx*sn*k,c.groundY+.09,c.z+sz*sn*k);flyGround.setMatrixAt(n++,flyMatrix)}
  flyGround.count=n;flyGround.visible=n>0;flyGround.instanceMatrix.needsUpdate=true
 }
 const flyMatrix=new THREE.Matrix4();
