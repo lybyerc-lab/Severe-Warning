@@ -263,7 +263,7 @@ try {
     const run = (n, done = () => false) => { for (let i = 0; i < n; i++) { funnelIntegrity.value = 100; pickTick(0.05); if (done()) return true; } return false; };
     only(null); const home = targets.find(t => !t.isTree && !t.meshData.small && !t.destroyed && !t.extra); storm.pos.set(home.x, 0, home.z);
     only('returnToSender'); const to = mailAddress(home); destroyTarget(home); need(stormPicks.air.length === 1, 'nothing was posted'); need(run(80, () => !stormPicks.air.length) && (to.destroyed || to.health < to.maxHealth), 'the parcel was not delivered');
-    only('gasStationSushi'); const car = townCars.find(c => !c.destroyed), hurt = () => targets.filter(t => t.destroyed || t.health < t.maxHealth).length, before = hurt(); car.destroyed = true; airSushi(car.group, storm.pos.x, storm.pos.z);
+    only('gasStationSushi'); need(stormPicks.air.length === 3, 'no free samples'); run(80, () => !stormPicks.air.length); const car = townCars.find(c => !c.destroyed), hurt = () => targets.filter(t => t.destroyed || t.health < t.maxHealth).length, before = hurt(); car.destroyed = true; airSushi(car.group, storm.pos.x, storm.pos.z);
     need(run(80, () => !stormPicks.air.length) && hurt() > before, 'the sushi was fine'); need(run(100, () => !car.destroyed), 'no more traffic came');
     only('trailerMagnet'); const seen = new Set(); run(240, () => { for (const o of stormPicks.trailers) if (!o.t.destroyed) seen.add(o); }); need(seen.size >= 4, 'no trailers came');
     only(null); need(!targets.some(t => t.meshData.label === 'TRAILER'), 'the trailers stayed');

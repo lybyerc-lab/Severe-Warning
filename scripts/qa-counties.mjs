@@ -111,7 +111,8 @@ function playItAll() {
     storm.pos.x = storm.pos.z = -380; for (const t of targets) if (t.extra && !t.destroyed) damageTarget(t, 1e6);
     runTimeRemaining = clock; funnelIntegrity.value = 100; blind(33, 90);
     const first = targets.find(t => t.extra && !t.destroyed); if (first) wreck(first, 60, 'a rebuild'); else missed.push('no contractors came');
-    const had = overtime.put; funnelIntegrity.value = 100; blind(33, 150); if (overtime.put <= had) missed.push('the contractors gave up');
+    const had = overtime.put; funnelIntegrity.value = 100; blind(33, 150); // Out in the corner of a small county they can run out of plots. With plenty of rebuilds up, that is a full street, not giving up.
+    const upNow = overtime.builds.filter(b => b.t && !b.t.destroyed).length; if (overtime.put <= had && (upNow < 3 || overtimeSpot())) missed.push(`the contractors gave up, with ${upNow} rebuilds standing`);
   }
   // Counting cars takes luck; everything else has to be possible every time.
   for (const goal of districtChallenges) if (!goal.done && goal.kind !== 'vehicle') missed.push(`bonus goal "${goal.text}" stopped at ${goal.progress}`);

@@ -22904,6 +22904,8 @@ function pickTake(key) {
   if (key === 'cattleDrive') herdGather(8);
   if (key === 'glassFunnel') { pickGlassLook(); playMaterialSound('glass', storm.pos.x, storm.pos.z, 1, { priority: 4, trigger: 'pick:glass' }); }
   if (key === 'milkRun') milkCows(4);
+  // A sample, so that nobody has to go looking for a car to find out what it does.
+  if (key === 'gasStationSushi') townCars.filter(car => !car.destroyed && !car.milk).sort((a, b) => Math.hypot(a.x - storm.pos.x, a.z - storm.pos.z) - Math.hypot(b.x - storm.pos.x, b.z - storm.pos.z)).slice(0, 3).forEach(car => { car.destroyed = true; airSushi(car.group, car.x, car.z); });
   if (key === 'overtime') {
     const more = pickRule('overtimeSeconds', 30);
     runTimeRemaining += more; overtime.early = true;

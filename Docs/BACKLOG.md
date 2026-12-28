@@ -564,6 +564,9 @@ Newest first. Kept for the reasoning, not the changelog.
 
   *Nobody is in the cars.* The news line says so the moment sushi is picked. The trailers' residents are at bingo.
 
+  *A check that cried wolf.* `qa-counties` failed Bayou Bend about one time in four with "the contractors gave up". They had seven
+  rebuilds standing and no plot left near that corner. It now fails only if there was room, or next to nothing was up.
+
   *Traffic.* There were twenty cars and no more. With sushi or milk picked, one that has gone is followed by another after four
   seconds. The trailers are Prairie Junction's, in every county, and they never count towards a clean sweep.
 
