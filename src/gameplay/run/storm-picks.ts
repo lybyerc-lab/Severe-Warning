@@ -43,7 +43,7 @@ export const PICK = Object.freeze({
   /** How far it reaches shrinks by less than how big it looks, or it could not touch both sides of a street. */
   tinyReach: 0.55,
   /** And it hits like something half the size. Without this it was worth two and a half of any other pick. */
-  tinyHits: 0.6,
+  tinyHits: 0.8,
   tinyPays: 3,
   glassHits: 2,
   /** Seconds without a hit before the glass starts to go, and how small it can get. */

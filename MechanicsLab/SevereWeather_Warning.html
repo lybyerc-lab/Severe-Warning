@@ -22621,7 +22621,7 @@ function pickSize() { return (picked('tinyTerror') ? pickRule('tinySize', 0.5) :
 function pickReach() { return (picked('tinyTerror') ? pickRule('tinyReach', 0.55) : 1) * (picked('glassFunnel') ? stormPicks.glass : 1); }
 // Called for every hit on anything, which is also how the glass knows it is still being fed.
 function pickHit() {
-  const small = picked('tinyTerror') ? pickRule('tinyHits', 0.6) : 1;
+  const small = picked('tinyTerror') ? pickRule('tinyHits', 0.8) : 1;
   if (!picked('glassFunnel')) return small;
   stormPicks.fed = stormPicks.clock;
   return small * pickRule('glassHits', 2);
