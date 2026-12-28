@@ -578,7 +578,13 @@ Newest first. Kept for the reasoning, not the changelog.
   fountain and the terminal's winged cow are cast from the same shape. One draw each, as before.
 
   *Faces.* Panicked when picked up, smug in the pose, dizzy on landing; sunglasses for the sunbathers, goggles for the
-  swimmers. Airborne cows are drawn larger and a little further out than they are counted, so the game camera can see them.
+  swimmers. They are painted on her own eyeball and muzzle (`cowDecal`), after the director saw patches in front of them:
+  "the eyes look like the iris is a sticker trying to come off."
+
+  *Size.* "they are huge! we should probably scale them better to the towns." Cow 17 was longer than a parked car (6.5
+  against 5.8) and doubled in the storm. `COW_FIT` now makes the herd 3.3 long and Cow 17 3.8, and in the storm nobody is
+  longer than a car. They are drawn further out than they are counted instead, clear of the funnel.
+
   The Cow-Cam swings round for the touchdown when an oak or a roof would be in the way (`airSwing`).
 
 - **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the

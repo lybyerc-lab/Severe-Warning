@@ -233,13 +233,12 @@ def job(a):
 def other(k):
     global SIT
     SIT=False                                # this worker may have just finished the passenger
-    if k=='dress': return k,dress()
-    X,Y=np.meshgrid(np.linspace(-.46,.46,9),np.linspace(.60,1.0,9)); v,n=front(X.ravel(),Y.ravel(),.022); return k,[v.round(3).ravel().tolist(),n.round(2).ravel().tolist()]
+    return k,dress()
 if __name__=='__main__':
     from multiprocessing import Pool
     root=sys.argv[1]
     with Pool(4) as p:
-        A=p.map_async(job,[('near',5200,1024,0),('herd',2400,512,0),('far',500,256,0),('ride',700,256,0)],1); B=p.map_async(other,['dress','mouth'],1); A=A.get(); B=dict(B.get())
+        A=p.map_async(job,[('near',5200,1024,0),('herd',2400,512,0),('far',500,256,0),('ride',700,256,0)],1); B=p.map_async(other,['dress'],1); A=A.get(); B=dict(B.get())
     M={k:m for k,m,_ in A}; M['dress']=B['dress']
     for k,m in M.items(): print(k,'verts',m[0],'tris',m[1])
     for look in [] if '--shape' in sys.argv else LOOKS:      # --shape: the mesh and its bones only, the paint stays
@@ -250,6 +249,6 @@ if __name__=='__main__':
         x,y,w,h=TAG; d.rectangle((x,y,x+w,y+h-1),fill='#ffd23a'); d.rectangle((x+6,y+6,x+w-7,y+h-8),outline='#b98a12',width=5); d.ellipse((x+w/2-13,y+18,x+w/2+13,y+44),fill='#7a5a10')
         d.text((x+w/2,y+150),'17',font=ImageFont.truetype(sys.argv[2],150),fill='#241d24',anchor='mm')
         im.save(f'{root}/assets/art/cow-{look}.webp',quality=86,method=6)
-    block='const COW_SHAPE='+json.dumps(M,separators=(',',':')).replace('],"','],\n "')+',\n COW_MOUTH='+json.dumps(B['mouth'],separators=(',',':'))+';\n'
+    block='const COW_SHAPE='+json.dumps(M,separators=(',',':')).replace('],"','],\n "')+';\n'
     F=root+'/MechanicsLab/SevereWeather_Warning.html'; t=open(F,encoding='utf8',newline='').read(); a='// [SW:COWS:SHAPE:BEGIN]\n'; z='// [SW:COWS:SHAPE:END]\n'
     assert t.count(a)==1 and t.count(z)==1; i=t.index(a)+len(a); open(F,'w',encoding='utf8',newline='').write(t[:i]+block+t[t.index(z):]); print('mesh block',len(block))
