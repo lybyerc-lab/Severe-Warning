@@ -1,18 +1,18 @@
 # County art kit
 
 How the counties after Lincoln are drawn, how to add or change one, and what
-went wrong while building the first six. Read `Docs/LINCOLN_ART_KIT.md` first:
+went wrong while building the first seven. Read `Docs/LINCOLN_ART_KIT.md` first:
 the shapes, damage stages and materials work the same way there.
 
 ## The idea
 
 A county is **one plan object** in `COUNTY_KITS`, filed under the county's
 profile number (1 Prairie Junction, 2 Grain Belt, 3 State Fair, 4 Bayou Bend,
-5 Pelican Key, 6 Port Delta). The plan says what goes where and what colour it
+5 Pelican Key, 6 Port Delta, 7 Skyline Plaza). The plan says what goes where and what colour it
 is. The shared code does the rest.
 
 A county with a plan is drawn with the art kit. A county without one keeps the
-stock look, which today is the three Metro counties. Nothing else has to be
+stock look, which today is Grand Central and Broadcast Heights. Nothing else has to be
 switched on.
 
 Two questions that used to be one:
@@ -21,7 +21,7 @@ Two questions that used to be one:
 - `lcActive()` asks if this is Lincoln itself: Hart Farm, Blue Creek, Cow 17's
   flight, Moo Brew orders.
 
-`ctyNow()` hands back the plan, or `null` in Lincoln and Metro.
+`ctyNow()` hands back the plan, or `null` in Lincoln and the two stock counties.
 
 ## Where things are
 
@@ -33,13 +33,17 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:COUNTY:SHARED]` | Every plan field explained, roads, poles, ground brushes, `ctyShell`, `ctyTown` |
 | `[SW:COUNTY:DRESS]` | Lettering, paving, the `D` helpers for scenery, grass, the land past the map edge, radar |
 | `[SW:COUNTY:SEA]` | Water, foam, the storm over water, boats that float, docks, bridges |
+| `[SW:COUNTY:TALL]` | Everything about buildings taller than the storm is wide. See Towers, below |
 | `[SW:COUNTY:PRAIRIE]` | Prairie Junction |
 | `[SW:COUNTY:GRAIN]` | Grain Belt |
 | `[SW:COUNTY:FAIR]` | State Fair |
 | `[SW:COUNTY:BAYOU]` | Bayou Bend |
 | `[SW:COUNTY:KEY]` | Pelican Key |
 | `[SW:COUNTY:PORT]` | Port Delta |
+| `[SW:COUNTY:SKYLINE]` | Skyline Plaza: `skyTower`, which builds a high-rise from a description, and the city itself |
 | `[SW:RIDES]` | Every fairground ride, in Lincoln too: who is on it, how it moves, how they get off, the organ |
+| `[SW:VISUAL:BREAKUP]` | How anything built with the kit comes apart, in Lincoln too. See Coming apart, below |
+| `[SW:GAMEPLAY:OVERTIME]` | What happens when a county is finished with time on the clock |
 
 Pictures are in `assets/art`: one `sky-*.webp` a county and `county-trees.webp`, both
 painted by the scripts in `tools/county-art`, and one `press-*.webp` a county for the
@@ -51,6 +55,8 @@ newspaper and the map, which are photographs of the county itself in black and w
   picture has to be the same colour as `haze` and `low`, or the horizon shows a
   line. `funnel` is three colours for the plain storm, for a county whose sky is as
   dark as it is.
+  `fall` is how much of the daylight is gone by the last district; leave it out and the
+  light stays put, which is right for a county that is dark already.
 - `height(x,z)`: the lie of the land. With `sea` set, anything lower is under water.
 - `deck(x,z)`: piers, bridges and boardwalks the storm and the cows can cross.
 - `span(r,ew)`: ends a road early, or leaves it out with `false`.
@@ -67,6 +73,86 @@ A building is a line in `CTY_KINDS` (health, points, size, what it is made of) a
 a shape in `LC_MORE`. `ctyShell` builds a whole house with all four damage stages
 from a description of its walls, openings and roof. Fronts face **+Z**, toward the
 play camera; a turn of `Math.PI/2` faces east.
+
+## Towers
+
+`tall:true` in a plan turns on `[SW:COUNTY:TALL]`. It was written for Skyline Plaza and meant
+for all three Metro counties. Nothing in it runs anywhere else. It does five things:
+
+- **The hole.** Anything standing between the camera and the storm turns to fine mesh around
+  the storm, so nobody loses it behind a bank.
+- **The lean.** Towers tip toward the wind and spring back. `give` in `CTY_KINDS` says how
+  much; leave it out for 1. Under 13 high, nothing leans.
+- **The lights.** Every lit window in the county is one draw. Every neon glow and wet
+  reflection is another. When a substation goes, its quarters go dark: `grid` in the plan
+  lists them, substation by substation.
+- **The shade.** Plain boxes throw the shadows of the whole city in one draw.
+- **The fall.** A tower loses its top half first, in one piece, into the emptiest street
+  that is roughly downwind, and toward the camera if it can.
+
+A shape has to say a few things about itself while it is being built. `tallRec(kind,num,stage)`
+hands it a record to write them in:
+
+- `rec.win`: lit windows, `[x,y,z,turn,wide,high,tone,odds]`. `odds` is the chance that
+  anybody is in.
+- `rec.glow`: neon and reflections, `[x,y,z,wide,high,colour,flat,strength]`. `flat` lays it on
+  the road.
+- `rec.shade`: boxes that throw its shadow, `[x,y0,z,w,h,d]`. A shape that lists none throws its own.
+- `rec.top`: how high the roof is. `rec.cut`: where it breaks. Leave `cut` at 0 for something that
+  does not lose its top.
+
+And it has **five stages, not four**. Stage 2 is what still stands after the break, stage 4 is the
+half that came off, 3 is the pile. Stages 2 and 4 have to meet at `rec.cut`.
+
+Most of the time none of that matters, because `skyTower(K,description,stage,rec)` does it all:
+`tiers` stacked from the street up, a `skin` (`glass`, `piers`, `grid`, `punch`, `ribbon`), colours,
+and a `crown` for the very top. `skyShell` is the same for low buildings, `skyKit` has the things
+people keep on roofs, and `skyNeon` and `skyBlade` letter the signs.
+
+## Coming apart
+
+Nothing has to be drawn for this. The kit writes down every part it puts in a shape, and when a
+building goes from one stage of damage to the next, whatever the first shape has and the second does not
+is gathered into pieces and thrown. The three stages of damage are the only instructions it needs, so
+**what is missing from a stage is what will be seen flying**. Drawing a stage as a smaller version of the
+last one throws the whole building; leave the parts that survive exactly where they were.
+
+The director's bar for it, 2026-12-27: "Make sure these still look good. Otherwise they'll stick out like a sore
+thumb next to the rest of the artwork." What that takes:
+
+- **A piece is a section of one wall or one slope of roof, never a corner.** A corner with some roof on it is a
+  closed box, and boxes are what this was built to be rid of. Solid blocks are cut into sections with
+  ragged ends, framing sticking out where it snapped, and a room's wallpaper on the back; roofs show rafters.
+- **What was fixed to a wall goes with it**: windows, doors, trim, and its sign, on a board of its own.
+  Something that stands out from a wall by more than two units is taken for a thing of its own.
+- **Round things stay round.** Tanks, silos, domes and arched tin roofs come off in curved sheets. A pointed lid
+  comes off whole, like a hat. Where the thing itself was round its rubble should be too: `ctyHeap` and `sfFallen` take
+  `round`, the number of sides.
+- **What was loose falls in the lumps it was in.** Three windows off a wall that is still standing are three
+  windows, not a sheet of them in formation with the wall missing.
+- **What nobody was meant to see does not fly.** The solid middle of a hoop round a tank, or of a rib under a roof;
+  the slabs or the prism that fill a gable, of which only the two ends come off; and the dark boxes painted
+  on to look like the inside of a room (anything darker than about an eighth).
+  Nor do water and grain: they spill. Their colours are in `LC_LIQUID` and `LC_GRAIN`.
+- **No plain blocks in a wreck.** A coloured cube standing in for a cabin, a crate or a seat is the first thing
+  anybody sees. Draw the thing it was, in two or three pieces: `ctyCar` is a car off a big wheel, the way it lands.
+- **Some things ought to end up as themselves.** Draw them with `ctyCarry(K,go)` at every stage: nothing for
+  `go` while they are where they belong, and a turn and a move once they are not. The fire engine, the bronze cow and
+  the gator with its mouth shut are done with it, and the storm does not throw a second one.
+- **The words on a sign come off the building**, not the shape: there are more names over doors than kinds of shop.
+- Pieces lie down flat, on the ground, and a little crooked.
+
+One building coming apart is one draw, and one more if it had a sign. Shapes with a line in `CTY_KINDS`
+come apart into a dozen pieces or so, and the pieces go after a few seconds. Landmarks and roadside stops get
+eighteen, which is the most there can be (`BREAK_MOST`), and theirs stay where they land. A shape is worked out ahead of time, one a frame, while the
+morning paper is up; that takes two or three thousandths of a second each.
+
+`BREAK_ACT` has a line for anything with more to say than that: `KIND(t,y)`, run once as it goes.
+`breakFire`, `breakWater`, `breakGrain`, `breakSteam`, `breakRockets` and `breakFireworks` are there to be used.
+A landmark that sets `runaway` on its data has a wheel that will leave it and roll through town, and `flyer`
+a propeller that will take off.
+
+**Look at it before calling it done**, standing, going and gone, with its neighbours in the picture.
 
 ## Rides
 
@@ -97,10 +183,15 @@ the director's phone, so it is the yardstick.
 | | Middle view | Busiest view |
 | --- | --- | --- |
 | Lincoln | 315 draws, 366,000 triangles | 505 draws, 542,000 triangles |
-| The new six | 255 to 307, 276,000 to 335,000 | 446 to 475, 409,000 to 493,000 |
+| The first six | 255 to 307, 276,000 to 335,000 | 446 to 475, 409,000 to 493,000 |
+| Skyline Plaza | 261, 342,000 | 450, 530,000 |
 
 Keep a new county under Lincoln in both. Give it about 150 things to wreck, worth 11,000
-to 13,000 points; the stock towns had 128 worth 10,585. The busiest view is always from
+to 14,000 points; the stock towns had 128 worth 10,585. What they are worth
+together does not matter much, because every town is brought up to the same strength when it is built
+(`src/gameplay/run/town-strength.ts`), but how they compare does: a home is 115 health and 75 points, a big
+store 260 and 220. Keep the health under two for every point. Skyline Plaza was first built at 3.3, because
+towers ought to be tough, and it paid a third less than the town it replaced. The busiest view is always from
 the south edge, looking north over everything.
 
 ## Traps, all of them real
@@ -121,13 +212,22 @@ the south edge, looking north over everything.
   the bumper tractors, needs a hole in the roof.
 - **A sign nobody can read.** Porch roofs and awnings hide the wall behind them from
   the play camera. Put the sign on the front of the awning or above the roof line.
+- **A tower that bends.** A wall is one box from pavement to roof and its windows are not. On
+  a curve they part company, and the office block loses its windows whenever the wind blows.
+  It leans in a straight line.
+- **Windows that flicker.** They lie flat on their walls, and a phone cannot tell which is in
+  front from 280 away. A tall county moves the camera's near limit out to .8, and windows
+  stand at least .07 proud.
+- **A falling tower nobody can see.** The hole is in the towers' own material, and the best fall is
+  right beside the storm. The half that comes off gets a plain material so you can watch it land.
 
 ## Checking a county
 
 `pnpm run build:playtest`, then `node scripts/qa-counties.mjs`. In about two minutes it
 finds anything in a road, in the water, inside its neighbour or on top of a pickup,
 measures the busiest view, and plays each county to be sure that every single thing in it
-can be wrecked, every bonus goal finished and every passenger off the rides. Name storms to play more than the tornado:
+can be wrecked and comes apart into its own pieces, every bonus goal finished, every passenger off
+the rides, and the contractors in by the end. Name storms to play more than the tornado:
 `node scripts/qa-counties.mjs tornado supercell derecho`.
 
 What it cannot do is look. So look:

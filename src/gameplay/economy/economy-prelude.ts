@@ -42,6 +42,8 @@ import {
   secondsToRopeOut,
   stepIntegrity,
 } from '../run/integrity-system.ts';
+// [SW:ARCH:TOWN_STRENGTH] Here for the same reason.
+import { TOWN, hitOn, sweepPoints, townStrength, worthOf } from '../run/town-strength.ts';
 
 const economy = Object.freeze({
   version: 'SW_ECONOMY_V1',
@@ -71,6 +73,11 @@ const economy = Object.freeze({
   newIntegrityState,
   secondsToRopeOut,
   stepIntegrity,
+  TOWN,
+  hitOn,
+  worthOf,
+  sweepPoints,
+  townStrength,
 });
 
 declare global {

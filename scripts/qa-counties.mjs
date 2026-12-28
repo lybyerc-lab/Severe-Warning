@@ -3,11 +3,12 @@
 // Is everything standing somewhere sensible: off the roads, out of the water, not inside
 // its neighbour, not on top of a pickup? And can everything in it be done: every prop,
 // stop, landmark, substation, building and bonus goal, with the big two holding until the
-// storm has grown? And does everyone get off the rides? Docs/COUNTY_ART_KIT.md explains the plans.
+// storm has grown? Does it all come apart into its own pieces, and do the contractors turn up
+// when it is gone? And does everyone get off the rides? Docs/COUNTY_ART_KIT.md explains the plans.
 //
 // Run `pnpm run build:playtest` first, then `node scripts/qa-counties.mjs`. Add storms to
 // play more than the tornado: `node scripts/qa-counties.mjs tornado supercell derecho`.
-// Leaves one picture a county in qa-artifacts/playtest/shots.
+// QA_COUNTY=downtown-core plays just the one. Leaves one picture a county in qa-artifacts/playtest/shots.
 import http from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -55,10 +56,11 @@ function misplaced() {
     if (extra && extra.tree) { b.min.set(t.x - 1.2, 0, t.z - 1.2); b.max.set(t.x + 1.2, 5, t.z + 1.2); }
     all.push({ name: `${name} at ${Math.round(t.x)},${Math.round(t.z)}`, kind: name, x: t.x, z: t.z, b, ...extra });
   };
-  targets.forEach(t => add(t.isTree ? 'tree' : t.meshData.kind || t.meshData.label, t, { tree: t.isTree, car: t.blockName === 'DEALERSHIP LOT', coupled: (CTY_KINDS[t.meshData.kind] || {}).coupled }));
+  targets.forEach(t => add(t.isTree ? 'tree' : t.meshData.kind || t.meshData.label, t, { tree: t.isTree, car: t.blockName === 'DEALERSHIP LOT', coupled: (CTY_KINDS[t.meshData.kind] || {}).coupled, over: (CTY_KINDS[t.meshData.kind] || {}).over }));
   landmarks.forEach(t => add(t.name, t)); comedyProps.forEach(t => add(t.kind, t)); chainSetpieces.forEach(t => add(t.name, t)); substations.forEach(t => add('substation', t));
   for (const a of all) {
-    for (let r = -320; r <= 320; r += 80) for (const ew of [true, false]) {
+    // The El stands on both kerbs with the street running underneath, which is what it is for.
+    for (let r = a.over ? 1e3 : -320; r <= 320; r += 80) for (const ew of [true, false]) {
       const s = k.span ? k.span(r, ew) : null; if (s === false) continue;
       const h = lcLaneHalf(r) + .3, [lo, hi, from, to] = ew ? [a.b.min.z, a.b.max.z, a.b.min.x, a.b.max.x] : [a.b.min.x, a.b.max.x, a.b.min.z, a.b.max.z];
       if (s && (to < s[0] || from > s[1])) continue;
@@ -70,7 +72,7 @@ function misplaced() {
   // Coupled freight, a ship in sections and cars on a lot are meant to touch.
   const train = n => /CAR$|SHIP$/.test(n);
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j]; if (a.car || b.car || a.kind === b.kind && train(a.kind)) continue;
+    const a = all[i], b = all[j]; if (a.car || b.car || a.kind === b.kind && train(a.kind) || a.over && b.over) continue;
     const x = Math.min(a.b.max.x, b.b.max.x) - Math.max(a.b.min.x, b.b.min.x), z = Math.min(a.b.max.z, b.b.max.z) - Math.max(a.b.min.z, b.b.min.z);
     if (x > 1 && z > 1) wrong.push(`${a.name} runs into ${b.name}`);
   }
@@ -78,7 +80,9 @@ function misplaced() {
 }
 
 function playItAll() {
-  const missed = [], big = landmarks.slice(); let clock = 150;
+  const missed = [], big = landmarks.slice(); let clock = 150, boxes = 0;
+  // Things come apart into their own pieces here. The old wreckage was plain boxes, and all of it went on this list.
+  const list = activeExplosionFragments, push = list.push; list.push = function (...a) { boxes += a.length; return push.apply(this, a); };
   const sit = (t, n, done, every = 6) => {
     for (let k = 0; k < n && !done(); k++) {
       runTimeRemaining = clock; funnelIntegrity.value = 100; storm.pos.x = t.x + 2.5 * Math.sin(k * 1.1); storm.pos.z = t.z + 2.5 * Math.cos(k * 1.1);
@@ -97,7 +101,18 @@ function playItAll() {
     for (const t of comedyProps.filter(t => t.stage === stop)) wreck(t, 60, t.kind);
     if (stop === 3) for (const t of substations) wreck(t, 220, 'a substation');
   }
-  for (const t of targets.slice()) wreck(t, 45, t.meshData.kind || t.meshData.label, 9);
+  for (const t of targets.slice()) wreck(t, 60, t.meshData.kind || t.meshData.label, 9);
+  delete list.push; if (boxes) missed.push(`${boxes} plain boxes were thrown`);
+  // Finish a county with time to spare and that is a clean sweep, and the builders come, and keep coming.
+  clock = 40; runTimeRemaining = clock; funnelIntegrity.value = 100; blind(33, 90);
+  if (!overtime.on) missed.push(`no clean sweep, with ${overtimeStanding().slice(0, 4).map(t => t.name || t.meshData.kind || t.meshData.label).join(', ') || 'nothing'} still up`);
+  else {
+    // The last thing to fall may have been out in the corner of the map, and they still have to find somewhere to build.
+    storm.pos.x = storm.pos.z = -380; for (const t of targets) if (t.extra && !t.destroyed) damageTarget(t, 1e6);
+    runTimeRemaining = clock; funnelIntegrity.value = 100; blind(33, 90);
+    const first = targets.find(t => t.extra && !t.destroyed); if (first) wreck(first, 60, 'a rebuild'); else missed.push('no contractors came');
+    const had = overtime.put; funnelIntegrity.value = 100; blind(33, 150); if (overtime.put <= had) missed.push('the contractors gave up');
+  }
   // Counting cars takes luck; everything else has to be possible every time.
   for (const goal of districtChallenges) if (!goal.done && goal.kind !== 'vehicle') missed.push(`bonus goal "${goal.text}" stopped at ${goal.progress}`);
   // Everybody off, everybody counted, nobody put down in the water.
@@ -131,8 +146,8 @@ try {
     return out;
   });
   const say = (ok, what) => { if (!ok) failures++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); };
-  say(counties.length >= 6, `${counties.length} counties have a plan`);
-  for (const c of counties) {
+  say(counties.length >= 7, `${counties.length} counties have a plan`);
+  for (const c of counties.filter(c => !process.env.QA_COUNTY || c.id === process.env.QA_COUNTY)) {
     await p.evaluate(begin, [c.region, c.index, storms[0]]); await p.waitForTimeout(1200);
     const wrong = await p.evaluate(misplaced); say(!wrong.length, `${c.name}: everything stands clear${wrong.length ? `: ${wrong.slice(0, 8).join('; ')}` : ''}`);
     const [draws, triangles] = await p.evaluate(look); say(draws <= 520 && triangles <= 560, `${c.name}: busiest view ${draws} draws, ${triangles},000 triangles`);

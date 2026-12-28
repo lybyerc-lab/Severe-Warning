@@ -1,4 +1,4 @@
-# Paints assets/art/sky-*.webp: six skies out of Lincoln's one painting, bent, joined, regraded and given
+# Paints assets/art/sky-*.webp: seven skies out of Lincoln's one painting, bent, joined, regraded and given
 # their own horizon. The flat colour handed to ground() is the strip under the horizon, and it has to be
 # the same colour as `haze` and `low` in that county's plan (Docs/COUNTY_ART_KIT.md).
 # Needs: pip install numpy opencv-python-headless. Run: python3 tools/county-art/paint-skies.py
@@ -58,4 +58,18 @@ im=add(im,'#ffc89a',glow(.33,.94,.36,.18)*.75); im=add(im,'#fff0d0',glow(.33,.92
 # Port Delta: steel, sodium lamps, and a flare that never goes out.
 a=warp(.09,.06,1.1,.9); b=warp(.05,.05,.85,.4,True); m=np.clip((v-.44+.08*np.sin(6.283*(u*2+.1)))/.32,0,1)[...,None]; im=grade(join(a,b,m),S_('#10121f','#232a42','#454f6e','#75809a','#c8a48c','#ffd2a0'),.08,1.08,.95)
 im=add(im,'#ff9c50',glow(.45,.97,.44,.12)*.7); im=add(im,'#ffb060',glow(.8,.96,.10,.08)*.6); S['port']=save('port',ground(im,'#3a4660','#1f2a40','#ffb878'))
+# Skyline Plaza: the rain has just stopped, the lights have just come on, and the gap at the bottom is closing.
+a=warp(.07,.05,.95,.3); b=warp(.06,-.05,1.2,.8,True); m=np.clip((v-.42+.08*np.sin(6.283*(u*2+.7)))/.3,0,1)[...,None]; im=grade(join(a,b,m),S_('#0a1822','#16323f','#2f5a68','#6a949a','#d6b98c','#ffe6b4'),.1)
+im=add(im,'#ffb768',glow(.5,.97,.62,.10)*.62); im=add(im,'#ffd9a0',glow(.52,.95,.16,.07)*.7); im=rain(im,.68,.92,'#9fc0c8',11,.3,.34)
+# More city than anybody has walked across, going blue with distance.
+r=np.random.default_rng(1931)
+for lay,(tone,k,lo,hi) in enumerate([('#7d9499',.55,14,58),('#5d7a84',.8,8,36)]):
+    sil=np.zeros((H,W),np.float32); x=0
+    while x<W:
+        w=int(r.integers(7,19)); h=int(lo+(hi-lo)*r.random()**2.2); cv2.rectangle(sil,(x,HZ-h),(x+w-1,HZ+2),1,-1)
+        if r.random()<.35: cv2.rectangle(sil,(x+w//3,HZ-h-int(3+h*.22)),(x+w-w//3,HZ-h),1,-1)
+        if h>hi*.6 and r.random()<.6: cv2.line(sil,(x+w//2,HZ-h),(x+w//2,HZ-h-int(h*.4)),.8,1)
+        x+=w+int(r.integers(0,6))
+    sil=cv2.GaussianBlur(sil,(0,0),.7)[...,None]*k; im=im*(1-sil)+hexc(tone)*sil
+im=add(im,'#ffb050',glow(.5,1.0,.9,.075)*.4); t=(np.clip((yy-(HZ-46))/46,0,1)**1.4)[...,None]*.94; im=im*(1-t)+hexc('#4f6d72')*t; S['metro']=save('metro',ground(im,'#4f6d72','#2b4048'))
 print({k:f"{os.path.getsize(ART/f'sky-{k}.webp')//1024} KB" for k in S})

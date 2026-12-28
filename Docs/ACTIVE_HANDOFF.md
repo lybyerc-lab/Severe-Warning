@@ -1,6 +1,6 @@
 # Active Handoff
 
-Last updated: 2026-12-27 America/Chicago
+Last updated: 2026-12-28 America/Chicago
 Repository: `lybyerc-lab/Severe-Warning`
 Working branch: **`claude/lincoln-into-source`**, until the owner has played it and `qa` (GitHub's default) has been moved up to it. `AGENTS.md` opens with a one-line check that you are on the current game.
 
@@ -10,10 +10,13 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
 - **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.
+- **Skyline Plaza is a city now.** Towers that lean, go dark and come down in halves, an elevated train, and the storm always in view. The tower code is shared, so Grand Central and Broadcast Heights can use it.
+- **Everything built with the kit comes apart into its own pieces**, landmarks and roadside stops above all. Nothing has to be drawn for it: `Docs/COUNTY_ART_KIT.md`, "Coming apart".
+- **Every county is brought up to the same strength, and there is overtime.** A storm meets more of that strength as it grows, and a small one none of it, so a first run is what it was. `src/gameplay/run/town-strength.ts` has the numbers and how they were measured. If a county is finished early the contractors start putting it back up, so a run always lasts the clock.
 - **The source and the play page are the same game again.** The packed page rebuilt from here matches the one that was live on 2026-12-26 line for line, apart from the seven places that decide where files are loaded from.
 - **The play page gains two things when it is next published from here:** the recorded storm sounds and the game's own fonts. The hand-packed copies had the older synthetic sounds and missing fonts.
-- **Not touched:** the three Metro counties' art and Android packaging.
-- **Not measured:** frame rate on a real phone. The six new counties draw less than Lincoln does, in an ordinary view and in their busiest one.
+- **Not touched:** the art of Grand Central and Broadcast Heights, and Android packaging.
+- **Not measured:** frame rate on a real phone. The seven new counties draw less than Lincoln does, in an ordinary view and in their busiest one.
 
 ## Before Lincoln: the v5.2.0 plan as of 2026-09-05
 

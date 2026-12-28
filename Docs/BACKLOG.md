@@ -25,8 +25,10 @@ Rules for keeping it alive:
 State at last update: Lincoln County is rebuilt and back in source, and growth,
 money, the radar and the other two storms have been redone (2026-12-27).
 The storms have real sounds and the last two old menu screens are gone (2026-12-27).
-Six more counties are drawn the way Lincoln is; only Metro has the old art (2026-12-27).
+Seven more counties are drawn the way Lincoln is; two of the Metro three have the old art (2026-12-28).
 The fairground rides run, with cows on them, and there is a band organ (2026-12-27).
+Skyline Plaza is a city, everything comes apart into its own pieces, and a county lasts the
+whole clock (2026-12-28).
 The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
@@ -52,15 +54,15 @@ his phone. What is queued:
   two publishes on 2026-12-26.
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
-- [ ] **Fix Skyline Plaza.** He asked for it on 2026-12-27, so it is next after the
-  rides. It is one of three Metro counties still in the old art, with Grand Central and
-  Broadcast Heights. They can have a plan like the other six (`Docs/COUNTY_ART_KIT.md`),
-  but need towers, which nothing in the kit has yet. Draw those once, for all three.
+- [ ] **Grand Central and Broadcast Heights**, the last two in the old art. The towers are
+  drawn and shared (`Docs/COUNTY_ART_KIT.md`, Towers), so each needs a plan and its own
+  buildings. They still throw plain boards when something blows up, too.
 
 Worth asking him about, not started:
 
-- Lincoln's 45,000 target is easy: random driving scores 54,000 to 97,000 and earns
-  two stars. The third star also needs all three goals, which is what still holds.
+- Lincoln's 45,000 target is still easy: random driving scores 45,000 to 60,000 and earns
+  two stars. The third star also needs all three goals, which is what holds, and
+  the landmarks take half as long again to bring down as they did.
 - The Moo-Lah looks dress the tornado only.
 - Saves keep what was banked and bought at the old, much faster rate. There is no way
   to start the shop over short of clearing the browser.
@@ -541,6 +543,89 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **A county lasts the whole clock, and there is something after it.** 2026-12-28. The
+  director's words, over an evening paper that read "Storm leaves after 2:19, out of things to
+  hit": "it's fairly easy to finish destroying the whole map with time left in the clock."
+
+  Measured, he was right by a minute. A bot about as good as he is cleared eight counties in 115
+  to 149 seconds, one with three upgrades in 94 to 140, and then the storm starved in an
+  empty county until the run ended itself, bonus goals and substations unclaimed.
+
+  Every county now holds the same amount of wrecking, about twice what the smaller ones did
+  (`src/gameplay/run/town-strength.ts`), and landmarks take half as long again. A small storm does not notice: the
+  extra strength comes in as it grows, all of it at EF-5. The same bots now need 136 to 205 seconds and 118 to 187.
+  When eight buildings are left, the scope points at them and the storm can no longer starve on its way there, which
+  had been ending four runs in ten early, one of them with a minute to go. Finish the lot and it is a
+  **clean sweep**: it pays by the second for the time left, goes on the county's record as a time to beat, and
+  then the contractors arrive and start putting things back up, badly, for as long as the clock runs. If the
+  storm finished out at the edge of the map they start at the nearest end of town and the scope points at them. Forty runs by
+  both bots, in all ten counties: every one of them went to the last second.
+  `[SW:GAMEPLAY:TOWN_STRENGTH]`, `[SW:GAMEPLAY:OVERTIME]`.
+
+  *Beginners keep the game they had.* The first version made the town tougher for everybody, and it was the first-timers
+  who paid: EF-3 at 84 seconds in Lincoln instead of 60, and a fifth off the score, when "I can't destroy the Ferris
+  wheel" was already the first thing everybody said. Seven runs each by a bot that plays like one, live against now:
+  Lincoln, EF-3 at 60 seconds and 58, 54,200 points and 54,900, 285 MOO-LAH and 284; Prairie Junction, 56 and 55,
+  56,800 and 63,200, 303 and 302.
+
+  *Found on the way and fixed.* A goal that asks for five vehicles can no longer come up when there
+  are fewer than five left. The HUD made the browser lay out the whole page a dozen times a frame
+  (`[SW:PERF:HUD]`), and the objectives card was rebuilt on every one: together more than half of all the work
+  the game did. In a busy minute of Lincoln the game's own time is 1.3 ms a frame where it was 2.9,
+  with the new wreckage in it. **No phone has measured that yet.**
+
+- **Things come apart into what they were made of.** 2026-12-28. The director's words: "Some
+  of the landmarks or the red dots on the maps still blow up into boxes."
+
+  They did: every landmark and every roadside stop in every county threw two dozen plain cubes,
+  and a landmark under attack threw four more on every frame. Now everything built with the kit breaks
+  into its own sections of wall and roof, with their windows, doors and signs still on them, framing
+  sticking out and wallpaper on the back, and with nothing to draw for it (`[SW:VISUAL:BREAKUP]`; how
+  it works is in `Docs/COUNTY_ART_KIT.md`). The tornado carries some of it round for a while. What is left
+  of the famous things stays where it lands.
+
+  *The first version was not good enough.* It grouped parts by where they were, so the gas station left four
+  neat little boxes with roofs on, and walls came to rest standing on end. The director, before he had seen it:
+  "Make sure these still look good. Otherwise they'll stick out like a sore thumb." Every kind of thing that
+  can be knocked down, in all eight counties, has been looked at up close since, standing, going and gone, next to its
+  neighbours, and the pieces redone until they passed. Lincoln's own shops, houses and barns keep their back windows
+  and doors at the first knock, where everything on the far wall used to vanish at once.
+  Also his: "I don't want to lose any little bit" of the artwork. Every standing thing in the nine
+  counties that were not meant to change is the same shape, colour and place as in the live game, checked by hash
+  and by picture.
+
+  On top of that each has something of its own: Last
+  Chance Gas goes up in a fireball, Hank's tanks are delivered by air to the nearest three buildings,
+  Totally Legal Fireworks has its closing-down sale, water towers burst, silos spill, the
+  Junction windmill takes off, and both big wheels come off their legs and roll through town, taking what is in
+  the way. Lincoln's water tower had no damage stages at all, and has three.
+
+  *Found on the way and fixed.* The two counties in the old art drop a placeholder ruin and swap it for a wreck
+  once that has loaded. The placeholder was never let go of: 760 shapes left on the graphics card for every
+  Grand Central that was flattened, and it has been so since the wrecks went in.
+
+  *Measured.* One draw a building, two with a sign, sixteen buildings at most. Lincoln's busiest
+  minute peaks at 556 draws and 532,000 triangles where it was 544 and 526,000.
+
+- **Skyline Plaza is a city.** 2026-12-28. The director's words: "We need to fix skyline plaza
+  also. I know you mentioned it but I don't want to forget."
+
+  148 things to wreck: glass towers, old stone ones, office blocks, walk-ups over shops, a theatre
+  row, a square with a cow balloon tied down in it, a park, a building site eleven years late, and an elevated
+  railway through the middle with a train on it. Towers lean toward the storm and spring back. When
+  a substation goes, a quarter of the city goes dark with it. A tower comes down top half
+  first, in one piece, into the street. Anything between the camera and the storm turns to mesh, so
+  the storm is never lost behind a bank. Window cleaners leave by umbrella.
+
+  *How it is built.* `[SW:COUNTY:TALL]` is the tower half and is shared; `[SW:COUNTY:SKYLINE]` is
+  the city. Both are in `Docs/COUNTY_ART_KIT.md`.
+
+  *Measured.* From 81 spots, storm on, SHOWCASE: 261 draws and 342,000 triangles in the middle,
+  450 and 530,000 at the busiest. Lincoln is 312 and 366,000, and 505 and 546,000. **No phone has run it yet.**
+
+  *Found on the way and fixed.* The menu showed streaks where a painted sky met itself behind the
+  camera, in every art county.
 
 - **The rides are being ridden.** 2026-12-27. The director's words: "what do you think
   about moveable objects like the Farris wheel and carousels moving like they're actually

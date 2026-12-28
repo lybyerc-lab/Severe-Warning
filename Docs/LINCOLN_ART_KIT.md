@@ -9,13 +9,15 @@ the county.
 Lincoln does not use the `.glb` models. Every object is built in code from a few
 simple shapes, coloured on its corners and baked into **one mesh**, so a store
 with a hundred parts costs one draw. Damage swaps the whole mesh: stage 0 is
-intact, 1 and 2 are damaged, 3 is the wreck.
+intact, 1 and 2 are damaged, 3 is the wreck. Whatever one stage has and the next does not is
+what gets thrown (`Docs/COUNTY_ART_KIT.md`, "Coming apart"), so stage 1 loses its roof and keeps what is nailed
+to its walls, less a window or two.
 
 Two switches decide who gets what. `artOn()` is true in every county drawn with
-this kit: Lincoln, and the six in `Docs/COUNTY_ART_KIT.md`. `lcActive()` is true
+this kit: Lincoln, and the seven in `Docs/COUNTY_ART_KIT.md`. `lcActive()` is true
 only in Lincoln itself. A new shape or effect goes behind `artOn()`; something that
-belongs to Hart Farm, Blue Creek or Cow 17's flight goes behind `lcActive()`. The
-three Metro counties keep the stock look.
+belongs to Hart Farm, Blue Creek or Cow 17's flight goes behind `lcActive()`.
+Grand Central and Broadcast Heights keep the stock look.
 
 ## Where things are
 
