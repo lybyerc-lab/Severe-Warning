@@ -194,6 +194,10 @@ assets/art/addin-pull.webp
 assets/art/addin-twin.webp
 assets/art/addin-zap.webp
 assets/art/county-trees.webp
+assets/art/cow-brown.webp
+assets/art/cow-cow17.webp
+assets/art/cow-holstein.webp
+assets/art/cow-patch.webp
 assets/art/headline-claim.webp
 assets/art/headline-glass.webp
 assets/art/headline-overtime.webp
@@ -602,6 +606,7 @@ tools/asset-pipeline/generate-residential-models.mjs
 tools/asset-pipeline/generate-vehicle-models.mjs
 tools/asset-pipeline/glb-builder.mjs
 tools/asset-pipeline/model-validator.mjs
+tools/asset-pipeline/sculpt-cow.py
 tools/asset-pipeline/upgrade-hero-models.mjs
 tools/brand/brand-art.mjs
 tools/brand/render-app-art.mjs

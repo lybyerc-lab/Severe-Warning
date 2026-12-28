@@ -556,27 +556,68 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **Choose tomorrow's headline.** 2026-12-28, on `claude/storm-upgrades`, not published: the
-  director has not seen it yet. As the storm reaches EF-1, EF-3 and EF-4 the round stops and
+- **Choose tomorrow's headline.** 2026-12-28, approved by the
+  director from a clip. As the storm reaches EF-1, EF-3 and EF-4 the round stops and
   the paper offers three headlines. The one you take holds for the rest of the run. The
   director approved eleven of a list of twelve; these are the first six: Cattle Drive, Caffeinated,
   Insurance Fraud, Glass Funnel, Overtime, Tiny Terror. Still to come: Return to Sender, Gas Station
   Sushi, Trailer Magnet, Double Trouble, Combo Meal. Hopscotch was turned down.
 
   *Three sizes and not five*, because EF-2 comes seconds after EF-1, and at EF-5 there is no
-  time left to enjoy anything. A bot that wanders about got them at 5, 40 and 80 seconds.
+  time left to enjoy anything. A bot that wanders about got them at about 11, 40 and 80 seconds.
   Never in the first ten seconds, nor the last twelve.
 
   *Three are not quite what the list said.* Contractors only turn up after a clean sweep, which most runs never
   see, so Overtime books them on the spot and they bill you for whatever they finish. Every building is
   damaged before it falls, so Insurance Fraud pays only on damage at least two seconds old, and stamps those buildings.
-  Tiny Terror hits less hard, because without that it was worth two and a half of anything else.
+  Tiny Terror hits at 80%, because without that it was worth two and a half of anything else.
+
+  *Cattle Drive and the new cow.* The herd flies in her own poses (`flyPose`), and is the one place a cow is longer than a car,
+  about 12 against 5.8: at her own size a wrecking ball is lost among the splinters. Still smaller than in the approved clip.
 
   *Against the shop.* Nothing is sold twice. Chaser Gearing adds 19% speed and stacks with Caffeinated. **Double
   Trouble is Twin Twister**, which is already in the Udder Value at 2,500, so one of them has to change before it is built.
 
   Numbers and odds: `src/gameplay/run/storm-picks.ts`. Everything else: `[SW:GAMEPLAY:STORM_PICKS]`. A check that
   drives the storm itself sets `__SW_NO_PICKS__` first, or it will be stopped and asked to choose.
+
+- **Launched cows fly like superheroes.** 2026-12-28, waiting on the director's yes to publish. His words: "Can we
+  ragdoll the cows when they get launched? Not in a grotesque way. Maybe super hero flying pose or something?" and
+  "any silly little cow slapstick humor that we can inject in is generally good."
+
+  A cow in the air used to be a statue being spun. Now she flails for about a second, then strikes a pose: most of the
+  herd one hoof out like a superhero, some swimming laps, some on their backs in the sun. Cow 17 has a red cape with
+  her number on it, and the Cow-Cam is closer and stays 0.85 s after touchdown for the superhero landing. The herd lands
+  dizzy, with stars. Flight paths, distances, scores and hay bales are as they were. `[SW:COWS:FLYING]`.
+
+  *On the ground* ("rock both!"): the herd grazes, looks about, flicks tails and strolls. When the storm is close they
+  panic and gallop in small circles, at most about 5 units from where they stood, so catching them is no harder: one
+  test path in three counties picked up 5, 14 and 15 cows alive against 5, 14 and 14 frozen. Cow 17 does not run; she
+  smirks at it. Only the nearest cows on screen get joints (14, 9 or 5 by quality). `[SW:COWS:HERD]`. Random herds no
+  longer start inside buildings or in the creek. The Cow 17 of the opening keeps her face and coffee; her patches are
+  now clean curves instead of saw teeth (`lcCoatMap`).
+
+  *How.* A flying cow borrows a jointed copy of the same model (`SkinnedMesh`, 11 bones), still one draw for the herd.
+  Joints are springs with stops, so nothing bends the wrong way. *Fixed on the way:* cows dropped by the storm kept
+  whatever angle they hit the ground at, sometimes upside down, and being picked up was a jump cut to
+  the far side of the funnel. The play page check now makes eight cows fly and land on their feet.
+
+  *A new cow.* The director's words on the first two redraws: "like they are from minecraft", then "Alot of it is the cows
+  looking cheap." The cows were shapes pushed together in code, and it showed at every seam. She is now one sculpted body
+  with a painted sheet: approved by picture on 2026-12-28. `tools/asset-pipeline/sculpt-cow.py` sculpts, thins, unwraps,
+  paints and weights her, and writes `assets/art/cow-*.webp` and the block at `[SW:COWS:SHAPE]`. Triangles: 5,232 up close
+  (Cow 17 always, in the air), 2,432 for the herd, 500 past 165 paces, 700 sitting down for the rides and trains. The
+  fountain and the terminal's winged cow are cast from the same shape. One draw each, as before.
+
+  *Faces.* Panicked when picked up, smug in the pose, dizzy on landing; sunglasses for the sunbathers, goggles for the
+  swimmers. They are painted on her own eyeball and muzzle (`cowDecal`), after the director saw patches in front of them:
+  "the eyes look like the iris is a sticker trying to come off."
+
+  *Size.* "they are huge! we should probably scale them better to the towns." Cow 17 was longer than a parked car (6.5
+  against 5.8) and doubled in the storm. `COW_FIT` now makes the herd 3.3 long and Cow 17 3.8, and in the storm nobody is
+  longer than a car. They are drawn further out than they are counted instead, clear of the funnel.
+
+  The Cow-Cam swings round for the touchdown when an oak or a roof would be in the way (`airSwing`).
 
 - **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the
   round between them was dark glass panels with labels of 8 to 9.5px. The director chose a
