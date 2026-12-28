@@ -10,6 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false, ref: claude/iphone-full-screen, path: game}
+      - name: Build the page
+        working-directory: game
+        run: |
+          npm install --global pnpm@11.9.0 && pnpm install --frozen-lockfile
+          pnpm run build:playtest | tail -2
+          mkdir -p ../web/blue-creek && cp qa-artifacts/playtest/* ../web/blue-creek/ 2>/dev/null || true
+          ls -la ../web/blue-creek
       - run: xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available
       - name: Run
         run: |
