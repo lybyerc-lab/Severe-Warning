@@ -556,7 +556,7 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **Five more headlines.** 2026-12-28, on `claude/storm-upgrades`, not published: the director has not seen them yet. Return to
+- **Five more headlines.** 2026-12-28. The director saw the clip and approved publishing. Return to
   Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run, so there are eleven to be dealt from.
 
   *Milk Run instead of Double Trouble*, which was Twin Twister from the shop. The director agreed to swap it for something new.
