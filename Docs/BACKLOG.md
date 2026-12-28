@@ -556,7 +556,7 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **Launched cows fly like superheroes.** 2026-12-28, waiting on the director's yes to publish. His words: "Can we
+- **Launched cows fly like superheroes.** 2026-12-28, approved by the director ("Publish them"). His words: "Can we
   ragdoll the cows when they get launched? Not in a grotesque way. Maybe super hero flying pose or something?" and
   "any silly little cow slapstick humor that we can inject in is generally good."
 
