@@ -581,7 +581,7 @@ Newest first. Kept for the reasoning, not the changelog.
   Numbers and odds: `src/gameplay/run/storm-picks.ts`. Everything else: `[SW:GAMEPLAY:STORM_PICKS]`. A check that
   drives the storm itself sets `__SW_NO_PICKS__` first, or it will be stopped and asked to choose.
 
-- **Launched cows fly like superheroes.** 2026-12-28, waiting on the director's yes to publish. His words: "Can we
+- **Launched cows fly like superheroes.** 2026-12-28, approved by the director ("Publish them"). His words: "Can we
   ragdoll the cows when they get launched? Not in a grotesque way. Maybe super hero flying pose or something?" and
   "any silly little cow slapstick humor that we can inject in is generally good."
 
