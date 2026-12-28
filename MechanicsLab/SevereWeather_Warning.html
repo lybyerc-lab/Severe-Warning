@@ -189,6 +189,24 @@
   @keyframes extraStamp { from { opacity: 0; transform: rotate(18deg) scale(2.1); } }
   @media (prefers-reduced-motion: reduce) { #sizeExtra.on, #sizeExtra.on .extra-stamp, #joystickZone.critical .fuel { animation: none; } }
 
+  /* [SW:UI:STORM_PICKS] The storm stops and the paper asks which headline to run.
+     Three clippings on the desk, and the whole clipping is the button. */
+  #pickOverlay { position: fixed; inset: 0; z-index: 1800; display: none; flex-direction: column; align-items: center; justify-content: center; gap: calc(20 * var(--u)); padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); box-sizing: border-box; background: rgba(8, 11, 18, 0.7); color: #211e1a; touch-action: manipulation; }
+  #pickOverlay.on { display: flex; }
+  #pickOverlay h2 { margin: 0; padding: calc(4 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u)); background: var(--grain, none), #e9e4d5; font: 700 calc(33 * var(--u))/1.1 'Libre Caslon Condensed', Georgia, serif; box-shadow: 0 8px 18px #0008; animation: extraLand 0.26s cubic-bezier(.2,1.2,.4,1) backwards; }
+  .pick-row { display: flex; gap: calc(19 * var(--u)); }
+  .pick-card { box-sizing: border-box; width: calc(206 * var(--u)); min-height: calc(224 * var(--u)); padding: calc(9 * var(--u)); border: 0; border-radius: 0; background: var(--grain, none), #e9e4d5; color: inherit; text-align: left; display: flex; flex-direction: column; cursor: pointer; box-shadow: 0 0 0 1px #0000001f, 0 10px 24px #0009; transform: rotate(var(--lean)); animation: pickLand 0.3s calc(var(--i) * 0.09s + 0.1s) cubic-bezier(.2,1.2,.4,1) backwards; }
+  .pick-card:nth-child(1) { --i: 0; --lean: -1.4deg; } .pick-card:nth-child(2) { --i: 1; --lean: 0.5deg; } .pick-card:nth-child(3) { --i: 2; --lean: 1.6deg; }
+  .pick-card img { display: block; width: 100%; height: calc(106 * var(--u)); object-fit: cover; background: #8b867b; filter: grayscale(1); }
+  .pick-card b { margin-top: calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); border-bottom: 3px double #211e1a; font: 700 calc(28 * var(--u))/1 'Libre Caslon Condensed', Georgia, serif; }
+  .pick-card span { margin-top: calc(7 * var(--u)); font: 700 calc(14 * var(--u))/1.25 'PT Serif', Georgia, serif; }
+  .pick-card:focus-visible { outline: calc(4 * var(--u)) solid var(--tv-yellow); outline-offset: 2px; }
+  .pick-card:active, .pick-card.chosen { background-color: #fffaf0; transform: rotate(0) scale(1.04); }
+  /* Faded rather than taken away: a thumb still on the stick keeps its grip. */
+  body.picking :is(#hud, #joystickZone, #easBanner, #gagToast, #brewRun, #airDesk, #rampageFeedbackLayer, #chopperCamOverlay) { opacity: 0 !important; transition: none; }
+  @keyframes pickLand { from { opacity: 0; transform: translateY(-46px) rotate(9deg) scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { #pickOverlay h2, .pick-card { animation: none; } }
+
   /* End-of-Run Results Overlay Screen */
   #resultsOverlay {
     position: fixed;
@@ -1444,6 +1462,12 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
     </div>
     <div class="pause-build">SEVERE WEATHER WARNING v5.2.0</div>
   </div>
+</div>
+
+<!-- [SW:UI:STORM_PICKS] Dealt by pickOpen, three clippings at a time. -->
+<div id="pickOverlay" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">Extra! Choose Tomorrow’s Headline</h2>
+  <div class="pick-row" id="pickRow"></div>
 </div>
 
 <canvas id="webgl"></canvas>
@@ -3431,7 +3455,7 @@ function togglePauseMenu() {
   }
   // QA4_INPUT_ISOLATION_V1: ignore a short-lived mobile ghost click armed by QA controls.
   if ((window.__SW_QA_INPUT_SHIELD_UNTIL__ || 0) > performance.now()) return;
-  if (!gameStarted) return;
+  if (!gameStarted || pickIsOpen()) return;
   // Pausing requires a live run; resuming stays available so a run suspended
   // while backgrounded can always be dismissed.
   if (!isPaused && !runActive) return;
@@ -3451,6 +3475,7 @@ function togglePauseMenu() {
           <div><b>${pressTitle(districtName)}</b></div>
           <div><b>${Math.round(destructionScore).toLocaleString('en-US')}</b> at ${efRating}</div>
           <div><b>${mins}:${secs}</b> left</div>
+          ${pickNames()}
         `;
       }
     } else {
@@ -3467,6 +3492,7 @@ function restartCurrentRun() {
 }
 
 function quitToMainMenu() {
+  pickReset();
   isPaused = false;
   gameStarted = false;
   runActive = false;
@@ -8027,9 +8053,10 @@ function airReset(){
 function airGust(){
  if(!lcActive()||openingCinematicState.active)return;
  const c=animals.find(a=>a.id===17);
- if(!c||!c.airborne||c.jet||Math.hypot(c.x-storm.pos.x,c.z-storm.pos.z)>storm.radius*1.8)return;
+ if(!c||!c.airborne||c.jet||!c.herd&&Math.hypot(c.x-storm.pos.x,c.z-storm.pos.z)>storm.radius*1.8)return;
  const power=1+c.altitude/40+Math.min(.55,(efMultiplier-1)*.18);
  const speed=36*power,vy=20*power;
+ if(c.herd)c.mesh.scale.setScalar(c.mesh.userData.productionBaseScale||1);
  c.jet={x:c.x,z:c.z,h:c.altitude,vx:air.aimX*speed,vz:air.aimZ*speed,vy,time:0,duration:(vy+Math.sqrt(vy*vy+40*(c.altitude-.8)))/20};
  if(!bovineCowCam.active)activateCowCam(c,true);
  bovineCowCam.timer=c.jet.duration+.15;
@@ -9764,8 +9791,8 @@ LC_MORE.NEWBUILD=(K,i,stage)=>{
  }else{B(0x7fb0c8,1.4,2.2,.6,5.4,.36,3.2,.3,.4,.24);B(0xf0d894,-1.8,1.5,-.8,3.6,.3,3,-.2,.8,-.18);B(0x8a3f36,.4,3,-1.4,4.2,.3,3,.24,-.4,.3)}
  D(0xe8752a,5.6,.5,5.2,.1,.34,.9,8);B(0xe8752a,5.6,.08,5.2,.9,.12,.9);D(0xf4f4ee,2.8,.45,5,.3,.26,.6,9)
 };
-const overtime={on:false,put:0,down:0,at:0,left:0,builds:[],look:0,last:null};
-function overtimeReset(){Object.assign(overtime,{on:false,put:0,down:0,at:0,left:0,builds:[],look:0,last:null})}
+const overtime={on:false,early:false,put:0,down:0,at:0,left:0,builds:[],look:0,last:null};
+function overtimeReset(){Object.assign(overtime,{on:false,early:false,put:0,down:0,at:0,left:0,builds:[],look:0,last:null})}
 // Everything still up that the county had to begin with. Trees and roadside junk do not count, and neither do the rebuilds.
 const overtimeStanding=()=>[...targets.filter(t=>!t.destroyed&&!t.isTree&&!t.extra),...landmarks.filter(l=>!l.destroyed),...chainSetpieces.filter(s=>!s.destroyed)];
 function overtimeStart(){
@@ -9783,7 +9810,7 @@ function overtimeStart(){
 function overtimeSpot(){
  const sx=storm.pos.x,sz=storm.pos.z,S=Math.sqrt(funnelScale);let best=null,most=-1e9,yard=null,much=-1e9,far=null,reach=1e9;
  for(const t of targets){
-  const k=CTY_KINDS[t.meshData.kind];if(t.isTree||t.extra||t.meshData.small||t.blockName==='DEALERSHIP LOT'||k&&k.over||Math.abs(t.x)>330||Math.abs(t.z)>330||ctyWet(t.x,t.z))continue;const dx=t.x-sx,dz=t.z-sz,d=Math.hypot(dx,dz);if(d<34*S)continue;
+  const k=CTY_KINDS[t.meshData.kind];if(!overtime.on&&!t.destroyed||t.isTree||t.extra||t.meshData.small||t.blockName==='DEALERSHIP LOT'||k&&k.over||Math.abs(t.x)>330||Math.abs(t.z)>330||ctyWet(t.x,t.z))continue;const dx=t.x-sx,dz=t.z-sz,d=Math.hypot(dx,dz);if(d<34*S)continue;
   if(overtime.builds.some(b=>b.t&&!b.t.destroyed&&Math.hypot(b.t.x-t.x,b.t.z-t.z)<22))continue;const rails=k&&k.coupled;if(d>170){if(d<reach&&!rails){reach=d;far=t}continue}
   const s=Math.random()*46-Math.abs(d-70)*.35-(dz>40?dz*.5:0)-Math.abs(dx)*.12;if(rails){if(s>much){much=s;yard=t}}else if(s>most){most=s;best=t}
  }
@@ -9798,24 +9825,29 @@ function overtimeBuild(b){
   b.t={extra:true,stage:'Intact',meshData:data,isTree:false,isCommercial:false,color:data.color,points:data.points,blockId:null,blockName:''};targets.push(b.t)
  }
  const t=b.t,d=t.meshData;ruinsGroup.remove(d.group);d.stageNow=0;d.base.geometry=lcGeo(...d.lc,0);d.sign.visible=true;
- Object.assign(t,{x:at.x+(Math.random()-.5)*4,z:at.z+(Math.random()-.5)*4,health:CTY_KINDS.NEWBUILD.hp,maxHealth:CTY_KINDS.NEWBUILD.hp,damageStage:0,destroyed:false,district:blockDistrict(at.x,at.z)});
- d.group.position.set(t.x,terrainHeightAt(t.x,t.z),t.z);d.group.rotation.set(0,(Math.random()-.5)*.3,0);d.group.scale.set(1.3,.01,1.3);scene.add(d.group);b.up=0;b.wait=0;overtime.put++;
+ Object.assign(t,{x:at.x+(Math.random()-.5)*4,z:at.z+(Math.random()-.5)*4,health:CTY_KINDS.NEWBUILD.hp,maxHealth:CTY_KINDS.NEWBUILD.hp,damageStage:0,destroyed:false,hurtAt:undefined,district:blockDistrict(at.x,at.z)});
+ d.group.position.set(t.x,terrainHeightAt(t.x,t.z),t.z);d.group.rotation.set(0,(Math.random()-.5)*.3,0);d.group.scale.set(1.3,.01,1.3);scene.add(d.group);b.up=0;b.wait=0;b.stood=0;overtime.put++;
  lcFxReady();for(let i=0;i<7*lcFxShare();i++){const a=i*.9;lcPuff({x:t.x+Math.cos(a)*5,y:d.group.position.y+1,z:t.z+Math.sin(a)*4,vx:Math.cos(a)*8,vz:Math.sin(a)*8,vy:2,life:.8,size:3,grow:8,alpha:.7})}
  lcGlow(t.x,d.group.position.y+6,t.z,24,.6,[1,.74,.3],.75,22);playMaterialSound('wood',t.x,t.z,.7,{gain:.4,priority:2,trigger:'overtime:build'});return true
 }
 function overtimeTick(dt){
  if(!runActive||!gameStarted||frontPageUp||openingCinematicState.active||dt<=0)return;const O=overtime;
+ // Booked early, by the headline of that name: [SW:GAMEPLAY:STORM_PICKS]. They start before the county is down, and work twice as fast.
+ if(O.early)overtimeCrews(dt*2,dt);
  if(!O.on){
   if((O.look+=dt)<.25||efRunClock<5)return;O.look=0;const up=overtimeStanding();
   // The last few are hard to find, so the scope points at them, and the storm gets a second wind and stops starving on the way.
   if(up.length>8)O.last=null;else{if(!O.last)funnelIntegrity={...funnelIntegrity,value:Math.max(60,funnelIntegrity.value)};if(!O.last&&up.length>1)showGagToast(`${up.length} LEFT STANDING. THE SCOPE HAS THEIR ADDRESSES.`,2800);O.last=up}
   if(!up.length&&runTimeRemaining>1.5)overtimeStart();return
  }
- const most=productionQuality==='LOW'?6:productionQuality==='BALANCED'?8:10;while(O.builds.length<most)O.builds.push({n:O.builds.length,wait:.3+O.builds.length*.28});
+ if(!O.early)overtimeCrews(dt,dt)
+}
+function overtimeCrews(dt,real){
+ const O=overtime,most=O.early&&!O.on?pickRule('crews',5):productionQuality==='LOW'?6:productionQuality==='BALANCED'?8:10;while(O.builds.length<most)O.builds.push({n:O.builds.length,wait:.3+O.builds.length*.28});
  for(const b of O.builds){
   const t=b.t;
   if(t&&!t.destroyed){ // up it goes, a little further than it should, and back
-   if(b.up<1){b.up=Math.min(1,b.up+dt*2.4);const u=b.up-1;t.meshData.group.scale.y=1.3*Math.max(.01,1+2.9*u*u*u+1.9*u*u)}continue
+   if(b.up<1){b.up=Math.min(1,b.up+dt*2.4);const u=b.up-1;t.meshData.group.scale.y=1.3*Math.max(.01,1+2.9*u*u*u+1.9*u*u)}else if(O.early)pickInvoice(b,t,real);continue
   }
   if(t&&!b.wait){O.down++;b.wait=.7+Math.random()*1.1;updateDistrictChallengeHud()}
   if((b.wait-=dt)<=0){if(overtimeBuild(b))updateDistrictChallengeHud();else b.wait=.4}
@@ -15471,6 +15503,7 @@ window.addEventListener('keydown', e => {
 
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code) || e.key === ' ') e.preventDefault();
 
+  if (pickKey(e)) return;
   if (code === 'Digit1' || key === '1') selectStormClass('tornado');
   if (code === 'Digit2' || key === '2') selectStormClass('supercell');
   if (code === 'Digit3' || key === '3') selectStormClass('derecho');
@@ -17303,6 +17336,7 @@ function updateBovineSignature(dt) {
   const cowMotionScale = bovineCowCam.active ? 0.32 : 1;
   animals.forEach(cow => {
     if(cow.jet){airMove(cow,dt);return}
+    if(cow.herd){herdMove(cow,dt*cowMotionScale);return}
     const dist = Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z);
     if (dist < storm.radius * 1.8) {
       if (!cow.airborne) beginBovineFlight(cow);
@@ -18596,11 +18630,15 @@ function damageNearbyComedyProps(amount, range) {
     if (prop.destroyed) return;
     const dist = Math.hypot(prop.x - storm.pos.x, prop.z - storm.pos.z);
     if (dist <= range) {
-      if (tooSmallFor(prop)) return;
-      prop.health -= amount;
-      if (prop.health <= 0) destroyComedyProp(prop);
+      damageComedyProp(prop, amount);
     }
   });
+}
+
+function damageComedyProp(prop, amount) {
+  if (prop.destroyed || tooSmallFor(prop)) return;
+  prop.health -= amount * pickHit();
+  if (prop.health <= 0) destroyComedyProp(prop);
 }
 
 // 3D HIGH-FIDELITY DETAILED RUINS WITH COLOR-MATCHED SLABS & SMOKE
@@ -18902,8 +18940,9 @@ function destroyTarget(target, source = 'storm') {
   const known = PRESS_STORES[target.meshData.label] || CTY_KINDS[target.meshData.kind]?.news?.[0];
   if (!target.isTree) pressNote(known ? 'store' : 'house', target.meshData.label || '', known || 18, target.x, target.z);
   const pts = target.points || target.meshData.points || (target.isCommercial ? 100 : (target.isTree ? 25 : 60));
-  const awarded = addScore(Math.round(pts * townWorth(target) / 5) * 5);
-  if (awarded > 0) spawnScorePopup(target.x, terrainHeightAt(target.x, target.z) + 6, target.z, `+${awarded}`, target.isTree ? '#22c55e' : '#fbbf24');
+  const claim = pickClaim(target);
+  const awarded = addScore(Math.round(pts * townWorth(target) / 5) * 5 * (claim ? pickRule('claimPays', 2) : 1));
+  if (awarded > 0) spawnScorePopup(target.x, terrainHeightAt(target.x, target.z) + 6, target.z, `${claim ? 'CLAIM ' : ''}+${awarded}`, claim ? '#ff5a4f' : target.isTree ? '#22c55e' : '#fbbf24');
   playMaterialSound(targetMaterialFamily(target), target.x, target.z, target.isCommercial ? 1.05 : 0.82, { priority: target.isCommercial ? 4 : 3 });
   if ((LC_SHOPFRONTS.has(target.meshData.label) || CTY_KINDS[target.meshData.kind]?.shop) && lcFxReady()) lcFxAfter(0.07, () => playMaterialSound('glass', target.x, target.z, 0.6, { priority: 2, trigger: 'material:shopfront' }));
   if(target.meshData.lc){
@@ -18929,9 +18968,10 @@ function damageTarget(target, amount, source = 'storm') {
     return;
   }
   if (!target || target.destroyed || target.health <= 0) return;
-  target.health = Math.max(0, target.health - amount * townHit(target));
-  if (target.health <= 0) destroyTarget(target, source);
-  else applyTargetDamageStage(target);
+  target.health = Math.max(0, target.health - amount * townHit(target) * pickHit());
+  if (target.health <= 0) { destroyTarget(target, source); return; }
+  target.hurtAt ??= efRunClock; // when the claim was filed: [SW:GAMEPLAY:STORM_PICKS]
+  applyTargetDamageStage(target);
 }
 
 function triggerPowerFlash() {
@@ -19705,7 +19745,7 @@ function damageLandmark(lm, amount) {
   if (tooSmallFor(lm)) return;
   if (lm.stood?.userData.pile !== lm.meshData.group) lm.stood = pressStandIn(lm.meshData.group);
 
-  lm.health -= amount;
+  lm.health -= amount * pickHit();
   if(lm.meshData?.sign&&lm.health>0){
     const ratio=lm.health/lm.maxHealth,stage=ratio<=.36?2:ratio<=.72?1:0;
     if(stage>(lm.lcStage||0)){lm.lcStage=stage;lcBigStage(lm.meshData,stage);lcBurst(lm,stage)}
@@ -19765,6 +19805,7 @@ function addScore(pts) {
   const nextCombo = Math.min(3.5, comboMultiplier + 0.05);
   let multiplied = Math.round(pts * nextCombo * campaignScoreMultiplier());
   if (scoreDoublerTimer > 0) multiplied *= 2;
+  if (picked('tinyTerror')) multiplied *= pickRule('tinyPays', 3);
 
   const previousScore = destructionScore;
   destructionScore += multiplied;
@@ -20191,18 +20232,22 @@ function damageNearbyChainSetpieces(amount, range) {
   chainSetpieces.forEach(setpiece => {
     if (setpiece.destroyed) return;
     const distance = Math.hypot(setpiece.x - storm.pos.x, setpiece.z - storm.pos.z);
-    if (distance > range) return;
-    setpiece.health = Math.max(0, setpiece.health - amount);
-    const ratio = setpiece.health / setpiece.maxHealth;
-    if (ratio <= 0) destroyChainSetpiece(setpiece);
-    else if (ratio <= 0.55 && setpiece.damageStage === 0) {
-      setpiece.damageStage = 1;
-      if(setpiece.meshData.sign){lcBigStage(setpiece.meshData,1);lcBurst(setpiece,1)}
-      else setpiece.meshData.group.rotation.z += 0.08;
-      publishMediaHeadline(`${setpiece.name}: MANAGEMENT SAYS EVERYTHING IS FINE.`, 2.2);
-      spawnSetpieceShockwave(setpiece);
-    }
+    if (distance <= range) damageChainSetpiece(setpiece, amount);
   });
+}
+
+function damageChainSetpiece(setpiece, amount) {
+  if (setpiece.destroyed) return;
+  setpiece.health = Math.max(0, setpiece.health - amount * pickHit());
+  const ratio = setpiece.health / setpiece.maxHealth;
+  if (ratio <= 0) destroyChainSetpiece(setpiece);
+  else if (ratio <= 0.55 && setpiece.damageStage === 0) {
+    setpiece.damageStage = 1;
+    if(setpiece.meshData.sign){lcBigStage(setpiece.meshData,1);lcBurst(setpiece,1)}
+    else setpiece.meshData.group.rotation.z += 0.08;
+    publishMediaHeadline(`${setpiece.name}: MANAGEMENT SAYS EVERYTHING IS FINE.`, 2.2);
+    spawnSetpieceShockwave(setpiece);
+  }
 }
 
 function blockDistrict(centerX, centerZ) {
@@ -21151,7 +21196,9 @@ function updateEFRating() {
     });
   }
 
-  funnelScale = scaleVal;
+  // A headline can make a storm smaller than it has earned: [SW:GAMEPLAY:STORM_PICKS].
+  funnelScale = scaleVal * pickSize();
+  storm.radius = STORM_BODY[currentStorm].radius * pickReach();
 
   tornadoGroup.scale.set(funnelScale, funnelScale, funnelScale);
   supercellGroup.scale.set(funnelScale, funnelScale, funnelScale);
@@ -21160,7 +21207,7 @@ function updateEFRating() {
   const grew = efRatingRank(badgeText) > efRatingRank(peakEfRating);
   if (badgeText !== efRating) efBadgeChangedAt = efRunClock;
   efRating = badgeText;
-  if (grew) { pressNote('storm', badgeText, 8 + efRatingRank(badgeText) * 9, storm.pos.x, storm.pos.z); announceSize(efRatingRank(badgeText)); }
+  if (grew) { pickDue(efRatingRank(badgeText)); pressNote('storm', badgeText, 8 + efRatingRank(badgeText) * 9, storm.pos.x, storm.pos.z); announceSize(efRatingRank(badgeText)); }
   // Peak follows what was DISPLAYED, not what the score alone earned: the
   // newspaper reports the storm the player watched. The cost is bounded by the
   // dwell -- a rung crossed in the last couple of seconds of a run may not make
@@ -21348,6 +21395,7 @@ function freeOldShapes(before) {
 }
 
 function resetWarningRun() {
+  pickReset();
   resetStormAudioState();
   runTimeRemaining = getActiveCampaignLevel().durationSeconds;
   runClockLastTimestamp = performance.now();
@@ -21806,14 +21854,13 @@ function animate(now) {
   const chaserScale = (typeof swRpgUpgradeActive === 'function' && swRpgUpgradeActive('chaser')) ? 1.19 : 1;
   if(runActive&&Math.hypot(moveX,moveZ)>.08){const n=Math.hypot(moveX,moveZ);air.aimX=moveX/n;air.aimZ=moveZ/n}
   const pace = storm.speed * chaserScale * (stormForms.gale > 0 ? 1.35 : 1);
-  storm.pos.x += moveX * pace * dt;
-  storm.pos.z += moveZ * pace * dt;
+  const rolling = pickDrive(moveX, moveZ, pace, dt);
 
   storm.pos.x = Math.max(-380, Math.min(380, storm.pos.x));
   storm.pos.z = Math.max(-380, Math.min(380, storm.pos.z));
   storm.pos.y = terrainHeightAt(storm.pos.x, storm.pos.z);
 
-  if (isMoving) {
+  if (isMoving || rolling) {
     markGroundSwath(storm.pos.x, storm.pos.z, storm.radius * funnelScale);
   }
 
@@ -21932,8 +21979,10 @@ function animate(now) {
   if (currentStorm === 'supercell') { baseCamY = isMobileDevice ? 58 : 60; baseCamZ = isMobileDevice ? 134 : 138; }
   else if (currentStorm === 'derecho') { baseCamY = isMobileDevice ? 58 : 60; baseCamZ = isMobileDevice ? 136 : 140; }
 
-  targetCamY = baseCamY * funnelScale * mobileFactor;
-  targetCamZ = baseCamZ * funnelScale * mobileFactor;
+  // A storm shrunk by a headline has to look small, so the camera only comes in part of the way after it.
+  const camScale = funnelScale / Math.pow(pickSize(), 0.68);
+  targetCamY = baseCamY * camScale * mobileFactor;
+  targetCamZ = baseCamZ * camScale * mobileFactor;
 
   currentCamY = THREE.MathUtils.lerp(currentCamY, targetCamY, 0.06);
   currentCamZ = THREE.MathUtils.lerp(currentCamZ, targetCamZ, 0.06);
@@ -22065,7 +22114,7 @@ function animate(now) {
       substations.forEach(sub => {
         const dist = Math.hypot(sub.x - storm.pos.x, sub.z - storm.pos.z);
         if (dist < storm.radius * 2.2 && !sub.destroyed && stage3Elapsed >= sub.activeAfter) {
-          sub.health -= 120 * dt * efMultiplier;
+          sub.health -= 120 * dt * efMultiplier * pickHit();
           triggerPowerFlash();
           if (sub.health <= 0) {
             sub.health = 0; sub.destroyed = true;
@@ -22239,6 +22288,7 @@ function animate(now) {
   if (stormShowroom) { funnelScale = 1.25; tornadoGroup.scale.setScalar(funnelScale); }
   updateObjectives();
   sizeTagsTick(dt);
+  pickTick(dt);
   renderRadar();
 
   if (typeof updateOpeningCinematic === 'function' && typeof openingCinematicState !== 'undefined' && openingCinematicState.active) {
@@ -22364,6 +22414,7 @@ const EXTRAS = [null,
   ['Biggest One There Is', 'We have run out of numbers.']];
 
 function printExtra(rank, line) {
+  if (pickHolds(rank, line)) return;
   const [headline, quip] = EXTRAS[rank] || EXTRAS[5], slip = getCachedEl('sizeExtra'), token = printExtra.token = (printExtra.token || 0) + 1;
   // A new stop's clipping is bigger and gets to finish first.
   const wait = getCachedEl('districtOverlay').classList.contains('active') ? 1300 : 0;
@@ -22444,6 +22495,279 @@ function sizeTagsTick(dt) {
 }
 function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 // [SW:GAMEPLAY:SIZE_LOCKS:END]
+
+// [SW:GAMEPLAY:STORM_PICKS] --- CHOOSE TOMORROW'S HEADLINE ---
+//
+// Three times a run, as the storm reaches EF-1, EF-3 and EF-4, everything stops and the
+// paper offers three headlines. The one you take is true for the rest of the run. The
+// list, the odds and the numbers are in src/gameplay/run/storm-picks.ts; this is the
+// screen, and what each one looks like. To add one: a card there, a picture in
+// PICK_PHOTOS, a line in PICK_SAYS, and whatever it does wherever that already happens,
+// asked for with picked('yourKey').
+//
+// A var, because the first frame of a bot run gets here before the script does.
+var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [] };
+
+function picked(key) { return Boolean(stormPicks && stormPicks.on[key]); }
+function pickRule(key, otherwise) { return globalThis.__SW_ECONOMY__?.PICK?.[key] ?? otherwise; }
+function pickIsOpen() { return Boolean(stormPicks && stormPicks.open); }
+
+const PICK_PHOTOS = {
+  cattleDrive: swArt('press-cow17.webp'), caffeinated: swArt('addin-chaser.webp'), insuranceFraud: swArt('headline-claim.webp'),
+  glassFunnel: swArt('headline-glass.webp'), overtime: swArt('headline-overtime.webp'), tinyTerror: swArt('headline-tiny.webp')
+};
+// What the news line has to say about it.
+const PICK_SAYS = {
+  cattleDrive: 'LOCAL HERD JOINS STORM. DESCRIBES IT AS A CAREER MOVE.',
+  caffeinated: 'STORM HAS HAD COFFEE. STORM HAS HAD ALL THE COFFEE.',
+  insuranceFraud: 'ADJUSTERS REPORT A SUDDEN RISE IN PRE-EXISTING DAMAGE.',
+  glassFunnel: 'FUNNEL NOW MADE OF GLASS. PLEASE KEEP HITTING THINGS.',
+  overtime: 'STORM EXTENDED 30 SECONDS. CONTRACTORS ALREADY INVOICING.',
+  tinyTerror: 'STORM SHRINKS IN THE WASH. REMAINS VERY RUDE.'
+};
+
+function pickReset() {
+  const S = stormPicks;
+  if (!S) return;
+  for (const tag of S.claims) tag.visible = false;
+  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0 });
+  if (S.open) pickClose();
+  storm.radius = STORM_BODY[currentStorm].radius;
+}
+
+// The storm has just reached this size. The choice waits for a clear moment: see pickTick.
+function pickDue(rank) {
+  const S = stormPicks, economy = globalThis.__SW_ECONOMY__;
+  // The other checks drive the storm themselves and must not be stopped to read the paper.
+  if (!S || !gameStarted && !isBotMode || !economy?.dealPicks || !economy.PICK_SIZES.includes(rank) || globalThis.__SW_NO_PICKS__ || window.__SW_QA_TEST_LOCK__ === true) return;
+  S.due = true; S.wait = 0;
+}
+
+// The "storm got bigger" clipping waits until the choice has been made.
+function pickHolds(rank, line) {
+  if (!stormPicks || !stormPicks.due) return false;
+  stormPicks.extra = [rank, line];
+  return true;
+}
+
+function pickOpen() {
+  const S = stormPicks, economy = globalThis.__SW_ECONOMY__, deal = economy.dealPicks(S.taken, Math.random);
+  S.due = false;
+  if (!deal.length) { pickExtra(); return; }
+  if (isBotMode) { pickTake(deal[0]); return; }
+  const row = getCachedEl('pickRow');
+  row.replaceChildren(...deal.map(key => {
+    const card = document.createElement('button'), photo = document.createElement('img'), name = document.createElement('b'), line = document.createElement('span');
+    card.type = 'button'; card.className = 'pick-card'; card.dataset.pick = key;
+    photo.alt = ''; photo.src = PICK_PHOTOS[key]; name.textContent = economy.STORM_PICKS[key].name; line.textContent = economy.STORM_PICKS[key].line;
+    card.append(photo, name, line);
+    card.addEventListener('click', () => pickChoose(key));
+    return card;
+  }));
+  S.open = isPaused = true; S.openedAt = performance.now();
+  document.body.classList.add('picking');
+  getCachedEl('pickOverlay').classList.add('on');
+  playSound('click');
+}
+
+// A thumb that was hammering GUST is over the third card when it lands, so the first
+// moment does not count.
+function pickChoose(key) {
+  const S = stormPicks;
+  if (!S.open || performance.now() - S.openedAt < 650) return;
+  pickClose();
+  pickTake(key);
+}
+
+function pickClose() {
+  stormPicks.open = isPaused = false;
+  document.body.classList.remove('picking');
+  getCachedEl('pickOverlay').classList.remove('on');
+}
+
+// 1, 2 and 3 are the cards while they are up, and the storms the rest of the time.
+function pickKey(e) {
+  if (!pickIsOpen()) return false;
+  const card = /^[123]$/.test(e.key || '') && getCachedEl('pickRow').children[e.key - 1];
+  if (card) pickChoose(card.dataset.pick);
+  return true;
+}
+
+function pickExtra() {
+  const extra = stormPicks.extra;
+  stormPicks.extra = null;
+  if (extra) printExtra(...extra);
+}
+
+function pickTake(key) {
+  const S = stormPicks, y = storm.pos.y;
+  S.on[key] = true; S.taken.push(key); S.fed = S.clock;
+  playSound('sale'); addCameraShake(1.2); lcFxReady();
+  if (key === 'cattleDrive') herdGather(8);
+  if (key === 'glassFunnel') { pickGlassLook(); playMaterialSound('glass', storm.pos.x, storm.pos.z, 1, { priority: 4, trigger: 'pick:glass' }); }
+  if (key === 'overtime') {
+    const more = pickRule('overtimeSeconds', 30);
+    runTimeRemaining += more; overtime.early = true;
+    spawnScorePopup(storm.pos.x, y + 16, storm.pos.z, `+${more}s`, '#fbbf24');
+  }
+  publishMediaHeadline(PICK_SAYS[key], 4.4);
+  pickExtra();
+}
+
+function pickNames() { return (stormPicks && stormPicks.taken.length ? `<div><b>${stormPicks.taken.map(key => globalThis.__SW_ECONOMY__.STORM_PICKS[key].name).join(', ')}</b></div>` : ''); }
+
+// ---- What they do to a number
+function pickSize() { return (picked('tinyTerror') ? pickRule('tinySize', 0.5) : 1) * (picked('glassFunnel') ? stormPicks.glass : 1); }
+function pickReach() { return (picked('tinyTerror') ? pickRule('tinyReach', 0.55) : 1) * (picked('glassFunnel') ? stormPicks.glass : 1); }
+// Called for every hit on anything, which is also how the glass knows it is still being fed.
+function pickHit() {
+  const small = picked('tinyTerror') ? pickRule('tinyHits', 0.6) : 1;
+  if (!picked('glassFunnel')) return small;
+  stormPicks.fed = stormPicks.clock;
+  return small * pickRule('glassHits', 2);
+}
+function pickClaim(t) { return picked('insuranceFraud') && !t.isTree && !t.extra && t.hurtAt !== undefined && efRunClock - t.hurtAt >= pickRule('claimSeconds', 2); }
+
+// Moves the storm. True while it is still rolling, whatever the stick says.
+function pickDrive(moveX, moveZ, pace, dt) {
+  const S = stormPicks;
+  if (!picked('caffeinated')) { storm.pos.x += moveX * pace * dt; storm.pos.z += moveZ * pace * dt; return false; }
+  const top = pace * pickRule('cartSpeed', 1.55), v = globalThis.__SW_ECONOMY__.cartStep({ x: S.vx, z: S.vz }, runActive ? { x: moveX * top, z: moveZ * top } : { x: 0, z: 0 }, S.clock, dt), speed = Math.hypot(v.x, v.z);
+  storm.pos.x += v.x * dt; storm.pos.z += v.z * dt;
+  // The edge of the map is a wall, and a cart stops at walls.
+  S.vx = Math.abs(storm.pos.x) >= 380 ? 0 : v.x; S.vz = Math.abs(storm.pos.z) >= 380 ? 0 : v.z;
+  if (speed > 26 && (S.trail -= dt) <= 0) {
+    S.trail = 0.045 / lcFxShare();
+    // Coffee, on the outside of the storm, where most of it ends up.
+    if (Math.random() < 0.5) lcPuff({ x: storm.pos.x + (Math.random() - 0.5) * 12, y: storm.pos.y + 6 + Math.random() * 16, z: storm.pos.z + 6, vx: -v.x * 0.3, vz: -v.z * 0.3, vy: 14, life: 0.9, size: 3, grow: 10, alpha: 0.6, hue: [0.97, 0.95, 0.92] });
+    const x = storm.pos.x - v.x * 0.16 + (Math.random() - 0.5) * 16, z = storm.pos.z - v.z * 0.16 + (Math.random() - 0.5) * 16;
+    lcPuff({ x, y: terrainHeightAt(x, z) + 1.6, z, vx: -v.x * 0.22, vz: -v.z * 0.22, vy: 2, life: 0.8, size: 3.4, grow: 9, alpha: 0.62 });
+  }
+  return speed > 5;
+}
+
+function pickGlassLook() {
+  const hue = hex => new THREE.Color(hex);
+  for (const [m, core, vapor] of [[funnelMat, '#5fc6e8', '#f2fdff'], [outerFunnelMat, '#a5e6fa', '#ffffff']]) { m.uniforms.uColorCore.value.copy(hue(core)); m.uniforms.uColorVapor.value.copy(hue(vapor)); }
+  if (typeof productionFunnelMaterials !== 'undefined') for (const m of productionFunnelMaterials.slice(2)) { m.uniforms.uColorCore.value.copy(hue('#7fd4ee')); m.uniforms.uColorVapor.value.copy(hue('#f2fdff')); }
+  stormLookUniforms.uRoot.value.copy(hue('#c4eefa')); stormLookUniforms.uRim.value.copy(hue('#3f9fc4'));
+}
+
+// The contractors do not work for nothing, and they bill for as long as it stands.
+function pickInvoice(b, t, dt) {
+  if ((b.stood = (b.stood || 0) + dt) < pickRule('invoiceSeconds', 12)) return;
+  b.stood = 0;
+  // It never costs a size: the bill stops at what the storm needed to get this big.
+  const rung = efRatingRank(peakEfRating), least = rung > 0 ? efScoreThreshold(`ef${rung}`) : 0;
+  const bill = Math.min(Math.round(pickRule('invoice', 100) * campaignScoreMultiplier()), Math.floor(destructionScore - least));
+  if (bill <= 0) return;
+  destructionScore -= bill;
+  spawnScorePopup(t.x, terrainHeightAt(t.x, t.z) + 11, t.z, `INVOICE -${bill}`, '#ff5a4f');
+}
+
+// ---- The herd. They are having a lovely time: [SW:LAW:SAFE-ANIMALS].
+// It moves cows and nothing else, so it does not care what a cow is drawn with.
+const HERD_MOST = 12;
+function herdNow() { return animals.filter(cow => cow.herd); }
+function herdJoin(cow, quiet) {
+  cow.herd = { t: 0, tumble: 0 };
+  if (!cow.airborne && !quiet) beginBovineFlight(cow);
+  herdNow().forEach((c, i, all) => { c.herd.slot = i / all.length * Math.PI * 2; });
+}
+// Every cow for a couple of blocks, and always enough of them to call it a herd.
+function herdGather(least) {
+  const near = animals.filter(cow => !cow.herd && !cow.jet).map(cow => [cow, Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z)]).sort((a, b) => a[1] - b[1]);
+  near.slice(0, HERD_MOST).forEach(([cow, far], i) => { if (i < least || far < 130) herdJoin(cow); });
+  playSound('moo');
+}
+function herdMove(cow, dt) {
+  const S = stormPicks, H = cow.herd;
+  if (!cow.airborne) { H.t = 0; beginBovineFlight(cow); }
+  H.t += dt; H.tumble = Math.max(0, H.tumble - dt * 1.7);
+  cow.flightTime += dt; bovineRound.combinedAirtime += dt;
+  const a = S.spin + H.slot, wide = storm.radius * 1.45 * Math.sqrt(funnelScale) + 6, k = 1 - Math.exp(-dt * Math.min(14, 1.6 + H.t * 6));
+  const up = 6.5 + 1.8 * Math.sin(S.clock * 3.1 + H.slot * 3) + 9 * Math.max(0, 1 - H.t / 1.6) + 7 * Math.sin(H.tumble * Math.PI);
+  cow.x += (storm.pos.x + Math.cos(a) * wide - cow.x) * k; cow.z += (storm.pos.z + Math.sin(a) * wide - cow.z) * k;
+  cow.altitude += (up - cow.altitude) * Math.min(1, dt * 7);
+  cow.orbitAngle = a; cow.previousX = cow.x; cow.previousZ = cow.z;
+  cow.flightDisplacement = Math.hypot(cow.x - cow.launchX, cow.z - cow.launchZ); cow.flightMaxAltitude = Math.max(cow.flightMaxAltitude, cow.altitude);
+  cow.groundY = terrainHeightAt(cow.x, cow.z);
+  cow.mesh.position.set(cow.x, cow.groundY + cow.altitude, cow.z);
+  // A cow is a white dot from up here. A wrecking ball should be bigger than that.
+  cow.mesh.scale.setScalar((cow.mesh.userData.productionBaseScale || 1) * (1 + 1.4 * Math.min(1, H.t / 0.9) * Math.sqrt(funnelScale / pickSize())));
+  // Nose first round the ring, leaning into it, and head over heels when she has just hit something.
+  cow.mesh.rotation.set(0.24 * Math.sin(S.clock * 7 + H.slot * 5) - H.tumble * Math.PI * 2, Math.atan2(-Math.sin(a), Math.cos(a)), -0.42);
+  if (!runActive || H.t < 0.5 || (S.beat + Math.round(H.slot * 7)) % 2) return;
+  const hit = 42 * efMultiplier, touch = (t, more) => !t.destroyed && !(t.mooed > S.clock) && Math.abs(t.x - cow.x) < more && Math.abs(t.z - cow.z) < more;
+  let struck = null;
+  const bonk = t => { t.mooed = S.clock + 0.34; struck = t; };
+  for (const t of targets) if (touch(t, 7.5)) { bonk(t); damageTarget(t, hit, 'cow'); }
+  for (const t of landmarks) if (touch(t, 11) && stormSize() >= bigNeeds(t)) { bonk(t); damageLandmark(t, hit); }
+  for (const t of comedyProps) if (touch(t, 6.5) && stormSize() >= bigNeeds(t)) { bonk(t); damageComedyProp(t, hit); }
+  for (const t of chainSetpieces) if (touch(t, 9)) { bonk(t); damageChainSetpiece(t, hit); }
+  if (!struck) return;
+  if (!H.tumble) H.tumble = 1;
+  for (let i = 0; i < 3; i++) lcPuff({ x: cow.x, y: cow.mesh.position.y, z: cow.z, vx: (Math.random() - 0.5) * 16, vz: (Math.random() - 0.5) * 16, vy: 3, life: 0.5, size: 2, grow: 8, alpha: 0.7 });
+  if (!struck.isTree && S.clock > S.bonkAt) { S.bonkAt = S.clock + 0.9; spawnScorePopup(cow.x, cow.mesh.position.y + 5, cow.z, 'BONK!', '#ffffff'); }
+  if (S.clock > S.mooAt) { S.mooAt = S.clock + 2.2; playSound('moo'); }
+}
+
+// ---- The adjuster's stamp, over every building whose claim has gone through.
+let claimArt = null;
+function claimTag() {
+  if (!claimArt) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 256; c.height = 112;
+    g.translate(128, 56); g.rotate(-0.06); g.fillStyle = '#efe9da'; g.fillRect(-116, -40, 232, 80); g.strokeStyle = g.fillStyle = '#b0261c'; g.lineWidth = 8; g.strokeRect(-108, -32, 216, 64);
+    g.font = '400 42px "Alfa Slab One", Outfit, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PAYS 2x', 0, 3, 196);
+    claimArt = new THREE.CanvasTexture(c); claimArt.encoding = renderer.outputEncoding;
+  }
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: claimArt, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false }));
+  tag.renderOrder = 29; scene.add(tag);
+  return tag;
+}
+function claimsTick() {
+  const S = stormPicks;
+  let used = 0;
+  if (picked('insuranceFraud') && runActive && !bovineCowCam.active) {
+    const near = targets.filter(t => !t.destroyed && pickClaim(t)).map(t => [t, Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z)]).filter(e => e[1] < 170).sort((a, b) => a[1] - b[1]).slice(0, 10);
+    const unit = Math.max(24, Math.min(46, viewSize.h * 0.074)) / (viewSize.h / 2) * Math.tan(camera.fov * Math.PI / 360);
+    for (const [t] of near) {
+      const tag = S.claims[used] || (S.claims[used] = claimTag()), group = t.meshData.group;
+      used++;
+      if (t.tagTop === undefined) { sizeTagBox.setFromObject(group); t.tagTop = Number.isFinite(sizeTagBox.max.y) ? Math.min(30, sizeTagBox.max.y - group.position.y) : 9; }
+      const fresh = Math.max(0, 1 - (efRunClock - t.hurtAt - pickRule('claimSeconds', 2)) / 0.3);
+      tag.scale.set(unit * 2.28 * (1 + fresh), unit * (1 + fresh), 1);
+      tag.position.set(t.x, group.position.y + t.tagTop + 3, t.z); tag.visible = true;
+    }
+  }
+  for (let i = used; i < S.claims.length; i++) S.claims[i].visible = false;
+}
+
+function pickTick(dt) {
+  const S = stormPicks;
+  if (!runActive || dt <= 0) { if (S.claims.length) claimsTick(); return; }
+  S.clock += dt; S.beat++; S.spin = (S.spin + dt * 2.7) % (Math.PI * 2);
+  if (S.due) {
+    // Nobody is asked to read two things at once, or anything at all in the last few seconds.
+    if (runTimeRemaining < pickRule('leastSeconds', 12)) { S.due = false; pickExtra(); }
+    else if (efRunClock < pickRule('firstSeconds', 10) || frontPageUp || openingCinematicState.active || bovineCowCam.active || getCachedEl('districtOverlay').classList.contains('active')) S.wait = 0;
+    else if ((S.wait += dt) > 0.7) pickOpen();
+  }
+  if (picked('glassFunnel')) {
+    const was = S.glass;
+    S.glass = globalThis.__SW_ECONOMY__.glassSize(S.glass, S.clock - S.fed, dt);
+    if (was >= 0.8 && S.glass < 0.8) showGagToast('THE FUNNEL IS SHRINKING. HIT SOMETHING!', 1800);
+  }
+  if (picked('cattleDrive') && (S.look -= dt) <= 0) {
+    S.look = 0.3;
+    // Strays join as it goes by.
+    let n = herdNow().length;
+    for (const cow of animals) if (n < HERD_MOST && !cow.herd && !cow.jet && Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z) < storm.radius * 1.8 + 6) { herdJoin(cow, cow.airborne); n++; }
+  }
+  claimsTick();
+}
+// [SW:GAMEPLAY:STORM_PICKS:END]
 
 // [SW:UI:RADAR] --- THE SCOPE ---
 //
@@ -23498,7 +23822,7 @@ function setProductionBarnStage(stage) {
 
 function damageProductionBarn(amount, source = 'contact') {
   if (!productionBarn || productionBarn.destroyed || !runActive) return false;
-  productionBarn.health = Math.max(0, productionBarn.health - Math.max(0, amount));
+  productionBarn.health = Math.max(0, productionBarn.health - Math.max(0, amount) * pickHit());
   const ratio = productionBarn.health / productionBarn.maxHealth;
   if (ratio <= 0) setProductionBarnStage(4);
   else if (ratio <= 0.25) setProductionBarnStage(3);

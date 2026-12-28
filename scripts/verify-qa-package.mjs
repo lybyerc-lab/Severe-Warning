@@ -175,6 +175,7 @@ const requiredMarkers = [
   ['economy prelude bundled', '[SW:SOURCE:sw-economy-prelude.js]'],
   ['economy prelude identity', 'SW_ECONOMY_V1'],
   ['economy drives the EF rating', 'economy.resolveEfRating(currentStage, destructionScore'],
+  ['economy deals the headlines', 'economy.dealPicks(S.taken'],
   ['economy drives the grade', 'gradeEconomy.resolveGrade({']
 ];
 

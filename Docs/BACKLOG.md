@@ -556,6 +556,28 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
+- **Choose tomorrow's headline.** 2026-12-28, on `claude/storm-upgrades`, not published: the
+  director has not seen it yet. As the storm reaches EF-1, EF-3 and EF-4 the round stops and
+  the paper offers three headlines. The one you take holds for the rest of the run. The
+  director approved eleven of a list of twelve; these are the first six: Cattle Drive, Caffeinated,
+  Insurance Fraud, Glass Funnel, Overtime, Tiny Terror. Still to come: Return to Sender, Gas Station
+  Sushi, Trailer Magnet, Double Trouble, Combo Meal. Hopscotch was turned down.
+
+  *Three sizes and not five*, because EF-2 comes seconds after EF-1, and at EF-5 there is no
+  time left to enjoy anything. A bot that wanders about got them at 5, 40 and 80 seconds.
+  Never in the first ten seconds, nor the last twelve.
+
+  *Three are not quite what the list said.* Contractors only turn up after a clean sweep, which most runs never
+  see, so Overtime books them on the spot and they bill you for whatever they finish. Every building is
+  damaged before it falls, so Insurance Fraud pays only on damage at least two seconds old, and stamps those buildings.
+  Tiny Terror hits less hard, because without that it was worth two and a half of anything else.
+
+  *Against the shop.* Nothing is sold twice. Chaser Gearing adds 19% speed and stacks with Caffeinated. **Double
+  Trouble is Twin Twister**, which is already in the Udder Value at 2,500, so one of them has to change before it is built.
+
+  Numbers and odds: `src/gameplay/run/storm-picks.ts`. Everything else: `[SW:GAMEPLAY:STORM_PICKS]`. A check that
+  drives the storm itself sets `__SW_NO_PICKS__` first, or it will be stopped and asked to choose.
+
 - **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the
   round between them was dark glass panels with labels of 8 to 9.5px. The director chose a
   blend of two mockups: Channel 8 graphics while you play, the newspaper for a big moment.

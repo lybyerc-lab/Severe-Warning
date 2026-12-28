@@ -136,6 +136,8 @@ function look() {
 let failures = 0;
 try {
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }), errors = [];
+  // These checks drive the storm themselves. The mid-round choice would stop them to read the paper.
+  await p.addInitScript(() => { globalThis.__SW_NO_PICKS__ = true; });
   p.setDefaultTimeout(600000); p.on('pageerror', error => errors.push(error.message));
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
   await p.waitForFunction(() => document.getElementById('tvPaperHeadline')?.textContent && typeof COUNTY_KITS !== 'undefined');

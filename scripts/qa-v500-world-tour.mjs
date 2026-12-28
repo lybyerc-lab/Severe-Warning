@@ -31,6 +31,7 @@ const context = await browser.newContext({
 });
 
 await context.addInitScript(() => {
+  globalThis.__SW_NO_PICKS__ = true; // the tour is not here to choose headlines
   localStorage.setItem('severe_weather_campaign_v1', JSON.stringify({
     schema: 1,
     unlockedLevel: 3,

@@ -47,6 +47,7 @@ End marker:
 - `[SW:GAMEPLAY:OBJECTIVES]`
 - `[SW:GAMEPLAY:SIZE_LOCKS]` — what a small storm cannot break yet, and the tags that say so
 - `[SW:GAMEPLAY:TOWN_STRENGTH]` — every county holds the same amount of wrecking; the rule is `src/gameplay/run/town-strength.ts`
+- `[SW:GAMEPLAY:STORM_PICKS]` — the choice of three headlines as the storm grows, and what each one does; its screen is `[SW:UI:STORM_PICKS]`
 - `[SW:GAMEPLAY:OVERTIME]` — a clean sweep, what it pays, and the contractors who turn up afterwards
 - `[SW:PERF:HUD]` — why the HUD never reads `innerText` or `window.innerHeight`
 - `[SW:PRESS:DESK]` — the notes and photographs a run keeps for the evening paper

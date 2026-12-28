@@ -61,6 +61,7 @@ try {
 
   // A player who has already unlocked everything still lands in Lincoln.
   await p.addInitScript(() => {
+    globalThis.__SW_NO_PICKS__ = true; // until the step that is about them
     if (!localStorage.getItem('ridge_demo_campaign_v1')) localStorage.setItem('ridge_demo_campaign_v1', JSON.stringify({ schema: 1, selectedLevel: 1, unlockedLevel: 3, levels: {} }));
   });
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -190,6 +191,50 @@ try {
   await p.locator('#fpGo').tap();
   await p.waitForFunction(() => runActive && !frontPageUp && runTimeRemaining < 180);
   await shot('next-county');
+
+  step = 'tomorrow\u2019s headline';
+  await p.evaluate(() => { globalThis.__SW_NO_PICKS__ = false; efRunClock = 20; destructionScore = Math.ceil(efScoreThreshold('ef1')); });
+  await p.waitForFunction(() => pickIsOpen());
+  const stopped = await p.evaluate(() => runTimeRemaining);
+  await p.waitForTimeout(1200);
+  await shot('headlines');
+  check(await p.evaluate(was => runTimeRemaining === was && isPaused && new Set([...document.querySelectorAll('.pick-card')].map(card => card.dataset.pick)).size === 3 && [...document.querySelectorAll('.pick-card img')].every(photo => photo.naturalWidth > 0), stopped), 'the storm grows, the clock stops, and there are three headlines to choose from');
+  for (const [width, height] of [[667, 331], [780, 360], [915, 340], [1180, 820], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    // The longest of them, wherever it lands.
+    const wrong = await p.evaluate(() => {
+      const out = [], cards = [...document.querySelectorAll('.pick-card')], all = globalThis.__SW_ECONOMY__.STORM_PICKS, was = cards.map(card => [card.children[1].textContent, card.children[2].textContent]);
+      for (const pick of Object.values(all)) {
+        for (const card of cards) { card.children[1].textContent = pick.name; card.children[2].textContent = pick.line; }
+        for (const el of [document.getElementById('pickTitle'), ...cards]) { const r = el.getBoundingClientRect(); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || el.scrollHeight > el.clientHeight + 1) out.push(`${pick.name} ${Math.round(r.top)}-${Math.round(r.bottom)}`); }
+      }
+      cards.forEach((card, i) => { [card.children[1].textContent, card.children[2].textContent] = was[i]; });
+      return out;
+    });
+    if (wrong.length) throw new Error(`the headlines do not fit ${width}x${height}: ${wrong.join(', ')}`);
+  }
+  const chosen = await p.evaluate(() => document.querySelectorAll('.pick-card')[1].dataset.pick);
+  await p.locator('.pick-card').nth(1).tap();
+  await p.waitForFunction(was => !pickIsOpen() && !isPaused && runTimeRemaining !== was, stopped);
+  check(await p.evaluate(key => picked(key) && stormPicks.taken.length === 1, chosen), 'tapping one takes it, and the storm carries on');
+  // Each of them does what it says.
+  await p.evaluate(() => {
+    const need = (ok, what) => { if (!ok) throw new Error(what); };
+    const only = key => { pickReset(); if (key) pickTake(key); updateEFRating(); };
+    only(null); const wide = funnelScale, reach = storm.radius;
+    only('tinyTerror'); need(Math.abs(funnelScale / wide - 0.5) < 1e-6 && storm.radius < reach, 'Tiny Terror did not shrink the storm');
+    let was = destructionScore; comboMultiplier = 1; scoreDoublerTimer = 0; const tiny = addScore(100); only(null); comboMultiplier = 1; const plain = addScore(100);
+    need(Math.abs(tiny / plain - 3) < 0.02, `Tiny Terror pays ${tiny / plain}`);
+    need(funnelScale === wide && storm.radius === reach, 'a new run did not give the size back');
+    only('glassFunnel'); need(pickHit() === 2, 'Glass Funnel does not hit twice as hard'); for (let i = 0; i < 90; i++) pickTick(0.05); updateEFRating(); need(funnelScale < wide * 0.8, 'Glass Funnel did not shrink');
+    only('cattleDrive'); for (let i = 0; i < 40; i++) { pickTick(0.05); updateBovineSignature(0.05); }
+    need(herdNow().length >= 8 && herdNow().every(cow => cow.airborne && isProtectedActor(cow) && Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z) < 60), 'Cattle Drive has no herd');
+    only('overtime'); need(overtime.early, 'the contractors were not booked');
+    only('caffeinated'); storm.pos.set(0, 0, 0); for (let i = 0; i < 30; i++) pickDrive(1, 0, 40, 0.05); const there = storm.pos.x; need(there > 60, 'Caffeinated is not fast'); pickDrive(0, 0, 40, 0.05); need(storm.pos.x > there + 1, 'Caffeinated stops dead');
+    only('insuranceFraud'); const t = targets.find(t => !t.isTree && !t.destroyed && !t.extra); damageTarget(t, t.maxHealth * 0.3 / townHit(t)); need(!pickClaim(t), 'a claim went through at once'); efRunClock += 5; need(pickClaim(t), 'the claim never went through');
+    only(null);
+  });
+  console.log('PASS all six headlines do what they say');
 
   step = 'reload';
   await p.reload();

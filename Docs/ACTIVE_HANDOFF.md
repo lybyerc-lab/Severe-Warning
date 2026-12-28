@@ -8,6 +8,7 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 
 ## Where things stand
 
+- **Waiting for the owner's yes: storm upgrades**, on `claude/storm-upgrades`. Three times a run the paper offers three headlines and the storm keeps the one you pick. `Docs/BACKLOG.md`, under Landed. The next five on the list wait on Double Trouble, which is already sold as Twin Twister.
 - **The round has a new HUD**, Channel 8 graphics with newspaper clippings. `Docs/BACKLOG.md`, under Landed.
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
 - **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.

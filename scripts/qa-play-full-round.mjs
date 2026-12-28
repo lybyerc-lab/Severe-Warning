@@ -282,6 +282,8 @@ try {
   const hardDeadline = roundStart + 300000;
   while (Date.now() < hardDeadline) {
     runtimeMs = Date.now() - roundStart;
+    // The storm has grown and the paper wants a headline: take the first one.
+    await page.evaluate(() => { if (typeof pickIsOpen === 'function' && pickIsOpen()) document.querySelector('.pick-card')?.click(); });
     if (runtimeMs >= nextMoveAt) {
       const heading = await headingToNearestTarget(page).catch(() => null);
       if (heading) {

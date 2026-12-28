@@ -194,6 +194,10 @@ assets/art/addin-pull.webp
 assets/art/addin-twin.webp
 assets/art/addin-zap.webp
 assets/art/county-trees.webp
+assets/art/headline-claim.webp
+assets/art/headline-glass.webp
+assets/art/headline-overtime.webp
+assets/art/headline-tiny.webp
 assets/art/lincoln-leaves.webp
 assets/art/lincoln-sky.webp
 assets/art/look-classic.webp
@@ -522,6 +526,8 @@ src/gameplay/physics/tornado-physics-system.test.ts
 src/gameplay/physics/tornado-physics-system.ts
 src/gameplay/run/integrity-system.test.ts
 src/gameplay/run/integrity-system.ts
+src/gameplay/run/storm-picks.test.ts
+src/gameplay/run/storm-picks.ts
 src/gameplay/run/town-strength.test.ts
 src/gameplay/run/town-strength.ts
 src/gameplay/scoring/scoring-contracts.ts

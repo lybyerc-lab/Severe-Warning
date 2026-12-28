@@ -44,6 +44,8 @@ import {
 } from '../run/integrity-system.ts';
 // [SW:ARCH:TOWN_STRENGTH] Here for the same reason.
 import { TOWN, hitOn, sweepPoints, townStrength, worthOf } from '../run/town-strength.ts';
+// [SW:ARCH:STORM_PICKS] And here.
+import { PICK, PICK_SIZES, STORM_PICKS, cartStep, dealPicks, glassSize } from '../run/storm-picks.ts';
 
 const economy = Object.freeze({
   version: 'SW_ECONOMY_V1',
@@ -78,6 +80,12 @@ const economy = Object.freeze({
   worthOf,
   sweepPoints,
   townStrength,
+  PICK,
+  PICK_SIZES,
+  STORM_PICKS,
+  cartStep,
+  dealPicks,
+  glassSize,
 });
 
 declare global {
