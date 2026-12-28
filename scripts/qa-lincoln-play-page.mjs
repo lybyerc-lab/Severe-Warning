@@ -259,9 +259,20 @@ try {
     only('overtime'); need(overtime.early, 'the contractors were not booked');
     only('caffeinated'); storm.pos.set(0, 0, 0); for (let i = 0; i < 30; i++) pickDrive(1, 0, 40, 0.05); const there = storm.pos.x; need(there > 60, 'Caffeinated is not fast'); pickDrive(0, 0, 40, 0.05); need(storm.pos.x > there + 1, 'Caffeinated stops dead');
     only('insuranceFraud'); const t = targets.find(t => !t.isTree && !t.destroyed && !t.extra); damageTarget(t, t.maxHealth * 0.3 / townHit(t)); need(!pickClaim(t), 'a claim went through at once'); efRunClock += 5; need(pickClaim(t), 'the claim never went through');
-    only(null);
+    // The other five, somewhere with plenty still standing.
+    const run = (n, done = () => false) => { for (let i = 0; i < n; i++) { funnelIntegrity.value = 100; pickTick(0.05); if (done()) return true; } return false; };
+    only(null); const home = targets.find(t => !t.isTree && !t.meshData.small && !t.destroyed && !t.extra); storm.pos.set(home.x, 0, home.z);
+    only('returnToSender'); const to = mailAddress(home); destroyTarget(home); need(stormPicks.air.length === 1, 'nothing was posted'); need(run(80, () => !stormPicks.air.length) && (to.destroyed || to.health < to.maxHealth), 'the parcel was not delivered');
+    only('gasStationSushi'); const car = townCars.find(c => !c.destroyed), hurt = () => targets.filter(t => t.destroyed || t.health < t.maxHealth).length, before = hurt(); car.destroyed = true; airSushi(car.group, storm.pos.x, storm.pos.z);
+    need(run(80, () => !stormPicks.air.length) && hurt() > before, 'the sushi was fine'); need(run(100, () => !car.destroyed), 'no more traffic came');
+    only('trailerMagnet'); const seen = new Set(); run(240, () => { for (const o of stormPicks.trailers) if (!o.t.destroyed) seen.add(o); }); need(seen.size >= 4, 'no trailers came');
+    only(null); need(!targets.some(t => t.meshData.label === 'TRAILER'), 'the trailers stayed');
+    only('comboMeal'); run(400, () => { pickHit(); }); comboMultiplier = 1; scoreDoublerTimer = 0; const fed = addScore(100); need(Math.abs(fed / plain - 3) < 0.02, `a full Combo Meal pays ${fed / plain}`); run(40); need(stormPicks.meal === 1, 'the meal was not dropped');
+    only('milkRun'); need(animals.filter(cow => cow.airborne).length >= 4, 'no cows to milk'); run(20, () => { storm.pos.x += 4.5; }); need(stormPicks.milk.spots.length > 20, 'no milk');
+    const wet = townCars.find(c => !c.destroyed && !c.milk), spot = stormPicks.milk.spots.slice(-1)[0]; wet.x = spot.x; wet.z = spot.z; run(2); need(wet.milk, 'a car drove straight through the milk'); run(30); need(wet.destroyed, 'the car never came to rest');
+    only(null); need(!stormPicks.milk.mesh.count && !townCars.some(c => c.milk), 'nobody mopped up');
   });
-  console.log('PASS all six headlines do what they say');
+  console.log('PASS all eleven headlines do what they say');
 
   step = 'reload';
   await p.reload();

@@ -9,7 +9,8 @@
 // pick does to a number; what a pick looks like is in [SW:GAMEPLAY:STORM_PICKS].
 
 export type StormPick =
-  | 'cattleDrive' | 'caffeinated' | 'insuranceFraud' | 'glassFunnel' | 'overtime' | 'tinyTerror';
+  | 'cattleDrive' | 'caffeinated' | 'insuranceFraud' | 'glassFunnel' | 'overtime' | 'tinyTerror'
+  | 'returnToSender' | 'gasStationSushi' | 'trailerMagnet' | 'comboMeal' | 'milkRun';
 
 export interface StormPickCard {
   readonly name: string;
@@ -26,6 +27,11 @@ export const STORM_PICKS: Readonly<Record<StormPick, StormPickCard>> = Object.fr
   glassFunnel: { name: 'Glass Funnel', line: 'Double destruction. Stop hitting things and you shrink.', catch: true },
   overtime: { name: 'Overtime', line: '30 more seconds. Contractors rebuild, fast, and bill you.', catch: true },
   tinyTerror: { name: 'Tiny Terror', line: 'You shrink to half size. Everything pays triple.', catch: true },
+  returnToSender: { name: 'Return to Sender', line: 'What you wreck is mailed to the tallest building nearby.', catch: false },
+  gasStationSushi: { name: 'Gas Station Sushi', line: 'Cars you swallow explode where they land.', catch: false },
+  trailerMagnet: { name: 'Trailer Magnet', line: 'Trailers slide in from all over. Nothing stops them.', catch: false },
+  comboMeal: { name: 'Combo Meal', line: 'Keep wrecking and pay climbs to triple. Pause and you drop it.', catch: true },
+  milkRun: { name: 'Milk Run', line: 'Caught cows spray milk. Whoever drives in it spins out.', catch: false },
 });
 
 /**
@@ -59,6 +65,27 @@ export const PICK = Object.freeze({
   /** Crews at work at once while the town is still standing. */
   crews: 5,
   cartSpeed: 1.55,
+  /** Seconds between parcels, and how far away the lucky building can be. */
+  mailSeconds: 1.6,
+  /** Postage: what each delivery pays, on top of whatever it knocked down. */
+  mailPoints: 120,
+  mailReach: 150,
+  /** What a car full of sushi does to whatever it lands on, and how far off it can still be felt. */
+  sushiHits: 190,
+  sushiReach: 24,
+  /** How much further it reaches for a car than anything else. */
+  sushiAppetite: 1.9,
+  trailers: 5,
+  trailerHits: 70,
+  trailerPoints: 45,
+  mealMost: 3,
+  /** Seconds without a hit before lunch is on the floor. */
+  mealGrace: 1.5,
+  milkSeconds: 11,
+  milkHits: 150,
+  milkPoints: 110,
+  /** With sushi or milk about, a car that has gone is replaced by another after this long. */
+  trafficSeconds: 4,
 });
 
 /** Three to choose from, none taken already. Fewer than three left is not a choice, so it deals nothing. */
@@ -81,6 +108,11 @@ export function dealPicks(taken: readonly string[], roll: () => number): StormPi
 export function glassSize(size: number, idleSeconds: number, dt: number): number {
   const next = idleSeconds > PICK.glassGrace ? size - 0.11 * dt : size + 0.55 * dt;
   return Math.min(1, Math.max(PICK.glassLeast, next));
+}
+
+/** The meal's size, a moment later: what everything pays, times this. About a quarter of a minute to the top, and no time at all to the floor. */
+export function mealSize(size: number, idleSeconds: number, dt: number): number {
+  return idleSeconds > PICK.mealGrace ? 1 : Math.min(PICK.mealMost, size + 0.13 * dt);
 }
 
 /**

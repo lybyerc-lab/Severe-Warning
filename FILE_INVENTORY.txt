@@ -200,8 +200,13 @@ assets/art/cow-holstein.webp
 assets/art/cow-patch.webp
 assets/art/headline-claim.webp
 assets/art/headline-glass.webp
+assets/art/headline-mail.webp
+assets/art/headline-meal.webp
+assets/art/headline-milk.webp
 assets/art/headline-overtime.webp
+assets/art/headline-sushi.webp
 assets/art/headline-tiny.webp
+assets/art/headline-trailer.webp
 assets/art/lincoln-leaves.webp
 assets/art/lincoln-sky.webp
 assets/art/look-classic.webp

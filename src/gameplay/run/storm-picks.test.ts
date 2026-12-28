@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PICK, PICK_SIZES, STORM_PICKS, cartStep, dealPicks, glassSize } from './storm-picks.ts';
+import { PICK, PICK_SIZES, STORM_PICKS, cartStep, dealPicks, glassSize, mealSize } from './storm-picks.ts';
 
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -46,4 +46,13 @@ test('the cart is slow to start, coasts after, and never beats its own top speed
   assert.ok(v.x > 58);
   for (let i = 0; i < 30; i++) v = cartStep(v, { x: 0, z: 0 }, i / 60, 1 / 60);
   assert.ok(Math.hypot(v.x, v.z) > 20, 'half a second after letting go it is still rolling');
+});
+
+test('the meal climbs while you eat, stops at triple, and is on the floor the moment you do not', () => {
+  let size = 1;
+  for (let i = 0; i < 60 * 5; i++) size = mealSize(size, 0.2, 1 / 60);
+  assert.ok(size > 1.5 && size < 1.8);
+  for (let i = 0; i < 60 * 30; i++) size = mealSize(size, 0.2, 1 / 60);
+  assert.equal(size, PICK.mealMost);
+  assert.equal(mealSize(size, PICK.mealGrace + 0.01, 1 / 60), 1);
 });

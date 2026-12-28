@@ -556,12 +556,22 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
+- **Five more headlines.** 2026-12-28, on `claude/storm-upgrades`, not published: the director has not seen them yet. Return to
+  Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run, so there are eleven to be dealt from.
+
+  *Milk Run instead of Double Trouble*, which was Twin Twister from the shop. The director agreed to swap it for something new.
+  Caught cows spray milk behind the storm and whoever drives through it spins out. News crews spin too, and drive on.
+
+  *Nobody is in the cars.* The news line says so the moment sushi is picked. The trailers' residents are at bingo.
+
+  *Traffic.* There were twenty cars and no more. With sushi or milk picked, one that has gone is followed by another after four
+  seconds. The trailers are Prairie Junction's, in every county, and they never count towards a clean sweep.
+
 - **Choose tomorrow's headline.** 2026-12-28, approved by the
   director from a clip. As the storm reaches EF-1, EF-3 and EF-4 the round stops and
   the paper offers three headlines. The one you take holds for the rest of the run. The
   director approved eleven of a list of twelve; these are the first six: Cattle Drive, Caffeinated,
-  Insurance Fraud, Glass Funnel, Overtime, Tiny Terror. Still to come: Return to Sender, Gas Station
-  Sushi, Trailer Magnet, Double Trouble, Combo Meal. Hopscotch was turned down.
+  Insurance Fraud, Glass Funnel, Overtime, Tiny Terror. The other five are above. Hopscotch was turned down.
 
   *Three sizes and not five*, because EF-2 comes seconds after EF-1, and at EF-5 there is no
   time left to enjoy anything. A bot that wanders about got them at about 11, 40 and 80 seconds.
@@ -576,7 +586,7 @@ Newest first. Kept for the reasoning, not the changelog.
   about 12 against 5.8: at her own size a wrecking ball is lost among the splinters. Still smaller than in the approved clip.
 
   *Against the shop.* Nothing is sold twice. Chaser Gearing adds 19% speed and stacks with Caffeinated. **Double
-  Trouble is Twin Twister**, which is already in the Udder Value at 2,500, so one of them has to change before it is built.
+  Trouble is Twin Twister**, which is already in the Udder Value at 2,500, so it was swapped for Milk Run.
 
   Numbers and odds: `src/gameplay/run/storm-picks.ts`. Everything else: `[SW:GAMEPLAY:STORM_PICKS]`. A check that
   drives the storm itself sets `__SW_NO_PICKS__` first, or it will be stopped and asked to choose.
