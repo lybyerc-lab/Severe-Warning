@@ -4193,8 +4193,8 @@ const METRO_WORLD_BLUEPRINTS = {
       { id: 'terminal-velocity', text: 'TERMINAL VELOCITY: Reach a 3.0x rotation combo', kind: 'combo', tags: [], target: 3 }
     ],
     landmarks: [
-      { kind: 'grain-elevator', name: 'GRAND CENTRAL TOWER', icon: 'GRAIN', x: -145, z: -110, health: 490 },
-      { kind: 'courthouse', name: 'TERMINAL CONCOURSE', icon: 'CLOCK', x: 155, z: 135, health: 540 }
+      { kind: 'grain-elevator', name: 'GRAND CENTRAL TOWER', icon: 'TOWER', x: -120, z: -119, health: 490 },
+      { kind: 'courthouse', name: 'TERMINAL CONCOURSE', icon: 'CLOCK', x: 120, z: 116, health: 540 }
     ]
   },
   'broadcast-heights': {
@@ -4207,8 +4207,8 @@ const METRO_WORLD_BLUEPRINTS = {
       { id: 'signal-lost', text: 'SIGNAL LOST: Black out 3 substations', kind: 'grid', tags: [], target: 3 }
     ],
     landmarks: [
-      { kind: 'radio-tower', name: 'SUMMIT RADIO MAST', icon: 'WATER', x: -145, z: -110, health: 550 },
-      { kind: 'grandstand', name: 'NETWORK BROADCAST HUB', icon: 'STADIUM', x: 155, z: 135, health: 600 }
+      { kind: 'radio-tower', name: 'SUMMIT RADIO MAST', icon: 'TOWER', x: -120, z: -119, health: 550 },
+      { kind: 'grandstand', name: 'NETWORK BROADCAST HUB', icon: 'STADIUM', x: 120, z: 116, health: 600 }
     ]
   }
 };
@@ -8118,7 +8118,7 @@ function lcGeo(kind,i,stage=0){
  lcLibrary.set(id,geo);return geo
 }
 function lcModel(kind,num,points,color,footprint,wreck){
- const index=num%5,group=new THREE.Group();
+ const index=num%(CTY_KINDS[kind]?.forms||5),group=new THREE.Group(); // five of everything, unless its entry says how many
  const base=new THREE.Mesh(lcGeo(kind,index),new THREE.MeshLambertMaterial({vertexColors:true}));
  base.castShadow=true;base.receiveShadow=true;group.add(base);
  if(kind==='TREE'){base.visible=false;group.add(lcOak(index))}
@@ -9701,7 +9701,7 @@ const BREAK_ACT={
 };
 // Something famous has just gone. This is the noise, the dust and the news; the pieces are lcBigStage's.
 function lcGone(t){
- const d=t.meshData,kind=d.lc[0],x=t.x,z=t.z,y=terrainHeightAt(x,z),wide=(d.footprint||16)*.5,wet=/TOWER$/.test(kind)&&kind!=='SKMETRO',grain=kind==='PJELEV'||kind==='GBSILO';lcFxReady();
+ const d=t.meshData,kind=d.lc[0],x=t.x,z=t.z,y=terrainHeightAt(x,z),wide=(d.footprint||16)*.5,wet=/TOWER$/.test(kind)&&kind!=='SKMETRO'&&kind!=='GCTOWER',grain=kind==='PJELEV'||kind==='GBSILO';lcFxReady();
  playMaterialSound(kind==='WASH'||wet||grain?'metal':'concrete',x,z,1.2,{gain:.82,priority:5});addCameraShake(1.6);tallDust(x,z,y,wide,wet||kind==='WASH'?7:26,1);markGroundSwath(x,z,13);
  recordMediaMoment(x,z,wet||grain?180:65,wet?'THE WATER TOWER COLLAPSE':grain?'THE SILO IMPACT':'A DIRECT HIT');BREAK_ACT[kind]?.(t,y)
 }
@@ -9813,15 +9813,16 @@ function overtimeStart(){
  publishMediaHeadline(`BREAKING: ${getActiveCampaignLevel().name} HAS BEEN CLEARED, IN BOTH SENSES`,4);updateDistrictChallengeHud()
 }
 // Somewhere to build: a gap in the town, near enough to see and far enough off to have time to do it badly. When the last thing
-// to fall was out at the edge of the county there may be no town that near, and then they start at the nearest end of it.
+// to fall was out at the edge of the county there may be no town that near, and then they start at the nearest end of it. With every
+// plot around already built on, they will put one up on the railway sooner than stand about.
 function overtimeSpot(){
- const sx=storm.pos.x,sz=storm.pos.z,S=Math.sqrt(funnelScale);let best=null,most=-1e9,far=null,reach=1e9;
+ const sx=storm.pos.x,sz=storm.pos.z,S=Math.sqrt(funnelScale);let best=null,most=-1e9,yard=null,much=-1e9,far=null,reach=1e9;
  for(const t of targets){
-  const k=CTY_KINDS[t.meshData.kind];if(t.isTree||t.extra||t.meshData.small||t.blockName==='DEALERSHIP LOT'||k&&(k.over||k.coupled)||Math.abs(t.x)>330||Math.abs(t.z)>330||ctyWet(t.x,t.z))continue;const dx=t.x-sx,dz=t.z-sz,d=Math.hypot(dx,dz);if(d<34*S)continue;
-  if(overtime.builds.some(b=>b.t&&!b.t.destroyed&&Math.hypot(b.t.x-t.x,b.t.z-t.z)<22))continue;if(d>170){if(d<reach){reach=d;far=t}continue}
-  const s=Math.random()*46-Math.abs(d-70)*.35-(dz>40?dz*.5:0)-Math.abs(dx)*.12;if(s>most){most=s;best=t}
+  const k=CTY_KINDS[t.meshData.kind];if(t.isTree||t.extra||t.meshData.small||t.blockName==='DEALERSHIP LOT'||k&&k.over||Math.abs(t.x)>330||Math.abs(t.z)>330||ctyWet(t.x,t.z))continue;const dx=t.x-sx,dz=t.z-sz,d=Math.hypot(dx,dz);if(d<34*S)continue;
+  if(overtime.builds.some(b=>b.t&&!b.t.destroyed&&Math.hypot(b.t.x-t.x,b.t.z-t.z)<22))continue;const rails=k&&k.coupled;if(d>170){if(d<reach&&!rails){reach=d;far=t}continue}
+  const s=Math.random()*46-Math.abs(d-70)*.35-(dz>40?dz*.5:0)-Math.abs(dx)*.12;if(rails){if(s>much){much=s;yard=t}}else if(s>most){most=s;best=t}
  }
- return best||(overtime.builds.some(b=>b.t&&!b.t.destroyed&&Math.hypot(b.t.x-sx,b.t.z-sz)<=170)?null:far)
+ return best||yard||(overtime.builds.some(b=>b.t&&!b.t.destroyed&&Math.hypot(b.t.x-sx,b.t.z-sz)<=170)?null:far)
 }
 // The nearest thing they have up, for the scope to point at, but only when it is too far off to be on the scope.
 function overtimeNext(reach){let near=null,q=1e9;for(const {t} of overtime.builds){if(!t||t.destroyed)continue;const d=Math.hypot(t.x-storm.pos.x,t.z-storm.pos.z);if(d<q){q=d;near=t}}return near&&q>reach?[near]:[]}
@@ -13025,6 +13026,52 @@ Object.assign(LC_MORE,{
  // Parked. White, so that it can be any colour it likes.
  SKPARKED({B}){const k=0x2a2c33;B(0xffffff,0,.92,0,2.4,.74,5);B(0x4d6a78,0,1.6,-.3,2.1,.72,2.7);B(0xffffff,0,1.98,-.36,2,.12,2);for(const z of [-1.6,1.6])B(k,0,.42,z,2.5,.8,.9);B(0xfff0c4,0,1,2.5,2,.24,.1);B(0xe04434,0,1.02,-2.5,2,.24,.1)},
  SKBLOCK(K,i){const {B}=K,c=[0xa65a44,0xc9a070,0x7f8f96,0xb9b0a0,0x8a5f58][i],w=SKY_SIZE[i][0],d=SKY_SIZE[i][1],h=SKY_SIZE[i][2],W=skyWalls(K,{win:[]},{x:0,z:0,w,d});B(c,0,h/2,0,w,h,d);B(0xe6dcc4,0,h+.2,0,w+.8,.5,d+.8);K.P(skyFlat,0x5a5754,0,h+.47,0,w-.6,1,d-.6);for(const f of SKY_SIDES)for(let j=0;j*3.1+4<h;j++)W.pane(f,0x24394a,0,3+j*3.1,.04,W.len(f)-1.6,1.5);if(i%2){for(const e of [-1,1])B(0x5a4a40,w*.2+e*1.2,h+1.8,-d*.2,.3,3,2.6);K.D(0x8a5a34,w*.2,h+4.8,-d*.2,2,2,3.4,7);K.D(0x5f6a70,w*.2,h+7.3,-d*.2,.12,2.3,1.7,7)}else B(0xaab4b6,-w*.2,h+1.4,-d*.16,3.4,1.9,2.6);B(c,-w*.16,h+1.8,d*.16,3.2,2.8,2.8)}});
+// ---- What any big town has, wherever it is: Skyline Plaza, Grand Central and Broadcast Heights all call these ----
+// lots: as SKY_LOTS. skip(x,z,walk): blocks that are not streets, asked once for the pavement and again for what stands on it. busy: the avenue with something overhead, whose walks stand back.
+function skyStreets(D,{lots=[],skip=()=>false,busy=80,curb=0xb9b8ae,slab=0x9b9d96,stripe=0xd2cfc0}={}){
+  const P=D.paver,H=D.H,R=D.rnd,C=[-200,-120,-40,40,120,200],half=r=>Math.abs(r)>=160?4.7:6.7;
+  // Pavements all round every block, kerb first, and stripes to be hit on.
+  for(const x of C)for(const z of C){if(skip(x,z,true))continue;const w=x-40+half(x-40),e=x+40-half(x+40),n=z-40+half(z-40),s=z+40-half(z+40);for(const u of [n+2.1,s-2.1])P.walk(false,u,w+4.2,e-4.2,slab,2);for(const u of [w+2.1,e-2.1])P.walk(true,u,n,s,slab,2);for(const [a,b,c,d] of [[w,n,e,n+.34],[w,s-.34,e,s],[w,n,w+.34,s],[e-.34,n,e,s]])P.flat(curb,1,a,b,c,d,.3)}
+  for(const x of [-160,-80,0,80,160])for(const z of [-160,-80,0,80,160]){const a=half(x),b=half(z);for(const s of [-1,1]){P.zebra(true,x+s*(a+1.9),z,lcLaneHalf(z),stripe);if(z!==busy)P.zebra(false,z+s*(b+1.9),x,lcLaneHalf(x),stripe)}}
+  // What stands on a pavement: hydrants, bins, benches, meters, planters, papers.
+  const at=(x,z,r,f)=>{if(D.free(x,z,r))f(x,H(x,z)+.1,z)};let n=0;
+  for(const x of C)for(const z of C)for(const s of [-1,1])for(let k=0;k<7;k++){const u=x-27+k*9+R(++n)*4,v=z+s*(Math.abs(z+s*40-busy)<1?25.6:31.5),t=(n*7+k)%6;if(skip(x,z))continue;
+   if(t===0)at(u,v,.4,(X,Y,Z)=>{D.drum(0xc8392a,X,Y+.6,Z,.26,.32,1.1,7);D.ball(0xc8392a,X,Y+1.2,Z,.28,.24,.28)});
+   else if(t===1)at(u,v,.5,(X,Y,Z)=>{D.drum(0x3f6a58,X,Y+.6,Z,.42,.36,1.2,8);D.drum(0x26302c,X,Y+1.24,Z,.46,.46,.12,8)});
+   else if(t===2)at(u,v,1.4,(X,Y,Z)=>{D.box(0x9a6335,X,Y+.7,Z,2.4,.14,.7);D.box(0x9a6335,X,Y+1.15,Z-s*.3,2.4,.5,.1);for(const e of [-1,1])D.box(0x33363e,X+e*.9,Y+.35,Z,.12,.7,.6)});
+   else if(t===3)at(u,v,1.2,(X,Y,Z)=>{D.box(0xb0a690,X,Y+.45,Z,2,.9,1);D.ball([0x5f8f3f,0x7da044][n%2],X-.4,Y+1.15,Z,.6,.55,.5,0,n);D.ball(0x4d7a2c,X+.45,Y+1.1,Z,.55,.5,.5,0,n+2)});
+   else if(t===4)for(let j=0;j<2;j++)at(u+j*3,v,.2,(X,Y,Z)=>{D.box(0x5a6068,X,Y+.6,Z,.09,1.2,.09);D.box(0x7f8a90,X,Y+1.35,Z,.24,.44,.2)});
+   else at(u,v,.6,(X,Y,Z)=>{for(let j=0;j<3;j++)D.box([0xc8402f,0x3f78ad,0xe0a030][j],X+(j-1)*.62,Y+.5,Z,.54,1,.5)})}
+  // Alleys: skips, crates, a car nobody admits to, and washing.
+  for(const x of C)for(const z of C)for(let k=0;k<4;k++){const u=x-22+R(++n)*44,v=z-8+R(++n)*14;if(skip(x,z)||lots.some(l=>Math.abs(l[1]-u)<l[3]/2+1&&Math.abs(l[2]-v)<l[4]/2+1))continue;at(u,v,2.2,(X,Y,Z)=>{const t=n%4;if(t===0){D.box(0x3f6f52,X,Y+.9,Z,3.2,1.5,1.7);D.box(0x26302c,X,Y+1.72,Z,3.3,.12,1.8)}else if(t===1){D.box(0xb08a54,X,Y+.6,Z,1.4,1.1,1.2,0,n);D.box(0xc49a62,X+.9,Y+.4,Z+.6,.9,.8,.9,0,n+1);D.box(0xb08a54,X,Y+1.5,Z,.9,.7,.8,0,n+2)}else if(t===2){D.box(0x8f9a9c,X,Y+.6,Z,1.8,1,1.2);D.drum(0x717c80,X,Y+1.2,Z,.5,.5,.14,10)}else for(let j=0;j<4;j++)D.ball([0x2b2832,0x3a3448][j%2],X+(j%2)*.9,Y+.4,Z+(j>>1)*.8,.55,.5,.55,0,j)})}
+  {const l=[],paint=[0xc8463a,0x4a86b8,0xd8d4c8,0x6f9a5a,0xe0a83c,0x5a6a74,0x8a4a62,0x2f9088,0xb4bcc0];let m=0;
+   for(const [k,x,z,w,d] of lots){const y=H(x,z);
+    if(k==='cars'){const s=Math.round(w/3.7);for(const e of [-1,1])for(let i=0;i<s;i++){if(R(++m)<(D.lean?.62:.38))continue;const X=x+(i+.5-s/2)*3.7,Z=z+e*(d/2-3);if(D.free(X,Z,1.6))l.push({x:X,z:Z,ry:(e>0?0:Math.PI)+(R(m)-.5)*.06,tint:paint[m%9]})}}
+    else if(k==='yard'){for(let i=0;i<5;i++){const X=x+(i-2)*w*.21,Z=z+(i%2?-1:1)*d*.3;if(D.free(X,Z,2))i===2?(D.box(0x9a6335,X,y+.95,Z,2.6,.14,1.1),D.box(0x9a6335,X,y+.55,Z+.95,2.6,.12,.4),D.box(0x9a6335,X,y+.55,Z-.95,2.6,.12,.4),D.box(0x7a4f2a,X,y+.45,Z,.2,.9,1.6)):D.tree((i+m)%4,X,Z,.5+R(++m)*.16,[0xc8d4a0,0xdcd8a4][i%2])}
+     for(let i=0;i<3;i++){const X=x-w*.3+i*w*.3,Z=z+d*.36*(i%2?1:-1);if(!D.free(X,Z,1.4))continue;D.box(0x8a6a44,X,y+.4,Z,3.6,.6,1.3);for(let j=0;j<4;j++)D.ball([0x5f9a3f,0xd8483a,0x7db04a,0xe8a83c][(i+j)%4],X-1.3+j*.86,y+.9,Z,.42,.4,.42,0,j)}
+     // Washing. By six o'clock it will belong to somebody else.
+     const Z=z-d*.08;if(D.free(x-w*.24,Z,1)&&D.free(x+w*.04,Z,1)){for(const e of [-w*.24,w*.04])D.box(0x7a7f84,x+e,y+1.5,Z,.14,3,.14);D.box(0xe9e2d0,x-w*.1,y+2.9,Z,w*.28,.05,.05);for(let i=0;i<6;i++)D.box([0xf4ecdc,0xd8685a,0x6aa4c4,0xf0c85a,0xf4ecdc,0x8ab07a][i],x-w*.21+i*w*.044,y+2.2,Z,1.3,1.2+(i%2)*.4,.05)}}
+    else for(let i=0;i<4;i++){const X=x-w*.36+i*w*.24,Z=z-d*.2;if(!D.free(X,Z,2))continue;if(i%2){D.box(0x3f6f52,X,y+.95,Z,3.6,1.6,1.8);D.box(0x26302c,X,y+1.82,Z,3.7,.14,1.9);D.box(0xb08a54,X+2.6,y+.5,Z+.2,1.2,1,1.1,0,.3)}else{for(let j=0;j<3;j++)D.box([0xb08a54,0xc49a62,0x9a7a4a][j],X+j*1.3-1.3,y+.5,Z,1.1,1,1.1,0,j*.4);D.box(0xb08a54,X-.6,y+1.4,Z,1,.8,1,0,.5)}}}
+   D.many('SKPARKED',0,l,{falls:.9,r:4})}
+  // Trees along the avenues. They fall down like anybody would.
+  for(const x of C)for(const z of C)for(const s of [-1,1])for(const e of [-1,1]){const u=x+e*(12+R(++n)*9),v=z+s*30.6;if(skip(x,z)||!D.free(u,v,2.2)||R(++n)<(D.lean?.6:.24))continue;D.tree(n%4,u,v,.44+R(n)*.12,[0xc8d0a4,0xd8d4a8,0xb8c89c][n%3]);D.box(0x3f3a36,u,H(u,v)+.16,v,2,.12,2)}
+}
+// The city that nobody can reach, in this county's own distance colours. Gives back its lit windows, for the plan's `far`.
+function skyCity(D,{tones=[0x4c646c,0x566e74,0x425a64,0x60757a],near=SKY_BACK.near,far=SKY_BACK.far}={}){
+  const R=D.rnd,H=D.H,q=Math.PI/2,lamp=[],pick=['#ffcf78','#ffe0a8','#ffbf62','#d6e8ff'];for(let k=0;k<5;k++)D.many('SKBLOCK',k,near.filter(b=>b.k===k).map(b=>({...b})),{shadow:false});
+  if(!D.lean)for(const b of near){const [w,d,h]=SKY_SIZE[b.k],y=H(b.x,b.z);for(const [f,L,o] of [[0,w,d],[Math.PI,w,d],[q,d,w],[-q,d,w]])for(let j=0;j*3.1+4<h;j++)for(let i=0;i<4;i++)if(R(b.x+i*3+j*7+f)<.42){const u=(i-1.5)*L/4.6,s=Math.sin(f),c=Math.cos(f);lamp.push([b.x+u*c+(o/2+.1)*s,y+(3+j*3.1)*b.sy,b.z-u*s+(o/2+.1)*c,L/4.6-.6,1.2*b.sy,pick[(i+j)%4],.62,f])}}
+  const box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),fm=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveMap:skyFarLit(),emissiveIntensity:1.5}),T=tones;const tall=[];for(const b of far){tall.push({x:b.x,z:b.z,y:-3,ry:b.ry,sx:b.w,sy:b.h,sz:b.d,tint:T[Math.floor(b.top*4)]});if(b.top>.3)tall.push({x:b.x,z:b.z,y:b.h-4,ry:b.ry,sx:b.w*.6,sy:b.h*.16,sz:b.d*.6,tint:T[Math.floor(b.top*7)%4]});if(b.top>.72)tall.push({x:b.x,z:b.z,y:b.h*1.1,ry:b.ry,sx:1,sy:b.h*.24,sz:1,tint:T[2]})}
+  const skyline=D.many(box,0,tall,{mat:fm,shadow:false});skyline.receiveShadow=false;
+  return lamp
+}
+// Steam from the street, because there is always steam from the street.
+function skySteam(D,spots,color=0xc4d2d4){
+  const H=D.H,vents=spots.slice(0,D.lean?4:10),puffs=5;const steam=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:lcSoft,color:color,transparent:true,opacity:.26,depthWrite:false}),vents.length*puffs);steam.frustumCulled=false;steam.renderOrder=-.4;D.add(steam);for(const [x,z] of vents)D.drum(0x2b3036,x,H(x,z)+.2,z,1,1,.16,12);
+  return {steam,vents,puffs}
+}
+function skySteamTick(L,t){
+  const q=lcDummy;let n=0;for(const [i,[x,z]] of L.vents.entries())for(let k=0;k<L.puffs;k++){const u=(t*.16+k/L.puffs+i*.37)%1;q.position.set(x+Math.sin(u*5+i)*1.4+u*u*7,terrainHeightAt(x,z)+.6+u*11,z);q.quaternion.copy(camera.quaternion);q.scale.setScalar((2.4+u*8)*Math.min(1,u*6)*(1-u*u));q.updateMatrix();L.steam.setMatrixAt(n++,q.matrix)}L.steam.instanceMatrix.needsUpdate=true;
+}
 COUNTY_KITS[7]={
  id:'downtown-core',seed:1931,tall:true,power:'METRO LIGHT & POWER',coat:1,reach:240,drive:[-240,240,-240,240],rides:[6,0,6,7,2,6,1,6,7,3],
  quarters:['FINANCIAL ROW','THEATRE ROW','TRANSIT CONCOURSE','TOWER PLAZA'],
@@ -13107,31 +13154,7 @@ COUNTY_KITS[7]={
  glow:[],
  dress(D){
   const P=D.paver,H=D.H,R=D.rnd,q=Math.PI/2,C=[-200,-120,-40,40,120,200],half=r=>Math.abs(r)>=160?4.7:6.7,curb=0xb9b8ae,slab=0x9b9d96;
-  // Pavements all round every block, kerb first, and stripes to be hit on.
-  for(const x of C)for(const z of C){const w=x-40+half(x-40),e=x+40-half(x+40),n=z-40+half(z-40),s=z+40-half(z+40);for(const u of [n+2.1,s-2.1])P.walk(false,u,w+4.2,e-4.2,slab,2);for(const u of [w+2.1,e-2.1])P.walk(true,u,n,s,slab,2);for(const [a,b,c,d] of [[w,n,e,n+.34],[w,s-.34,e,s],[w,n,w+.34,s],[e-.34,n,e,s]])P.flat(curb,1,a,b,c,d,.3)}
-  for(const x of [-160,-80,0,80,160])for(const z of [-160,-80,0,80,160]){const a=half(x),b=half(z);for(const s of [-1,1]){P.zebra(true,x+s*(a+1.9),z,lcLaneHalf(z),0xd2cfc0);if(z!==80)P.zebra(false,z+s*(b+1.9),x,lcLaneHalf(x),0xd2cfc0)}}
-  // What stands on a pavement: hydrants, bins, benches, meters, planters, papers.
-  const at=(x,z,r,f)=>{if(D.free(x,z,r))f(x,H(x,z)+.1,z)};let n=0;
-  for(const x of C)for(const z of C)for(const s of [-1,1])for(let k=0;k<7;k++){const u=x-27+k*9+R(++n)*4,v=z+s*(z===40&&s>0||z===120&&s<0?25.6:31.5),t=(n*7+k)%6;
-   if(t===0)at(u,v,.4,(X,Y,Z)=>{D.drum(0xc8392a,X,Y+.6,Z,.26,.32,1.1,7);D.ball(0xc8392a,X,Y+1.2,Z,.28,.24,.28)});
-   else if(t===1)at(u,v,.5,(X,Y,Z)=>{D.drum(0x3f6a58,X,Y+.6,Z,.42,.36,1.2,8);D.drum(0x26302c,X,Y+1.24,Z,.46,.46,.12,8)});
-   else if(t===2)at(u,v,1.4,(X,Y,Z)=>{D.box(0x9a6335,X,Y+.7,Z,2.4,.14,.7);D.box(0x9a6335,X,Y+1.15,Z-s*.3,2.4,.5,.1);for(const e of [-1,1])D.box(0x33363e,X+e*.9,Y+.35,Z,.12,.7,.6)});
-   else if(t===3)at(u,v,1.2,(X,Y,Z)=>{D.box(0xb0a690,X,Y+.45,Z,2,.9,1);D.ball([0x5f8f3f,0x7da044][n%2],X-.4,Y+1.15,Z,.6,.55,.5,0,n);D.ball(0x4d7a2c,X+.45,Y+1.1,Z,.55,.5,.5,0,n+2)});
-   else if(t===4)for(let j=0;j<2;j++)at(u+j*3,v,.2,(X,Y,Z)=>{D.box(0x5a6068,X,Y+.6,Z,.09,1.2,.09);D.box(0x7f8a90,X,Y+1.35,Z,.24,.44,.2)});
-   else at(u,v,.6,(X,Y,Z)=>{for(let j=0;j<3;j++)D.box([0xc8402f,0x3f78ad,0xe0a030][j],X+(j-1)*.62,Y+.5,Z,.54,1,.5)})}
-  // Alleys: skips, crates, a car nobody admits to, and washing.
-  for(const x of C)for(const z of C)for(let k=0;k<4;k++){const u=x-22+R(++n)*44,v=z-8+R(++n)*14;if(SKY_LOTS.some(l=>Math.abs(l[1]-u)<l[3]/2+1&&Math.abs(l[2]-v)<l[4]/2+1))continue;at(u,v,2.2,(X,Y,Z)=>{const t=n%4;if(t===0){D.box(0x3f6f52,X,Y+.9,Z,3.2,1.5,1.7);D.box(0x26302c,X,Y+1.72,Z,3.3,.12,1.8)}else if(t===1){D.box(0xb08a54,X,Y+.6,Z,1.4,1.1,1.2,0,n);D.box(0xc49a62,X+.9,Y+.4,Z+.6,.9,.8,.9,0,n+1);D.box(0xb08a54,X,Y+1.5,Z,.9,.7,.8,0,n+2)}else if(t===2){D.box(0x8f9a9c,X,Y+.6,Z,1.8,1,1.2);D.drum(0x717c80,X,Y+1.2,Z,.5,.5,.14,10)}else for(let j=0;j<4;j++)D.ball([0x2b2832,0x3a3448][j%2],X+(j%2)*.9,Y+.4,Z+(j>>1)*.8,.55,.5,.55,0,j)})}
-  {const l=[],paint=[0xc8463a,0x4a86b8,0xd8d4c8,0x6f9a5a,0xe0a83c,0x5a6a74,0x8a4a62,0x2f9088,0xb4bcc0];let m=0;
-   for(const [k,x,z,w,d] of SKY_LOTS){const y=H(x,z);
-    if(k==='cars'){const s=Math.round(w/3.7);for(const e of [-1,1])for(let i=0;i<s;i++){if(R(++m)<(D.lean?.62:.38))continue;const X=x+(i+.5-s/2)*3.7,Z=z+e*(d/2-3);if(D.free(X,Z,1.6))l.push({x:X,z:Z,ry:(e>0?0:Math.PI)+(R(m)-.5)*.06,tint:paint[m%9]})}}
-    else if(k==='yard'){for(let i=0;i<5;i++){const X=x+(i-2)*w*.21,Z=z+(i%2?-1:1)*d*.3;if(D.free(X,Z,2))i===2?(D.box(0x9a6335,X,y+.95,Z,2.6,.14,1.1),D.box(0x9a6335,X,y+.55,Z+.95,2.6,.12,.4),D.box(0x9a6335,X,y+.55,Z-.95,2.6,.12,.4),D.box(0x7a4f2a,X,y+.45,Z,.2,.9,1.6)):D.tree((i+m)%4,X,Z,.5+R(++m)*.16,[0xc8d4a0,0xdcd8a4][i%2])}
-     for(let i=0;i<3;i++){const X=x-w*.3+i*w*.3,Z=z+d*.36*(i%2?1:-1);if(!D.free(X,Z,1.4))continue;D.box(0x8a6a44,X,y+.4,Z,3.6,.6,1.3);for(let j=0;j<4;j++)D.ball([0x5f9a3f,0xd8483a,0x7db04a,0xe8a83c][(i+j)%4],X-1.3+j*.86,y+.9,Z,.42,.4,.42,0,j)}
-     // Washing. By six o'clock it will belong to somebody else.
-     const Z=z-d*.08;if(D.free(x-w*.24,Z,1)&&D.free(x+w*.04,Z,1)){for(const e of [-w*.24,w*.04])D.box(0x7a7f84,x+e,y+1.5,Z,.14,3,.14);D.box(0xe9e2d0,x-w*.1,y+2.9,Z,w*.28,.05,.05);for(let i=0;i<6;i++)D.box([0xf4ecdc,0xd8685a,0x6aa4c4,0xf0c85a,0xf4ecdc,0x8ab07a][i],x-w*.21+i*w*.044,y+2.2,Z,1.3,1.2+(i%2)*.4,.05)}}
-    else for(let i=0;i<4;i++){const X=x-w*.36+i*w*.24,Z=z-d*.2;if(!D.free(X,Z,2))continue;if(i%2){D.box(0x3f6f52,X,y+.95,Z,3.6,1.6,1.8);D.box(0x26302c,X,y+1.82,Z,3.7,.14,1.9);D.box(0xb08a54,X+2.6,y+.5,Z+.2,1.2,1,1.1,0,.3)}else{for(let j=0;j<3;j++)D.box([0xb08a54,0xc49a62,0x9a7a4a][j],X+j*1.3-1.3,y+.5,Z,1.1,1,1.1,0,j*.4);D.box(0xb08a54,X-.6,y+1.4,Z,1,.8,1,0,.5)}}}
-   D.many('SKPARKED',0,l,{falls:.9,r:4})}
-  // Trees along the avenues. They fall down like anybody would.
-  for(const x of C)for(const z of C)for(const s of [-1,1])for(const e of [-1,1]){const u=x+e*(12+R(++n)*9),v=z+s*30.6;if(!D.free(u,v,2.2)||R(++n)<(D.lean?.6:.24))continue;D.tree(n%4,u,v,.44+R(n)*.12,[0xc8d0a4,0xd8d4a8,0xb8c89c][n%3]);D.box(0x3f3a36,u,H(u,v)+.16,v,2,.12,2)}
+  skyStreets(D,{lots:SKY_LOTS});
   // The park to the south, and the one in the middle.
   for(let i=0,m=0;i<500&&m<(D.lean?30:D.full?86:60);i++){const u=-390+R(i*3.3+1)*780,v=252+R(i*5.1+4)*140;if(!D.free(u,v,5))continue;D.tree(i%4,u,v,.8+R(i+.6)*.5,[0xc4d0a0,0xb4c494,0xd4d4a4][i%3]);m++}
   for(const [x,z,a] of [[-50,33,.7],[-30,33,-.7],[-50,47,2.4],[-30,47,-2.4],[106,132,.5],[134,132,-.5],[28,146,.9],[52,146,-.9]]){const h=H(x,z);D.box(0x9a6335,x,h+.8,z,2.8,.16,.8,0,a);D.box(0x9a6335,x-Math.sin(a)*.36,h+1.3,z-Math.cos(a)*.36,2.8,.6,.1,0,a);for(const e of [-1,1])D.box(0x33363e,x+e*Math.cos(a),h+.4,z-e*Math.sin(a),.14,.8,.7,0,a)}
@@ -13148,25 +13171,20 @@ COUNTY_KITS[7]={
   // The El carries on out of town at both ends, past everything anybody can reach.
   {const l=[];for(let k=-6;k<24;k++){const x=-240+(k+.5)*SKY_EL.span;if(Math.abs(x)>241&&Math.abs(x)<420)l.push({x,z:SKY_EL.z,up:0})}D.many('SKEL',0,l,{shadow:false})}
   // The rest of the city.
-  const lamp=this.far=[],pick=['#ffcf78','#ffe0a8','#ffbf62','#d6e8ff'];for(let k=0;k<5;k++)D.many('SKBLOCK',k,SKY_BACK.near.filter(b=>b.k===k).map(b=>({...b})),{shadow:false});
-  if(!D.lean)for(const b of SKY_BACK.near){const [w,d,h]=SKY_SIZE[b.k],y=H(b.x,b.z);for(const [f,L,o] of [[0,w,d],[Math.PI,w,d],[q,d,w],[-q,d,w]])for(let j=0;j*3.1+4<h;j++)for(let i=0;i<4;i++)if(R(b.x+i*3+j*7+f)<.42){const u=(i-1.5)*L/4.6,s=Math.sin(f),c=Math.cos(f);lamp.push([b.x+u*c+(o/2+.1)*s,y+(3+j*3.1)*b.sy,b.z-u*s+(o/2+.1)*c,L/4.6-.6,1.2*b.sy,pick[(i+j)%4],.62,f])}}
-  const box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),fm=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveMap:skyFarLit(),emissiveIntensity:1.5}),T=[0x4c646c,0x566e74,0x425a64,0x60757a];const tall=[];for(const b of SKY_BACK.far){tall.push({x:b.x,z:b.z,y:-3,ry:b.ry,sx:b.w,sy:b.h,sz:b.d,tint:T[Math.floor(b.top*4)]});if(b.top>.3)tall.push({x:b.x,z:b.z,y:b.h-4,ry:b.ry,sx:b.w*.6,sy:b.h*.16,sz:b.d*.6,tint:T[Math.floor(b.top*7)%4]});if(b.top>.72)tall.push({x:b.x,z:b.z,y:b.h*1.1,ry:b.ry,sx:1,sy:b.h*.24,sz:1,tint:T[2]})}
-  const skyline=D.many(box,0,tall,{mat:fm,shadow:false});skyline.receiveShadow=false;
+  this.far=skyCity(D);
   // Aircraft lights, on anything that could be mistaken for the sky.
   D.lights([...SKY_BACK.far.filter(b=>b.h>62).map(b=>[b.x,b.h*1.34+2,b.z,0xff5a3c])],15,.8);
-  // Steam from the street, because there is always steam from the street.
-  const vents=[[-84,-36],[4,-124],[76,-44],[-4,36],[84,36],[-76,124],[156,-124],[-156,-44],[4,-196],[164,44]].slice(0,D.lean?4:10),puffs=5;const steam=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:lcSoft,color:0xc4d2d4,transparent:true,opacity:.26,depthWrite:false}),vents.length*puffs);steam.frustumCulled=false;steam.renderOrder=-.4;D.add(steam);for(const [x,z] of vents)D.drum(0x2b3036,x,H(x,z)+.2,z,1,1,.16,12);
+  const steam=skySteam(D,[[-84,-36],[4,-124],[76,-44],[-4,36],[84,36],[-76,124],[156,-124],[-156,-44],[4,-196],[164,44]]);
   // The train, four cars and full.
   const cars=4,body=new THREE.InstancedMesh(lcGeo('SKTRAIN',0),lcMany,cars),lit=new THREE.InstancedMesh(lcGeo('SKTRLIT',0),new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),cars);body.castShadow=D.config.shadows;for(const m of [body,lit]){m.frustumCulled=false;D.add(m)}
   const wash=targets.filter(t=>t.meshData.kind==='SKGLASS'&&[0,1].includes(t.meshData.lc[1])||t.meshData.kind==='SKSLAB'&&t.meshData.lc[1]===2).slice(0,D.lean?1:4).map((t,i)=>{const m=lcKitMesh('SKWASH');m.castShadow=false;t.meshData.group.add(m);return {t,m,i,d:(LC_SK_DEEP[t.meshData.lc[0]]||[15])[t.meshData.lc[1]]||15}});
-  this.live={steam,vents,puffs,body,lit,cars,x:-150,v:1,wait:0,wash}
+  this.live={...steam,body,lit,cars,x:-150,v:1,wait:0,wash}
  },
  // Window cleaners hang off the front of their building, and get off the usual way.
  aboard(add){for(const w of this.live.wash)add({name:'SCAFFOLD',seats:()=>[-1.9,1.7].map((x,i)=>({on:w.m,m:rideAt(x,1.1,.1,Math.PI-.3+i*.6,.92)}))},w.t,()=>!w.t.destroyed&&!(w.t.meshData.stageNow>0),w,w.t)},
  tick(dt,t){
   const L=this.live;if(!L)return;const q=lcDummy,sx=storm.pos.x,sz=storm.pos.z,on=runActive&&gameStarted;
-  // Steam.
-  let n=0;for(const [i,[x,z]] of L.vents.entries())for(let k=0;k<L.puffs;k++){const u=(t*.16+k/L.puffs+i*.37)%1;q.position.set(x+Math.sin(u*5+i)*1.4+u*u*7,terrainHeightAt(x,z)+.6+u*11,z);q.quaternion.copy(camera.quaternion);q.scale.setScalar((2.4+u*8)*Math.min(1,u*6)*(1-u*u));q.updateMatrix();L.steam.setMatrixAt(n++,q.matrix)}L.steam.instanceMatrix.needsUpdate=true;
+  skySteamTick(L,t);
   // The window cleaners go up and down, and the closer the weather the more they swing.
   for(const w of L.wash){const g=w.t.meshData;w.m.visible=!w.t.destroyed&&!(g.stageNow>0);if(!w.m.visible)continue;const near=rideNear(w.t.x,w.t.z),h=(g.tall?.H||40);const y=h*.52+h*.3*Math.sin(t*.11+w.i*2),tip=g.tall?.lean.value;w.m.position.set(Math.sin(t*.7+w.i)*(.1+1.6*near*near)+(tip?tip.x*y*.025:0),y,w.d/2+1.5+.7*near*Math.abs(Math.sin(t*1.9+w.i))+(tip?tip.y*y*.025:0));w.m.rotation.z=(.02+.16*near*near)*Math.sin(t*1.7+w.i)}
   // The 5:15. It keeps away from the storm and does not look down.
@@ -13178,6 +13196,931 @@ COUNTY_KITS[7]={
  }
 };
 const LC_SK_DEEP={SKGLASS:SKY_GLASS.map(s=>s.tiers[0][1]),SKSLAB:SKY_SLAB.map(s=>s.tiers[0][1])};
+// [SW:COUNTY:RAIL] Grand Central: a switching yard, a roundhouse, nine tracks, two clocks and a very long roof.
+// ---- Things that run on rails. All of it lies along X, wheels at y = 0, and 13.4 from one coupling to the next. ----------
+const GC_STONE=0xdccba6,GC_SHADE=0xb39f7c,GC_BRICK=0x9a4a36,GC_BRASS=0xe0ab40,GC_COPPER=0x55a08c,GC_IRON=0x33363f,GC_SOOT=0x25232b;
+// Two bogies, a floor and a coupling at each end.
+function gcTruck(K,L=12.4,at=4.1,y=1.35){
+ const {B,P}=K,q=Math.PI/2,w=new THREE.CylinderGeometry(.5,.5,.22,8,1,true),face=new THREE.CircleGeometry(.5,8);
+ for(const x of [-at,at]){B(GC_SOOT,x,.86,0,2.9,.44,1.9);for(const e of [-.85,.85])for(const z of [-.84,.84]){P(w,0x595c66,x+e,.5,z,1,1,1,q,0,0);P(face,0x595c66,x+e,.5,z*1.131,1,1,1,0,z>0?0:Math.PI,0)}for(const z of [-1,1])B(0x3f424b,x,.62,z*1.02,2.5,.26,.12)}
+ B(0x3a3c45,0,y,0,L,.34,2.5);for(const e of [-1,1]){B(GC_SOOT,e*(L/2+.42),1.15,0,.9,.26,.34);B(0x3a3c45,e*(L/2-.1),1,0,.2,.7,2.3)}
+}
+const gcSpill=(K,cols,L,seed,n=11)=>{const r=i=>lcRand(i*3.3+seed);for(let k=0;k<n;k++)K.B(cols[k%cols.length],(r(k)-.5)*L,1.1+r(k+3)*1.3,(r(k+6)-.5)*6.4,k%3?1.8+r(k+9)*2:3.6+r(k+9),.18,k%3?.9:2.2,.6*(r(k+1)-.5),k*1.3,.6*(r(k+4)-.5))};
+// Eight kinds of freight. No two railroads agree about the colours.
+const GC_FREIGHT=[['box',0x9e4630],['box',0x3f7466],['reefer',0xe6b13f],['tank',0x3a3d48],['hopper',0x6f757c],['flat',0x4b4f58],['gondola',0x4a6f93],['caboose',0xc0392b],['box',0xc77a3a],['tank',0xd9d6c8]];
+LC_MORE.GCCAR=(K,i,stage)=>{
+ const {B,D,P,F}=K,q=Math.PI/2,[kind,c]=GC_FREIGHT[i],L=12.4,dk=lcTint(c,-.28),lt=lcTint(c,.2),rag=stage===2,rec=tallRec('GCCAR',i,stage);rec.top=5;gcTruck(K,L);
+ if(stage===3){gcSpill(K,[c,dk,kind==='box'||kind==='reefer'?0xb98a52:0x6d7078,lt],L,i*7);if(kind==='hopper')for(let k=0;k<7;k++)F(GC_SOOT,(k-3)*1.6,1.1,2.2+lcRand(k)*2,.9,.6,.8,0,k,0);return}
+ if(kind==='box'||kind==='reefer'){
+  const h=stage===2?1.5:3.3;B(c,0,1.5+h/2,0,L-.3,h,2.9);
+  if(rag){for(let k=0;k<7;k++)B([c,dk,0xb98a52][k%3],-5.2+k*1.7,3.2+lcRand(k+i)*.8,(k%2?1:-1)*1.36,1.6,1+lcRand(k)*1.5,.14,(lcRand(k+4)-.5)*.4,0,(lcRand(k+2)-.5)*.3);for(let k=0;k<4;k++)B(0xc79a5e,-3.6+k*2.2,3.3,(k%2-.5)*.9,1.4,1.2,1.3,0,k*.4,0);return}
+  for(const z of [-1,1]){for(let k=0;k<11;k++){const x=-5.7+k*1.14;if(Math.abs(x)>1.8)B(dk,x,3.15,z*1.48,.12,3.1,.1)}B(lt,z*.2+(stage?1.7:0),3.05,z*1.56,2.7,2.85,.12);B(dk,0,4.62,z*1.56,5.6,.14,.16);B(dk,0,1.62,z*1.5,L-.4,.2,.12);B(0xd8ddd8,z*.2+(stage?1.7:0)-1.1,2.7,z*1.64,.1,1.1,.06);if(stage)B(0x17131c,-.6,3.05,z*1.51,2.2,2.8,.06)}
+  if(!stage){B(0x8f9598,0,4.88,0,L-.1,.2,3.1);for(let k=0;k<9;k++)B(0x7c8285,-5.6+k*1.4,5.02,0,.1,.1,3.05);B(0x6b5a48,0,5.14,0,L-.4,.1,.7);if(kind==='reefer')for(const e of [-1,1])for(const z of [-.9,.9])B(0x7c8285,e*5,5.12,z,1.3,.18,.8)}
+  else{B(0x8f9598,-2.2,4.88,0,7.6,.2,3.1);B(0x8f9598,3.4,5.15,.5,4.4,.18,2.9,.18,.16,.14)}
+  for(const z of [-1,1])for(let k=0;k<5;k++)B(0xd8ddd8,z*(L/2-.6),1.9+k*.62,z*1.54,.7,.07,.08)
+ }else if(kind==='tank'){
+  if(rag){B(dk,0,1.9,0,L-1.4,.5,1.4);P(new THREE.CylinderGeometry(1.5,1.5,5,14,1,true),c,-2.8,2.9,.2,1,1,1,0,.16,q);B(GC_SOOT,.4,2.5,.5,2,1.2,.9,.3,.4,.2);return}
+  P(new THREE.CylinderGeometry(1.5,1.5,L-1.8,14,1,true),c,0,3.05,0,1,1,1,0,0,q);for(const e of [-1,1])P(new THREE.SphereGeometry(1.5,14,3,0,Math.PI*2,0,q),c,e*(L/2-.9),3.05,0,1,.36,1,0,0,-e*q);for(let k=-1;k<=1;k++)P(new THREE.CylinderGeometry(1.55,1.55,.18,14,1,true),dk,k*3.4,3.05,0,1,1,1,0,0,q);
+  B(i===9?0xc8392a:GC_BRASS,0,3.05,1.48,L-3,.4,.08);B(i===9?0xc8392a:GC_BRASS,0,3.05,-1.48,L-3,.4,.08);if(!stage){D(c,0,4.8,0,.72,.8,.8,12);D(dk,0,5.26,0,.5,.5,.16,12)}for(const z of [-1,1]){B(0xc9cfd0,0,2.45,z*1.72,L-2,.07,.07);for(let k=0;k<6;k++)B(0xc9cfd0,-4.8+k*1.92,1.95,z*1.72,.06,1.1,.06)}for(let k=0;k<8;k++)B(0xc9cfd0,.9,1.8+k*.4,1.66-.05*Math.max(0,k-4),.6,.06,.07)
+ }else if(kind==='hopper'){
+  const h=rag?1.2:2.7;B(c,0,2.1+h/2,0,L-.5,h,2.9);for(let k=0;k<3;k++)P(ctyPrism,dk,-3.6+k*3.6,2.2,0,3.2,-1,2.4);for(let k=0;k<10;k++)for(const z of [-1.5,1.5])B(dk,-5.4+k*1.2,2.1+h/2,z,.14,h,.12);for(const z of [-1.46,1.46])B(lt,0,2.15+h,z,L-.4,.2,.2);
+  if(!rag)for(let k=0;k<6;k++)F(k%2?0x1f1d24:0x2e2b33,-4.6+k*1.85,4.8,(k%2-.5)*.5,1.3,.62+.2*lcRand(k),1.3,0,k,0);else for(let k=0;k<6;k++)F(0x1f1d24,-5+k*2,2.6-lcRand(k),2+lcRand(k+4),.9,.6,.8,0,k,0)
+ }else if(kind==='flat'){
+  B(0x7a5c40,0,1.6,0,L-.2,.18,2.8);const box=(x,y,c,gone)=>{if(gone)return;B(c,x,y+1.2,0,5.7,2.36,2.5);for(let k=0;k<8;k++)for(const z of [-1.28,1.28])B(lcTint(c,-.2),x-2.5+k*.71,y+1.2,z,.24,2.1,.06);B(lcTint(c,.16),x,y+2.42,0,5.76,.1,2.56)};
+  box(-3,1.7,0xd2622e,rag);box(3,1.7,0x3f78ad,false);box(3,4.12,0xe6b13f,stage>0);if(rag){B(0xd2622e,-3.4,2.3,1.2,5.4,.16,2.3,.7,.2,.1);for(let k=0;k<4;k++)B(0xc79a5e,-4.4+k*1.1,2.2,-.2,1,1,1,0,k,0)}
+ }else if(kind==='gondola'){
+  for(const z of [-1.4,1.4])B(c,0,2.3,z,L-.4,rag&&z>0?.7:1.5,.18);for(const e of [-1,1])B(c,e*(L/2-.3),2.3,0,.18,1.5,2.8);for(let k=0;k<9;k++)B(dk,-5.2+k*1.3,2.3,1.52,.14,1.5,.1);
+  // Scrap. Some of it was the last storm.
+  for(let k=0;k<(rag?6:15);k++)B([0x8a4f34,0x9aa4a8,0xc8452e,0x4f7f8c,0xb0a690][k%5],(lcRand(k+i)-.5)*10.6,2.7+lcRand(k+3)*.8,(lcRand(k+5)-.5)*1.9,1.2+lcRand(k+7)*1.8,.3+lcRand(k+2)*.7,.5+lcRand(k),(lcRand(k+1)-.5),k,(lcRand(k+8)-.5));P(new THREE.TorusGeometry(.8,.2,6,14),0x3a3d48,3.2,3.7,.2,1,1,1,.9,.3,0)
+ }else{
+  const h=rag?1.2:2.5;B(c,0,1.6+h/2,0,L-3,h,2.8);for(const e of [-1,1])for(const z of [-1.3,1.3])B(GC_BRASS,e*(L/2-.2),2.2,z,.1,1.3,.1);for(const e of [-1,1])B(GC_BRASS,e*(L/2-.2),2.86,0,.1,.1,2.7);if(rag){B(0x3a3c45,1,3,.6,7,.18,2.7,.24,.1,.16);return}
+  B(0x3a3c45,0,4.26,0,L-.8,.22,3.1);for(const z of [-1,1])for(const x of [-3.2,0,3.2]){B(0xffebbb,x,2.95,z*1.42,1.4,1.24,.08);B(stage&&x>0?0x17131c:0x28495a,x,2.95,z*1.47,1.05,.92,.08)}
+  if(!stage){B(c,.6,4.98,0,3,1.3,2.5);B(0x3a3c45,.6,5.72,0,3.6,.2,3);for(const z of [-1,1])for(const e of [-.7,.7])B(0x28495a,.6+e,5.05,z*1.28,.9,.7,.06);D(0x3a3c45,-3.4,4.9,.7,.16,.16,1.3,7);for(const e of [-1,1])for(const z of [-1.3,1.3])B(0x3a3c45,e*(L/2-.5),3.1,z,.1,2.2,.1)}
+ }
+};
+// The good trains. 0 is mostly mahogany, 1 is mostly chromium, 2 is where dinner happens.
+LC_MORE.GCPULLCAR=(K,i,stage)=>{
+ const {B,P,D}=K,c=[0x7a2f33,0xb9c4c8,0x2f5f55][i%3],band=[GC_BRASS,0x2f6fa0,GC_BRASS][i%3],L=12.6,rec=tallRec('GCPULLCAR',i%3,stage);rec.top=5;gcTruck(K,L,4.3,1.3);
+ if(stage===3){gcSpill(K,[c,band,0xd8cfbc,0x28495a],L,i*5+2,13);for(let k=0;k<3;k++){B(0xb8443a,-4+k*4,1.1,2.6+k%2,1.3,.4,1);B(0xb8443a,-4+k*4,1.6,2.1+k%2,1.3,.9,.2)}return}
+ const h=stage===2?1.3:2.7;B(c,0,1.4+h/2,0,L,h,2.9);B(band,0,1.8,0,L+.04,.14,2.96);if(stage===2){for(let k=0;k<8;k++)B([c,0xd8cfbc][k%2],-5.4+k*1.5,3+.4*lcRand(k),(k%2?1:-1)*1.36,.5,1.2+lcRand(k+2),.14,0,0,(lcRand(k)-.5)*.5);B(0x8f9598,1.4,3.2,.5,8,.2,2.7,.2,.1,.1);for(let k=0;k<4;k++)B(0xb8443a,-4.2+k*2.6,2.9,-.3,.9,.9,1.6);return}
+ B(band,0,3.96,0,L+.04,.12,2.96);for(const z of [-1,1]){for(let k=0;k<8;k++){const x=-4.72+k*1.35,out=stage&&k%3===1;B(out?0x17131c:0x28495a,x,3,z*1.46,1.02,1.1,.07);if(!out)rec.win.push([x,3,z*1.52,z>0?0:Math.PI,.94,1,'#ffdf9e',.92])}for(const e of [-1,1])B(lcTint(c,-.3),e*5.8,2.6,z*1.46,.8,2.2,.07)}
+ if(i%3===1)for(let k=0;k<3;k++)for(const z of [-1,1])B(0x98a4a9,0,2.05+k*.14,z*1.47,L-.4,.05,.05);
+ if(stage===0){P(ctyArch,0x5e6166,0,4,0,1.5,.8,L,0,Math.PI/2,0);B(0x4a4d53,0,4.72,0,L-2,.4,1.2);for(let k=0;k<5;k++)B(0x7f868b,-4+k*2,4.96,0,.7,.16,.8)}else{P(ctyArch,0x5e6166,-3,4,0,1.5,.8,L/2,0,Math.PI/2,0);B(0x5e6166,3.4,4.3,.6,5,.18,2.8,.3,.12,.1)}
+ for(const e of [-1,1])B(0x3a3c45,e*(L/2+.2),2.7,0,.5,2.5,1.2)
+};
+// A switcher: short, square and in charge.
+LC_MORE.GCLOCOCAR=(K,i,stage)=>{
+ const {B,D,P}=K,y=[0xe39a2c,0x3f6f93][i%2],r=0x33363f,L=11.6,rec=tallRec('GCLOCOCAR',i%2,stage);rec.top=5;gcTruck(K,L,3.7,1.4);B(y,0,1.75,0,L,.3,3);for(const e of [-1,1])for(let k=0;k<4;k++)B(k%2?GC_SOOT:0xf4d23c,e*(L/2+.06),1.2,-1.1+k*.74,.1,.9,.74);
+ if(stage===3){gcSpill(K,[y,r,0x8f9598],L,i+40);D(0x6d7078,-1,1.7,0,1,1,2,10);return}
+ const h=stage===2?1.1:2.2;B(y,-1.7,1.9+h/2,0,7.4,h,2);if(stage<2){B(r,-1.7,4.2,0,7,.2,1.7);for(let k=0;k<6;k++)for(const z of [-1,1])B(lcTint(y,-.3),-4.6+k*1.1,3.1,z*1.02,.7,1.3,.06);D(r,-3.4,4.7,0,.32,.4,.9,8);D(r,-.6,4.5,0,.5,.5,.5,10);B(0xfff3c0,-5.44,3.6,0,.08,.4,.8);B(y,3.4,3.4,0,2.9,3.2,2.9);B(stage?0x17131c:0x28495a,3.4,4.1,1.48,1.9,1.1,.06);B(0x28495a,3.4,4.1,-1.48,1.9,1.1,.06);B(0x28495a,1.92,4.3,0,.06,.8,2.2);if(!stage){B(r,3.4,5.1,0,3.5,.22,3.3);B(0xff8a3a,3.4,5.36,0,.4,.34,.4)}else B(r,3,5.2,.6,3.4,.2,3.1,.2,.2,.24)}
+ else{B(0x6d7078,-2,3.4,0,4,.9,1.2);B(y,3.4,2.4,-1.3,2.8,1.4,.16);B(r,2.4,2.6,1.4,3.2,.2,2.6,.5,.3,.2)}
+ for(const z of [-1.4,1.4]){B(0xf6f0dc,-1.8,2.9,z,7.6,.08,.08);for(let k=0;k<5;k++)B(0xf6f0dc,-5.4+k*1.8,2.4,z,.07,1,.07)}
+};
+// Steam. num 0 is black and works for a living; 1 is the retired one in the park, blue, and never forgiven for it.
+const gcEngine=(K,c,trim,o={})=>{
+ const {B,D,P,R}=K,q=Math.PI/2,bk=GC_SOOT,s=o.s||1,rod=0xc3cacb,cyl=(r,l,x,y,z,col,n=16,r2=r)=>P(new THREE.CylinderGeometry(r2,r,l,n),col,x,y,z,1,1,1,0,0,-q),wheel=(x,r,z,col=c)=>{P(new THREE.CylinderGeometry(r,r,.24,16),col===bk?0x3c3e48:col,x,r,z,1,1,1,q,0,0);P(new THREE.CylinderGeometry(r*.8,r*.8,.27,16),0x3a3c46,x,r,z,1,1,1,q,0,0);for(let k=0;k<3;k++)B(trim,x,r,z,r*1.6,.12,.3,0,0,k*1.047);D(rod,x,r,z,.01,.01,.01,4)};
+ B(0x3a3c45,.2,1.7,0,12.4,.4,2);for(const z of [-1,1]){for(const x of [-2.6,-.2,2.2])wheel(x,1.05,z);for(const x of [4.4,5.8])wheel(x,.62,z);wheel(-4.6,.7,z);B(rod,-.2,1.05,z*1.2,5.2,.2,.1);B(rod,3.2,1.2,z*1.28,3.6,.14,.1,0,0,.06);B(bk,5,1.5,z*1.24,1.9,1,.8);B(trim,-.2,2.2,z*1.24,7.6,.14,.5)}
+ cyl(1.3,8.4,1.2,3.3,0,c);cyl(1.42,2.2,6,3.3,0,bk);cyl(1.1,.2,7.16,3.3,0,0x4a4c56);cyl(.34,.3,7.24,3.3,0,trim,12);for(const x of [-2.4,-.4,1.8,3.9])cyl(1.34,.16,x,3.3,0,trim);
+ D(bk,6.2,5.2,0,.62,.44,1.7,12);D(trim,6.2,6.1,0,.72,.66,.2,12);R(trim,2.8,4.7,0,.62,.62,.62);R(c,.4,4.6,0,.7,.55,.7);D(trim,-1.5,4.9,0,.12,.16,.8,7);B(0xfff3c0,7,4.75,0,.4,.6,.6);B(trim,6.8,4.75,0,.36,.8,.8);
+ P(ctyPrism,trim,7.6,.35,0,2.6,1.3,1.6,0,q,0);for(let k=0;k<4;k++)B(bk,7.95,.8,-.9+k*.6,.9,.14,.12,0,0,-.7);
+ B(c,-4,4,0,2.8,3.4,3);B(bk,-4.2,5.86,0,3.8,.24,3.4);B(0x28495a,-3.8,4.6,1.52,1.4,1.1,.06);B(0x28495a,-3.8,4.6,-1.52,1.4,1.1,.06);for(const z of [-1,1]){B(trim,-4,3.1,z*1.53,2.6,.1,.05);B(trim,-3.8,3.95,z*1.53,1.7,.1,.08)}for(const z of [-1.36,1.36])B(rod,1.4,3.95,z,8.2,.07,.07)
+};
+Object.assign(LC_LOW,{GCCAR:.7,GCPULLCAR:.7,GCLOCOCAR:.7,GCSTEAM:.6,GCTENDER:.6,GCTABLE:9,GCCOACH:.7,GCCOALIT:9});
+LC_MORE.GCSTEAM=K=>gcEngine(K,GC_IRON,GC_BRASS);
+LC_MORE.GCTENDER=K=>{const {B,F}=K;gcTruck(K,8.6,2.7,1.4);B(GC_IRON,0,2.8,0,8.2,2.7,2.8);B(GC_BRASS,0,3.95,0,8.24,.14,2.84);B(GC_BRASS,0,1.75,0,8.24,.12,2.84);for(let k=0;k<5;k++)F(k%2?0x17151b:0x24212a,-2.6+k*1.3,4.3,(k%2-.5)*.5,1.1,.7,1.2,0,k,0)};
+// A piece off something round, lying on its back: a few staves in a curve.
+function gcPlate(K,c,x,y,z,r,arc,long,turn,tilt=0){const n=Math.max(2,Math.round(arc*r/1.7)),k=ctyCarry(K,{p:[0,0,0],by:[x,y,z],turn:[tilt,turn,0]}),w=2*r*Math.tan(arc/n/2)*1.03;for(let i=0;i<n;i++){const a=((i+.5)/n-.5)*arc;k.B(i%2?c:lcTint(c,-.07),Math.sin(a)*r,r-Math.cos(a)*r+.15,0,w,.2,long*(.86+.14*lcRand(i+x)),0,0,a)}}
+// ---- The two that everybody came to see --------------------------------------------------------------------------
+// A clock face. It says 4:12, in bronze, because that is when the last man who knew how to wind it went for lunch.
+const gcClock=(bg='#23333a')=>(c,a)=>{const x=a*50;c.fillStyle=bg;c.fillRect(0,0,a*100,100);for(const [r,k] of [[48,'#e0ab40'],[44,'#fff3d0']]){c.fillStyle=k;c.beginPath();c.arc(x,50,r,0,7);c.fill()}const g=c.createRadialGradient(x,50,6,x,50,44);g.addColorStop(0,'#fffbe8');g.addColorStop(1,'#ffd98a');c.fillStyle=g;c.beginPath();c.arc(x,50,43,0,7);c.fill();c.fillStyle='#26303a';for(let k=0;k<12;k++){c.save();c.translate(x,50);c.rotate(k*Math.PI/6);c.fillRect(k%3?-1.2:-2.4,-41,k%3?2.4:4.8,k%3?7:11);c.restore()}for(const [t,l,w] of [[4.2/12,24,6],[12/60,36,3.8]]){c.save();c.translate(x,50);c.rotate(t*6.2832);c.beginPath();c.moveTo(-w/2,7);c.lineTo(-w*.7,-l*.7);c.lineTo(0,-l);c.lineTo(w*.7,-l*.7);c.lineTo(w/2,7);c.fill();c.restore()}c.beginPath();c.arc(x,50,4.4,0,7);c.fill()};
+// The same clock in the round, for after the lamp behind it has gone out. turn is the way it faces.
+function gcDial({P,B},x,y,z,r,turn,f=0){
+ const s=Math.sin(turn),c=Math.cos(turn),at=(u,v,o)=>[x+u*c+o*s,y+v,z-u*s+o*c],disc=new THREE.CircleGeometry(1,24);P(disc,GC_BRASS,...at(0,0,f),r*1.1,r*1.1,1,0,turn,0);P(disc,0xfff0c8,...at(0,0,f+.05),r,r,1,0,turn,0);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;B(0x26303a,...at(Math.sin(a)*r*.82,Math.cos(a)*r*.82,f+.09),r*.06,r*(k%3?.14:.24),.05,0,turn,-a)}
+ for(const [t,l,w] of [[4.2/12,.5,.13],[12/60,.76,.08]]){const a=t*6.2832;B(0x26303a,...at(Math.sin(a)*r*l*.5,Math.cos(a)*r*l*.5,f+.13),r*w,r*l,.06,0,turn,-a)}
+}
+const GC_TOWER={tiers:[[25,20,4],[16,15,9]],fl:3.3,h0:6.4,snap:.4,skin:'piers',wall:GC_STONE,trim:0xf0e2c2,trim2:0xe6d3a8,accent:0x8f5a3c,base:0x8a765a,roof:0x7d705c,gold:GC_BRASS,seed:204,odds:.66,crown(K,t,y,rec){
+ const {B,P,D,F}=K,st=0xf0e2c2,cu=GC_COPPER,q=Math.PI/2,w=15.4;
+ B(GC_STONE,0,y+7,0,w-1,13,w-1.6);B(st,0,y+.9,0,w+1.4,1.2,w+.8);B(st,0,y+13.6,0,w+2,1.3,w+1.4);for(const a of [-1,1])for(const b of [-1,1]){B(st,a*(w/2-.7),y+7,b*(w/2-1),2,13,2);B(cu,a*(w/2-.7),y+15.6,b*(w/2-1),1.7,2.8,1.7);D(GC_BRASS,a*(w/2-.7),y+17.8,b*(w/2-1),.05,.5,1.7,6)}
+ for(const [f,o] of [[0,w/2-.76],[q,w/2-.46],[-q,w/2-.46],[Math.PI,w/2-.76]]){const s=Math.sin(f),c=Math.cos(f);B(0x23333a,s*o,y+7.2,c*o,10.4,10.4,.34,0,f);gcDial(K,s*o,y+7.2,c*o,4.6,f,.2)}
+ // The bells, and the roof everybody sets their watch by, wrongly.
+ B(0x3a322c,0,y+16.6,0,7,5,7);for(const a of [-1,1])for(const b of [-1,1])B(st,a*4.1,y+17,b*4.1,1.3,6,1.3);for(const e of [-1,1])for(const f of [0,q]){const s=Math.sin(f),c=Math.cos(f);for(const u of [-1.4,1.4])B(st,s*e*4.2+u*c,y+16.8,c*e*4.2-u*s,.6,5.4,.6,0,f)}D(GC_BRASS,0,y+16.2,4.1,.5,1.15,1.7,10);B(st,0,y+20.2,0,10.6,1,10.6);
+ P(ctyHipGeo(10.6,10.6,12),cu,0,y+20.6,0,1,1,1);for(let i=1;i<5;i++)B(lcTint(cu,-.16),0,y+20.6+i*2.4,0,10.6*(1-i/5)+.34,.22,10.6*(1-i/5)+.34);for(const f of [0,q,-q]){const s=Math.sin(f),c=Math.cos(f);B(st,s*3.6,y+23,c*3.6,2,2.4,2,0,f);P(ctyPrism,cu,s*3.7,y+24.2,c*3.7,2.6,1.4,2.4,0,f,0);rec.win.push([s*4.66,y+23,c*4.66,f,1.1,1.5,'#ffd890',1])}
+ D(GC_BRASS,0,y+33.4,0,.1,.6,3.2,8);F(GC_BRASS,0,y+35.4,0,.7,.7,.7);rec.glow.push([0,y+7.2,w/2+1,19,19,'#ffd68a',0,.4],[0,y+17,5,13,10,'#ffb040',0,.34])},
+ more(K,stage,rec,o){if(o.lo||stage>1)return;const {B}=K;for(const e of [-1,1]){B(0xf0e2c2,e*9.6,21.6,7.2,3,3.2,3);B(GC_BRASS,e*9.6,24,7.2,1.6,1.6,1.6,.6,.78,.6)}}};
+LC_MORE.GCTOWER=(K,i,stage)=>{const rec=tallRec('GCTOWER',i,stage);skyTower(K,GC_TOWER,stage,rec);rec.shade.push([0,49,0,15,14,14],[0,63,0,10,12,10])};
+// The concourse: a stone front you could hang a season in, and behind it the longest skylight in the state. One pane of it is clean.
+LC_MORE.GCHALL=(K,i,stage)=>{
+ const q=Math.PI/2,rec=skyRec('GCHALL',i,stage,[0,0,-3,48,15,23],[0,15,-3,46,5,14],[0,0,5,31,20,13]),{B,D,P,F,R}=K,st=0xe8d9b6,sh=GC_SHADE,gl=0x86b9b4,rib=0x4a6a66,W=48,H=15.4;rec.top=27;rec.cut=0;
+ if(stage===3){skyHeap(K,{w:48,d:28,cols:[st,sh,gl],seed:210,tall:5.4});for(const [x,z,a,l] of [[-14,8,.3,8],[-3,10,1.2,7],[9,9,-.4,9],[17,6,.9,6]])P(lcRod,st,x,1.4,z,1,l,1,0,a,q);for(let k=0;k<7;k++)P(new THREE.TorusGeometry(6.4,.26,5,10,1.7),rib,-18+k*6,1.6,-6+lcRand(k)*3,1,1,1,.3*k,q*.7,.4);const G=ctyCarry(K,{p:[0,23,9],by:[4,-21.4,6],turn:[-1.1,.4,.2]});gcDial(G,0,23,9,2.6,0);return}
+ B(sh,0,.5,-1,W+4,1,31);for(let k=0;k<4;k++)B([0xd2c29e,0xc4b490][k%2],0,.2+k*.24,16.6-k*.7,34,.28,1.2);
+ const low=stage===2,h=low?H*.44:H,t={x:0,z:-3,w:W,d:23},X=skyWalls(K,rec,t),pane=(f,u,y,ww,hh,arch,k)=>{const out=stage&&lcRand(k*3.1+u)>.5;X.pane(f,sh,u,y,.05,ww+.9,hh+.6);X.pane(f,out?0x17131c:0x2a4654,u,y,.09,ww,hh);if(!out&&!low)X.lit(f,u,y,.13,ww-.1,hh-.1,'#ffd98f',.86)};
+ B(st,0,1+h/2,-3,W,h,23);if(low)skyTorn(K,{x:0,z:-3,w:W,d:23},1+h,[st,sh],211);else{B(0xf4e8cc,0,H+.8,-3,W+1.6,.9,24.4);B(sh,0,H+.2,-3,W+.9,.4,23.8)}
+ // The wings, three floors of ticket agents.
+ for(const e of [-1,1])for(let j=0;j<3;j++)for(let k=0;k<3;k++){const y=3.4+j*4.4;if(low&&j)continue;pane('S',e*(17.6+(k-1)*2.9),y,1.7,j===1?3.1:2.4,0,j*3+k)}
+ for(const f of ['E','W'])for(let j=0;j<3;j++)for(let k=0;k<6;k++)if(!low||!j)pane(f,(k-2.5)*3.6,3.4+j*4.4,1.8,j===1?3.1:2.4,0,j*6+k+9);for(let k=0;k<11;k++)pane('N',(k-5)*4,low?4:8,2.4,low?4:10,0,k+30);
+ // The front: three windows the size of a house, and four pairs of columns with opinions about each other.
+ const C=low?8:19.6,zf=11.4;B(st,0,1+C/2,5,31,C,12.8);if(low)skyTorn(K,{x:0,z:5,w:31,d:12.8},1+C,[st,sh],213);
+ const half=new THREE.CircleGeometry(1,14,0,Math.PI);
+ for(let k=-1;k<=1;k++){const x=k*8.9,out=stage===1&&k===1;if(low){P(skyPane,sh,x,4.6,zf+.05,6.6,7,1);P(skyPane,0x17131c,x,4.4,zf+.1,5.8,6.4,1);continue}
+  P(skyPane,0xf4e8cc,x,7.4,zf+.05,7,11.6,1);P(half,0xf4e8cc,x,13.2,zf+.05,3.5,3.5,1);P(skyPane,out?0x17131c:0x2a4654,x,7.4,zf+.1,6,11.6,1);P(half,out?0x17131c:0x2a4654,x,13.2,zf+.1,3,3,1);
+  if(!out)for(let a=0;a<3;a++)for(let b=0;b<4;b++)rec.win.push([x+(a-1)*1.96,4+b*2.6,zf+.16,0,1.76,2.36,b?'#ffd98f':'#fff0c4',1]);if(!out){rec.win.push([x,14.35,zf+.16,0,3.6,1.7,'#ffd08a',1]);for(const a of [-1,1])rec.win.push([x+a*2.2,13.9,zf+.16,0,.8,1,'#ffd08a',1])}
+  for(let a=0;a<4;a++)B(sh,x+(a-1.5)*1.96,7.6,zf+.22,.2,11.6,.14);for(let b=0;b<4;b++)B(sh,x,2.7+b*2.6,zf+.22,6,.2,.14);B(sh,x,13.2,zf+.24,6.4,.36,.2);B(0x5a3b24,x,2.7,zf+.4,4.4,3.2,.3);B(GC_BRASS,x,4.4,zf+.44,4.8,.3,.34);if(!out)rec.win.push([x,3,zf+.58,0,3.6,2,'#ffe6b0',1])}
+ for(const e of [-1,1])for(const x of [e*4.45,e*13.6])for(const o of [-.85,.85]){if(stage===1&&x>9&&o>0)continue;if(low&&(x<0||o>0)){B(st,x+o,1.8,13.4,1.3,2,1.3);continue}skyCol(K,x+o,13.4,low?9:16.4,.62,0xf4e8cc)}
+ if(!low){B(st,0,18.4,12.4,32,1.6,3.6);B(0xf4e8cc,0,19.4,12.4,33.4,.5,4.4);B(st,0,21,8.4,30,2.6,6);B(0xf4e8cc,0,22.4,8.4,31,.4,6.8);
+  // What sits on top: a clock, and a cow with wings, who is the god of something. Departures, probably.
+  B(st,0,24.2,10,8,4,2.4);const G=stage?ctyCarry(K,{p:[0,24.4,11],by:[2.6,-2.4,3.4],turn:[-.7,.3,.5]}):K;gcDial(G,0,24.4,11.24,2.5,0);if(stage)P(new THREE.CircleGeometry(2.6,20),0x17131c,0,24.4,11.22,1,1,1);
+  const g=0xc9a24e;if(!stage){R(g,0,27.7,9.8,2.5,1.3,1.2);B(g,2.6,28.9,10.2,1.5,1.4,1.2);B(g,3.5,28.6,10.2,.8,.8,.9);for(const e of [-1,1]){B(g,2.3,29.9,10.2+e*.8,.22,.8,.22);for(let k=0;k<4;k++)B(lcTint(g,.14*(k%2)),-.6-k*.75,29.4+k*.62,9.8+e*(1.1+k*.5),2.2,.34,.8,e*.5,0,-.72)}for(const x of [-1.6,1.4])B(g,x,26.6,10.8,1.7,.5,.6);for(const e of [-1,1]){R(g,e*6.4,24,10,2,1.1,1);B(g,e*8.2,24.7,10,1.1,1,.9)}}
+ }
+ // The skylight. Ribs every four paces and glass between them, in as many shades as there have been winters.
+ const r=8.2,y0=H+1,zc=-4.6,n=11,m=6;if(!low){for(let k=0;k<n;k++){const x=(k-(n-1)/2)*4.2,lost=stage&&(k===3||k===7||k===8);for(let j=0;j<m;j++){const a=(j+.5)/m*Math.PI,seg=2*r*Math.tan(q/m)*1.02,cy=Math.sin(a)*r*.94,cz=-Math.cos(a)*r,clean=k===7&&j===3||k===3&&j===4;if(lost&&!(j===0||j===m-1))continue;B(clean&&!stage?0xe9fbf8:skyMix(gl,[0x5f7f74,0xa8cfc6,0x7a8f7c][(k*5+j*3)%3],.3+.4*lcRand(k*7+j)),x,y0+cy,zc+cz,3.96,.2,seg,a-q,0)}}
+  for(let k=0;k<=n;k++){const x=(k-n/2)*4.2;for(let j=0;j<m;j++){const a=(j+.5)/m*Math.PI;B(rib,x,y0+Math.sin(a)*(r+.22)*.94,zc-Math.cos(a)*(r+.22),.34,.4,2*r*Math.tan(q/m)*1.05,a-q,0)}}
+  for(let j=1;j<m;j++){const a=j/m*Math.PI;if(!stage||j!==3)B(rib,0,y0+Math.sin(a)*(r+.24)*.95,zc-Math.cos(a)*(r+.24),46.4,.24,.24)}
+  for(const e of [-1,1]){P(new THREE.CircleGeometry(r,16,0,Math.PI),0x2a4654,e*23.12,y0,zc,1,.94,1,0,e*q,0);for(let k=-2;k<=2;k++){const hh=Math.sqrt(r*r-(k*2.7)**2)*.9;B(rib,e*23.2,y0+hh/2,zc+k*2.7,.24,hh,.24);if(!stage&&k<2)rec.win.push([e*23.3,y0+2,zc+k*2.7+1.35,e*q,2.3,3,'#ffd98f',1])}}
+  if(!stage){B(GC_COPPER,0,y0+r*.94+.5,zc,46.6,.7,1.6);for(let k=0;k<6;k++)D(GC_BRASS,(k-2.5)*8.4,y0+r*.94+1.5,zc,.05,.3,1.7,6)}}
+ else for(let k=0;k<6;k++)P(new THREE.TorusGeometry(r,.22,5,8,1.1+lcRand(k)),rib,-20+k*8,h+.6,zc,1,1,1,0,q,k%2?0:1.2);
+ if(!stage)rec.glow.push([0,9,14.4,40,22,'#ffc878',0,.34],[0,.5,22,44,14,'#ffbe6a',1,.5],[0,24.4,12,9,9,'#ffd68a',0,.3])
+};
+// ---- The yard ------------------------------------------------------------------------------------------------------
+// The roundhouse: nine doors round a turntable. The way in is to the south, and so is the way out.
+const GC_RH={z:13,r0:15.6,r1:29,n:9};
+LC_MORE.GCROUND=(K,i,stage)=>{
+ const {B,D,P}=K,{z:cz,r0,r1,n}=GC_RH,rec=skyRec('GCROUND',i,stage,[-20,0,3,14,9,16],[20,0,3,14,9,16],[0,0,-9,40,9,12]),br=GC_BRICK,dk=lcTint(br,-.3),q=Math.PI/2,rm=(r0+r1)/2,dep=r1-r0,step=Math.PI/n;rec.top=12;rec.cut=0;
+ D(0x8f877a,0,.16,cz,14.6,14.9,.5,36);D(0x3a3733,0,.3,cz,13.4,13.4,.36,36);P(new THREE.TorusGeometry(12.6,.16,4,36).rotateX(q),0xb4b9bb,0,.62,cz,1,1,1);
+ for(let k=0;k<n;k++){
+  const a=(k+.5)*step-q,s=Math.sin(a),c=-Math.cos(a),at=(r,y,u=0)=>[s*r-c*-u,y,cz+c*r+s*-u],turn=Math.atan2(-s,-c),ww=2*rm*Math.tan(step/2),wi=2*r0*Math.tan(step/2),wo=2*r1*Math.tan(step/2);
+  // A stall is two walls, a back, and a roof that lets the smoke out.
+  if(stage===3){{const [x,,z]=at(rm,0);B(0x6d675c,x,.15,z,ww+.4,.4,dep,0,turn);B(0x2e2830,x,.32,z,ww*.86,.16,dep*.9,0,turn)}for(let j=0;j<4;j++){const [x,,z]=at(r0+2+lcRand(k*4+j)*(dep-3),0,(lcRand(k+j*3)-.5)*5);B([br,0x6b5d50,dk,0xb98a52][j],x,.9+lcRand(j+k)*1.1,z,j%2?4.4:2.4,.34,j%2?.5:2.6,.5*(lcRand(k+j)-.5),k+j,.5*(lcRand(k*2+j)-.5))}if(k%2){const [x,,z]=at(r1-.4,0);B(br,x,1.7,z,wo*.5,3.2,.7,0,turn,.04)}continue}
+  const hh=stage===2?3+2*lcRand(k):8.6,[bx,,bz]=at(r1-.3,0);B(br,bx,hh/2,bz,wo,hh,.7,0,turn);
+  if(stage<2){const [mx,,mz]=at(rm+.4,0),lost=stage===1&&(k===2||k===5||k===6);if(!lost){B(0x55524f,mx,9.1,mz,ww+.5,.4,dep+.4,.09,turn);for(const u of [-1,1]){const [rx,,rz]=at(rm+.4,0,u*(ww/2-.4));B(0x43413f,rx,9.36,rz,.2,.16,dep,.09,turn)}
+     const [vx,,vz]=at(rm+1.6,0);B(0x7a6a58,vx,10.1,vz,ww*.62,1.5,3.4,0,turn);B(0x55524f,vx,11,vz,ww*.7,.24,4,0,turn);const [sx,,sz]=at(r1-3.6,0);D(0x33363f,sx,10.6,sz,.4,.55,2.6,8);D(0x33363f,sx,12,sz,.75,.5,.4,8)}
+   else for(let j=0;j<3;j++){const [rx,,rz]=at(r0+3+j*4,0);B(0xb98a52,rx,8.8,rz,ww,.3,.34,0,turn)}
+   const [tx,,tz]=at(r0,0);B(br,tx,7.9,tz,wi+.1,1.9,.8,0,turn);B(0xd8c29a,tx,8.95,tz,wi+.3,.3,1.1,0,turn);
+   // Doors: open where somebody is at home.
+   const home=k%3!==1,[dx,,dz]=at(r0+.1,0);B(home?0x1a171d:0x3f6f62,dx,3.6,dz,wi-1.2,6.8,.5,0,turn);if(!home){B(0xe8d9b6,at(r0-.2,0)[0],3.6,at(r0-.2,0)[2],.14,6.8,.1,0,turn);for(const u of [-1,1]){const [wx,,wz]=at(r0-.2,0,u*1.05);B(0x28495a,wx,5.2,wz,1.2,1.4,.1,0,turn);rec.win.push([at(r0-.32,0,u*1.05)[0],5.2,at(r0-.32,0,u*1.05)[2],turn,1.1,1.3,'#ffd890',.9])}}
+   else{const [lx,,lz]=at(r0+1.6,0);P(new THREE.CylinderGeometry(1.35,1.35,3,14).rotateX(q),GC_IRON,lx,3.2,lz,1,1,1,0,turn,0);const [fx,,fz]=at(r0+.02,0);P(new THREE.CircleGeometry(1.2,14),0x4a4c56,fx,3.2,fz,1,1,1,0,turn,0);const [gx,,gz]=at(r0-.1,0);B(0xfff3c0,gx,4.9,gz,.6,.6,.3,0,turn);B(GC_BRASS,gx,1.6,gz,2.4,.3,.3,0,turn);rec.glow.push([at(r0-1.6,0)[0],4.4,at(r0-1.6,0)[2],6,6,'#ffd68a',0,.34])}}
+  else if(k%2){const [mx,,mz]=at(rm,0);B(0x55524f,mx,3.2,mz,ww,.3,dep*.8,.34*(k%4>1?1:-1),turn,.16)}
+  for(const u of [-.5,.5]){const b=a+u*step;if(u>0&&k<n-1)continue;const s2=Math.sin(b),c2=-Math.cos(b),h2=stage===2?2.2+2*lcRand(k+u):8.8;B(k===0&&u<0||k===n-1?br:dk,s2*rm,h2/2,cz+c2*rm,.8,h2,dep,0,Math.atan2(s2,c2));B(0xd8c29a,s2*r0,h2/2,cz+c2*r0,1.1,h2,1.1,0,Math.atan2(s2,c2))}
+  for(const o of [-.8,.8]){const [tx,,tz]=at(14.4,0,o);B(0xb4b9bb,tx,.5,tz,.2,.16,2.6,0,turn)}
+ }
+ if(stage===3){const t=ctyCarry(K,{p:[0,0,0],by:[1,.4,cz+1],turn:[.16,.5,.1]});for(const z of [-1.5,1.5])t.B(0x3f6f62,0,.1,z,25,1,.34);const e=ctyCarry(K,{p:[0,0,0],by:[2,1.7,cz-1.4],turn:[1.32,.36,0]});gcEngine(e,GC_IRON,GC_BRASS)}
+ if(stage)for(let j=0;j<8;j++)B([br,0xb98a52,0x6b5d50][j%3],(lcRand(j)-.5)*20,.8+lcRand(j+4)*.6,cz+(lcRand(j+8)-.5)*18,1.8+lcRand(j)*2,.3,.8,.3*(lcRand(j+2)-.5),j*1.4,.3)
+};
+// The table itself, with somebody on it.
+LC_MORE.GCTABLE=K=>{const {B,D}=K;for(const z of [-1.5,1.5]){B(0x3f6f62,0,.1,z,25,1,.34);B(0x55524f,0,.66,z,25,.16,.9)}for(const z of [-.82,.82])B(0xb4b9bb,0,.8,z,25,.18,.2);for(let k=0;k<9;k++)B(0x6a4a30,(k-4)*2.8,.66,0,.7,.14,2.6);B(0xe0ab40,-10,2.2,2.4,2.2,2.6,1.7);B(0x33363f,-10,3.6,2.4,2.6,.2,2.1);B(0x28495a,-10,2.6,3.27,1.4,1,.06);const up=ctyCarry(K,{p:[0,0,0],by:[1.4,.9,0],turn:[0,0,0]});gcEngine(up,GC_IRON,GC_BRASS)};
+// Coal goes in at the top and comes out at the bottom, over whoever is underneath.
+LC_MORE.GCCOAL=(K,i,stage)=>{
+ const {B,D,F,P}=K,c=0xb5aa96,dk=0x8f8574,rec=skyRec('GCCOAL',i,stage,[0,8,0,12,14,9],[-4.6,0,0,2.4,8,8],[4.6,0,0,2.4,8,8]);rec.top=26;rec.cut=9;
+ if(stage===3){skyHeap(K,{w:14,d:11,cols:[c,dk,0x33363f],seed:220,tall:3.4,plain:true});for(let k=0;k<16;k++)F(k%2?0x1a181e:0x2b2831,Math.cos(k*2.4)*(1+k*.38),1.4+1.4*(1-k/16),Math.sin(k*2.4)*(1+k*.3)+1,1.5,1,1.3,0,k,0);return}
+ const lo=stage===4;if(!lo)for(const e of [-1,1]){B(dk,e*4.8,4.4,0,2.2,8.8,8.4);B(lcTint(dk,-.12),e*4.8,.5,0,3,1,9.4)}
+ if(stage===2){B(c,0,10,0,12,2.4,9);skyTorn(K,{x:0,z:0,w:12,d:9},11.2,[c,dk],221);for(let k=0;k<9;k++)F(0x1f1d24,(lcRand(k)-.5)*6,.9,(lcRand(k+4)-.5)*8,1.1,.7,1,0,k,0);return}
+ B(c,0,15,0,12.4,12.4,9.4);P(ctyPrism,dk,0,8.9,0,8,-1.9,6);for(let k=0;k<4;k++)B(dk,0,10.4+k*3,0,12.7,.24,9.7);for(let k=0;k<5;k++)for(const z of [-4.76,4.76])B(lcTint(c,k%2?.07:-.08),-4.8+k*2.4,15,z,1.1,12,.1);
+ B(dk,0,21.7,0,13.4,.8,10.4);B(0x7a4a36,0,24,0,7.4,3.8,6);P(ctyPrism,0x55524f,0,25.9,0,8.4,1.8,6.8);for(const u of [-2,0,2]){B(0x28495a,u,24.4,3.06,1.2,1.4,.1);rec.win.push([u,24.4,3.16,0,1.1,1.3,'#ffd890',.9])}
+ // The skip hoist, and the pit it lives in.
+ if(!lo){B(0x5f646c,8.7,11.4,0,.5,24,.5,0,0,.2);B(0x5f646c,8.7,11.4,2,.5,24,.5,0,0,.2);for(let k=0;k<8;k++)B(0x5f646c,10.6-k*.6,2.4+k*2.8,1,.24,.24,2);B(0x33363f,9.4,8,1,2,1.6,1.7,0,0,.2);B(0x8f877a,11,.6,1,3.4,1.2,4);for(let k=0;k<5;k++)F(0x1f1d24,11+(k%2-.5),1.4,k*.6,.8,.5,.7,0,k,0)}
+ for(const x of [-2,2]){D(0x33363f,x,8.2,4.4,.5,.36,1.6,8);B(0x33363f,x,7.2,5.2,.7,.16,2.4,.7)}if(!lo)rec.glow.push([0,7,5,10,8,'#ffc060',0,.24])
+};
+// Railroad tank, riveted. The word on it is a request.
+LC_MORE.GCTANK=(K,i,stage)=>{
+ const {B,D,P}=K,g=[0x7a4b3a,0x5f7f7a][i%2],leg=0x44474f,rec=tallRec('GCTANK',i,stage);rec.top=21;rec.cut=0;
+ if(stage===3){for(let k=0;k<5;k++)gcPlate(K,k%2?g:lcTint(g,-.2),(lcRand(k)-.5)*8,.5+k*.24,(lcRand(k+5)-.5)*8,4.2,1.1,3.6,k*1.3);P(new THREE.ConeGeometry(4.6,2.2,18),leg,2.6,1.7,-2,1,1,1,.3,0,-.4);for(let k=0;k<6;k++)B(leg,(lcRand(k)-.5)*9,.7+k*.12,(lcRand(k+9)-.5)*9,.4,.4,7,.06,k*1.1,0);D(0x4fa3b4,0,.12,0,6.4,6.4,.08,18);return}
+ const H=stage===2?5.4:9.4;for(let k=0;k<6;k++){const a=k*Math.PI/3;B(0x8f877a,Math.cos(a)*3.9,.4,Math.sin(a)*3.9,1.3,.8,1.3);B(leg,Math.cos(a)*3.6,H/2,Math.sin(a)*3.6,.46,H,.46);const b=a+Math.PI/6;if(k%2===0||stage<2){B(leg,Math.cos(b)*3.2,H*.5,Math.sin(b)*3.2,3.6,.2,.2,0,-b+Math.PI/2,.8);B(leg,Math.cos(b)*3.2,H*.5,Math.sin(b)*3.2,3.6,.2,.2,0,-b+Math.PI/2,-.8)}}
+ D(leg,0,H/2,0,.5,.5,H,8);if(stage===2){P(new THREE.CylinderGeometry(4.2,4.2,5,16,1,true),g,1.8,7,.6,1,1,1,.5,.3,-.5);return}
+ D(leg,0,H+.2,0,4.9,4.9,.4,18);P(new THREE.SphereGeometry(4.3,18,8,0,Math.PI*2,Math.PI/2,Math.PI/2),g,0,H+1.6,0,1,.36,1);D(g,0,H+4.6,0,4.3,4.3,6.2,18);for(const y of [1.8,4.6,7.4])D(lcTint(g,-.25),0,H+y,0,4.4,4.4,.26,18);if(!stage){D(leg,0,H+8.9,0,.3,4.8,2.4,18);D(GC_BRASS,0,H+10.7,0,.06,.24,1.6,6)}
+ for(let k=0;k<9;k++){const a=k*.698;B(leg,Math.cos(a)*4.7,H+.9,Math.sin(a)*4.7,.1,1.2,.1)}B(leg,0,H-.4,5.6,.6,.5,4);B(leg,0,H-1.8,7.4,.5,3,.5);B(0x4fa3b4,0,H-3.7,7.4,.3,.9,.3)
+};
+// Where the levers are. Everybody in it is very calm, and has been told not to touch number nine.
+LC_MORE.GCBOX=(K,i,stage)=>{
+ const v=[[0x9a4a36,0x3f7466],[0x6f7f5a,0x8a3f36]][i%2],rec=tallRec('GCBOX',i,stage),w=13,d=7.4;
+ skyShell(K,{w,d,h:4.4,seed:230+i,wall:v[0],trim:0xf0e2c2,low:0x5a4038,skin:'brick',roof:{t:'flat',c:0x55524f,rise:.2,bare:true},S:[['door',-4.2,1.7,3.2,v[1]],['win',0,2.5,1.7,2],['win',3.8,2.5,1.7,2]],E:[['win',0,2.5,1.7,2]],W:[['win',0,2.5,1.7,2]],more(put,st,K){
+  const {B,D,P}=K;if(st>1){if(st===2){B(v[1],2,4.6,.6,8,.3,6,.3,.2,.2);for(let k=0;k<5;k++)B(0xc3cacb,-3+k*.7,3.4,0,.14,2.6,.14,.3*k-.6,0,.1)}else for(let k=0;k<7;k++)B([0xc8392a,0x3f78ad,0xf0e2c2][k%3],-3+k,.9,2+k%2,.16,2.6,.16,1.3,k,.2);return}
+  B(0xe8d3a4,0,6.3,0,w+1,3.6,d+1);B(0xf0e2c2,0,4.7,0,w+1.6,.4,d+1.6);
+  for(const [f,L,o] of [[0,w+1,d/2+.5],[Math.PI/2,d+1,w/2+.5],[-Math.PI/2,d+1,w/2+.5]]){const n=Math.round(L/2),s=Math.sin(f),c=Math.cos(f);for(let k=0;k<n;k++){const u=(k+.5)*L/n-L/2,out=st&&k%3===1;B(out?0x17131c:0x2a4654,u*c+(o+.03)*s,6.7,-u*s+(o+.03)*c,L/n-.3,2,.1,0,f);if(!out)rec.win.push([u*c+(o+.12)*s,6.7,-u*s+(o+.12)*c,f,L/n-.4,1.9,'#ffdf9e',1])}}
+  if(!st)P(ctyHipGeo(d+3,w+3,3),v[1],0,8.1,0,1,1,1,0,Math.PI/2,0);else{P(ctyPrism,v[1],-2,8.1,0,8,2.6,9);B(v[1],4.6,8.6,.8,5,.3,7,.2,.1,-.3)}if(!st){D(0x7a4336,4.4,10,-1.6,.5,.6,3,8);D(GC_BRASS,-4,11,0,.05,.3,1.4,6)}
+  for(let k=0;k<8;k++)B(0x7a5c40,-7.6-.02*k,.3+k*.56,3.4-k*.8,1.7,.16,.7);for(const e of [-.8,.8])B(0xf0e2c2,-7.6+e,3.4,.6,.1,.1,6.6,.6);if(!st)rec.glow.push([0,6.6,5.4,19,8,'#ffd68a',0,.3])}},stage,rec);rec.top=stage?9:11
+};
+// A signal bridge: four tracks' worth of red.
+LC_MORE.GCGANT=(K,i,stage)=>{
+ const {B,D}=K,s=0x6f7a80,rec=tallRec('GCGANT',i,stage),H=11,W=20;rec.top=12;if(stage===3){for(let k=0;k<13;k++)B(k%4?s:0x25232b,(lcRand(k)-.5)*7,.6+lcRand(k+3)*1.2,(lcRand(k+6)-.5)*W,.24,.24,k%4?5+lcRand(k)*3:1,.1,k*.5,.1);for(let k=0;k<3;k++){B(0x25232b,1.4,.9,-6+k*6,1.2,.7,2.6,0,k,.2);B(0xff4a34,1.4,1.3,-6.6+k*6,.5,.1,.5,0,k,.2)}return}
+ for(const e of [-1,1]){const h=stage===2&&e>0?5:H;for(const x of [-.9,.9])for(const z of [-.5,.5])B(s,x,h/2,e*W/2+z,.24,h,.24);for(let k=0;k<h/1.6-1;k++){B(s,0,1.6+k*1.6,e*W/2+.5,2.3,.14,.14,0,0,(k%2?1:-1)*.72);B(s,0,1.6+k*1.6,e*W/2-.5,2.3,.14,.14,0,0,(k%2?-1:1)*.72)}B(0x8f877a,0,.4,e*W/2,3,.8,2.2)}
+ if(stage===2){B(s,0,5.4,2,.24,.24,W-3,.42);B(s,.9,4.8,2,.24,.24,W-3,.42);B(0x25232b,.6,3.4,5.6,.7,3,1.2,.5);return}
+ for(const x of [-.9,.9])for(const y of [H-.2,H+1.3])B(s,x,y,0,.24,.24,W+1);for(let k=0;k<12;k++)for(const x of [-.9,.9])B(s,x,H+.55,(k-5.5)*1.66,.12,2.2,.12,(k%2?1:-1)*.84);for(let k=0;k<13;k++)B(s,0,H-.1,(k-6)*1.66,1.9,.12,.12);
+ for(let k=0;k<4;k++){const z=(k-1.5)*4.6,out=stage&&k===2;if(out)continue;for(const e of [-1,1]){B(0x25232b,e*1.25,H+.4,z,.5,3.2,1.2);[0xff4a34,0xffc22e,0x4dff8c].forEach((c,j)=>{const on=(k+i)%3===j;B(on?c:lcTint(c,-.72),e*1.54,H+1.3-j*.95,z,.08,.62,.62);B(0x25232b,e*1.7,H+1.66-j*.95,z,.4,.08,.8);if(on&&!stage)rec.glow.push([e*1.8,H+1.3-j*.95,z,4,4,['#ff4a34','#ffb02e','#4dff8c'][j],0,.5])})}}
+};
+// The goliath: it straddles whatever it likes, and can only go sideways about it.
+LC_MORE.GCGOLI=(K,i,stage)=>{
+ const {B,D}=K,y=0xe39a2c,dk=lcTint(y,-.3),rec=tallRec('GCGOLI',i,stage),H=15,Z=13.4;rec.top=20;rec.cut=0;
+ if(stage===3){for(let k=0;k<12;k++)B(k%3?y:dk,(lcRand(k)-.5)*9,1+lcRand(k+3)*2,(lcRand(k+6)-.5)*26,.9,.9,6+lcRand(k)*7,.2*(lcRand(k+1)-.5),k*.7,.1);B(0xf0e2c2,2.4,1.4,3,2.6,2.2,2.4,.4,.3,.2);B(0x3f78ad,-2,1.3,-5,5.4,2.4,2.6,.1,.6,.12);return}
+ for(const e of [-1,1]){const h=stage===2&&e>0?7:H;for(const x of [-1,1])B(y,x*(3.6-1.2),h/2+.6,e*Z,.9,h,.9,0,0,x*.16);B(y,0,h*.45,e*Z,5.4,.6,.7);B(dk,0,.8,e*Z,9.4,.9,1.3);for(const x of [-3.6,3.6])B(GC_SOOT,x,.45,e*Z,1.6,.8,.8)}
+ if(stage===2){B(y,1,8.4,2,1,1.8,Z*2,.46);B(y,-1,8,1,1,1.8,Z*2-3,.46);B(0xf0e2c2,.4,3.4,8,2.4,2.2,2.4,.5);return}
+ for(const x of [-1.4,1.4]){B(y,x,H+1.3,0,1,1.9,Z*2+4);B(dk,x,H+2.4,0,1.3,.3,Z*2+4)}for(let k=0;k<7;k++)B(dk,0,H+2.4,(k-3)*4.4,3,.24,.4);for(let k=0;k<11;k++){B(0xc3cacb,2,H+3.2,(k-5)*2.8,.08,1.4,.08)}B(0xc3cacb,2,H+3.8,0,.08,.08,Z*2+4);
+ const zt=i%2?4.6:-3.4;if(!stage){B(0x5f646c,0,H+3.2,zt,3.4,1.5,3);B(0xf0e2c2,2.4,H-1.3,zt+3,2,2.2,2.2);B(0x28495a,3.42,H-1.1,zt+3,.06,1.2,1.7);for(const z of [-1,1])B(GC_SOOT,0,H-2.4,zt+z,.1,6,.1);B(0xc8452e,0,H-5.6,zt,5.8,.5,2.6);const c=[0x3f78ad,0x3f7466][i%2];B(c,0,H-7.1,zt,6,2.5,2.5);for(let k=0;k<8;k++)for(const z of [-1.28,1.28])B(lcTint(c,-.2),-2.6+k*.74,H-7.1,zt+z,.24,2.2,.06)}
+ else B(0x5f646c,.6,H+3,zt,3.4,1.5,3,.2,.1,.2)
+};
+// ---- What a railroad leaves lying about: sheds, sorting offices, a gasworks, somewhere to wait ------------------------
+const GC_WARE=[
+ {w:19,d:15,h:10.4,wall:0x9a4a36,trim:0xe8cfa0,low:0x5a4038,roof:{t:'flat',c:0x55524f,rise:1.2},sign:['BULL & SONS','WE KEEP THINGS','#23394a','#ffe2a8'],tank:1},
+ {w:17,d:16,h:7.2,wall:0xb9724a,trim:0xf0dfba,low:0x6b4a3a,roof:{t:'saw',c:0x5f6a70,rise:3},sign:['ANVILS DIRECT','FREE DELIVERY TODAY','#f0dfba','#8a2f22']},
+ {w:20,d:14,h:7.6,wall:0x7f6a5c,trim:0xe0ccaa,low:0x4a3f3c,roof:{t:'arch',dir:'x',c:0x6f8078,rise:3.6},sign:['FRAGILE BROS.','THIS WAY UP','#8a2f22','#fff0d2']},
+ {w:16,d:15,h:13.4,wall:0x86402f,trim:0xe6c795,low:0x4a332e,roof:{t:'flat',c:0x55524f,rise:1},sign:['HEAVY THINGS CO.','LIFTED DAILY','#2f5f55','#ffe2a8'],tank:-1},
+ {w:19,d:14,h:7.8,wall:0xc49a62,trim:0xfaeccb,low:0x7a5a42,roof:{t:'gable',dir:'x',c:0x7a4336,rise:3.4,rib:7},sign:['WOOL & WOOL','AND SOME COTTON','#5a3a5c','#ffe2a8']}];
+LC_MORE.GCWARE=(K,i,stage)=>{
+ const s=GC_WARE[i],rec=tallRec('GCWARE',i,stage),n=Math.max(1,Math.floor((s.h-6)/3.4)),cols=[-.36,-.12,.12,.36].map(u=>u*s.w),up=[];for(let j=0;j<n;j++)for(const u of cols)up.push(['win',u,7.2+j*3.4,2.3,1.9,2,2]);
+ const side=[-.3,0,.3].flatMap(u=>[['win',u*s.d,3.4,2,2,2,1],...Array.from({length:n},(_,j)=>['win',u*s.d,7.2+j*3.4,2,1.9,2,1])]);
+ skyShell(K,{...s,seed:240+i,skin:'brick',S:[['roll',-.33*s.w,3.6,4,0x6f8078],['roll',0,3.6,4,0x6f8078],['roll',.33*s.w,3.6,4,0x6f8078],...up],E:side,W:side,
+  more(put,st,K){const {B,D}=K;if(st>1)return;
+   put('S',0x8f877a,0,.75,1.5,s.w-1,1.1,3);for(let k=0;k<3;k++)put('S',k%2?0xf4d23c:GC_SOOT,(k-1)*.33*s.w,.8,3.06,1.4,.7,.14);if(!st){put('S',0x5f646c,0,5.15,1.7,s.w-.6,.24,3.4,.12);for(const u of [-.45,-.15,.15,.45])put('S',0x33363f,u*s.w,6.2,1.7,.1,.1,3.7,-.5);
+    for(let k=0;k<4;k++){const u=(k-1.5)*s.w*.23;put('S',[0xc79a5e,0xb08a54,0xd8b27a][k%3],u,1.9+(k%2)*.1,1.9,1.4,1.2+(k%2)*.4,1.2,0,0)}put('S',0xb08a54,-.3*s.w,3.1,1.8,1,.9,1,0,0)}
+   if(s.tank&&!st)skyKit.tank(K,s.tank*s.w*.27,-s.d*.18,s.h+.5);if(s.roof.t==='flat'&&!st){B(s.trim,0,s.h+.1,s.d/2+.26,s.w+.8,.6,.5);for(let k=0;k<9;k++)B(s.trim,(k/8-.5)*(s.w-.4),s.h-.5,s.d/2+.26,.5,.7,.4)}}},stage,rec);
+ if(!stage)rec.glow.push([0,.34,s.d/2+5,s.w,9,'#ffb860',1,.32]);if(s.tank&&!stage)rec.top=s.h+8
+};
+LC_SIGNS.GCWARE=(_,i)=>{const s=GC_WARE[i],[a,b,bg,ink]=s.sign,face=s.h>9?s.h-.95-(s.h>12?0:0):s.h-1.1;return [{w:s.w*.86,h:s.h>9?1.7:2,x:0,y:s.h>9?s.h+1.15:s.h-.7,z:s.d/2+(s.h>9?.62:.5),draw:lcBoard(bg,ink,[[a,38,54],[b,80,24]],null,ink)}]};
+// The gasholder. It goes up and down with the price, or used to.
+LC_MORE.GCGAS=(K,i,stage)=>{
+ const {B,D,P}=K,r=11.4,n=12,g=0x5f8f86,fr=0xa8452f,rec=tallRec('GCGAS',i,stage),H=19;rec.top=20;rec.cut=0;
+ D(0x8f877a,0,.5,0,r+1.6,r+1.8,1,28);if(stage===3){D(0x25232b,0,1.04,0,r,r,.1,28);for(let k=0;k<8;k++)gcPlate(K,[g,lcTint(g,-.25),lcTint(g,.16)][k%3],Math.cos(k*2.4)*(2+k*.8),1.1+(8-k)*.26,Math.sin(k*2.4)*(2+k*.8),r*.7,.8,5.6,k*1.1,.12*(k%3-1));for(let k=0;k<9;k++)B(fr,(lcRand(k)-.5)*20,1.4+k*.1,(lcRand(k+8)-.5)*20,.5,.5,9,.08,k*.9,.05);return}
+ const up=stage===2?4:stage===1?9:12.4;D(g,0,1+up/2,0,r-.3,r-.3,up,22);D(lcTint(g,-.2),0,1.3,0,r-.1,r-.1,.6,22);for(let k=1;k<up/3.1;k++)D(lcTint(g,.16),0,1+k*3.1,0,r-.16,r-.16,.28,22);if(stage<2){D(lcTint(g,.1),0,1+up+.7,0,2,r-.3,1.4,22);D(GC_BRASS,0,1+up+1.7,0,.3,.6,.7,8);for(let k=0;k<14;k++){const a=k*Math.PI/7;B(lcTint(g,-.12),Math.cos(a)*(r-.2),1+up*.5,Math.sin(a)*(r-.2),.18,up,.3,0,-a,0)}}
+ else{B(0x17131c,4,5.3,3,7,.2,5,.2,.3,.1);for(let k=0;k<10;k++){const a=k*.63,q=lcRand(k*3);if(q>.3)B(k%2?g:lcTint(g,-.15),Math.cos(a)*(r-.5),5+q*1.6,Math.sin(a)*(r-.5),.3,3.4*q,5.6,.1*(q-.5),-a,.12)}}
+ for(let k=0;k<n;k++){const a=k*2*Math.PI/n,x=Math.cos(a)*(r+.9),z=Math.sin(a)*(r+.9),h=stage===2?(k%3?6+3*lcRand(k):H):H;if(stage===1&&k===4)continue;B(fr,x,h/2+.8,z,.6,h,.6,0,-a,stage===2?.1*(k%2-.5):0);D(GC_BRASS,x,h+1.2,z,.05,.44,.8,7);
+  if(stage===2||stage===1&&(k===3||k===4))continue;const b=(k+.5)*2*Math.PI/n,l=2*(r+.9)*Math.sin(Math.PI/n);for(const y of [6.6,12.8,H])B(fr,Math.cos(b)*(r+.55),y+.6,Math.sin(b)*(r+.55),.34,.5,l,0,-b,0);for(const e of [-1,1])for(let j=0;j<3;j++)B(lcTint(fr,.12),Math.cos(b)*(r+.55),[4,10.2,16.4][j]+.4,Math.sin(b)*(r+.55),.1,.14,Math.hypot(l,5.6),e*Math.atan2(5.6,l),-b,0)}
+ B(0x33363f,r+3.4,1.6,4,2.4,2.4,3);D(0xc8392a,r+3.4,3.2,5,.7,.7,.2,10);B(0x6d7078,r+1.6,1.1,6.6,5,.5,.5,0,.6,0)
+};
+// Traction power. Two chimneys, one of them for show.
+LC_MORE.GCPOWER=(K,i,stage)=>{
+ const rec=tallRec('GCPOWER',i,stage),w=32,d=17,h=11.4,wall=0x8f4634,tr=0xe8cfa0;
+ skyShell(K,{w,d,h,seed:250,wall,trim:tr,low:0x5a3a32,skin:'brick',roof:{t:'gable',dir:'x',c:0x5f6a70,rise:3.2,over:.7,rib:9},S:[-12.4,-7.6,-2.6,2.6,7.6,12.4].map(u=>['win',u,6.4,2.9,7,2,4]),E:[-4,0,4].map(u=>['win',u,6.4,2.7,7,2,4]),W:[-4,0,4].map(u=>['win',u,6.4,2.7,7,2,4]),N:[['roll',-8,5,5],['roll',8,5,5]],more(put,st,K){const {B,D,P}=K;
+  for(const [x,hh] of [[-9,30],[9,30]]){if(st===3){for(let k=0;k<4;k++)P(new THREE.CylinderGeometry(1.7,1.9,3.4,12,1,true),k%2?wall:tr,x+(k-1.5)*3.4,1.7,4+k*2,1,1,1,1.3,k*.7,.4);continue}const q=st===2?(x<0?13:8):hh;D(wall,x,q/2,-5.4,1.5+(hh-q)*.02,2.2,q,12);for(let k=1;k<q/6;k++)D(tr,x,k*6,-5.4,2.2-k*.13,2.24-k*.13,.5,12);if(st<2){D(tr,x,hh+.3,-5.4,2,1.6,1.2,12);D(GC_SOOT,x,hh+.95,-5.4,1.3,1.3,.1,12)}}
+  if(st>1)return;for(const u of [-15.4,-10,-5.1,0,5.1,10,15.4])put('S',tr,u,h/2+.4,.18,.9,h,.5);put('S',tr,0,h-.2,.2,w+.4,.8,.6);if(!st)for(let k=0;k<3;k++){B(0x7a8a8c,(k-1)*8,h+4,0,2.4,1.9,3);B(0x55524f,(k-1)*8,h+5.1,0,2.9,.24,3.6)}
+  // Out front, the part that hums.
+  for(let k=0;k<3;k++){const x=(k-1)*9.4;B(0x8f877a,x,.4,d/2+3.6,4.6,.7,3.2);B(0x5f7a80,x,2,d/2+3.6,3,2.6,2);for(let j=0;j<5;j++)B(lcTint(0x5f7a80,-.2),x-1.2+j*.6,2,d/2+4.75,.14,2.2,.4);for(const e of [-.8,0,.8]){for(let j=0;j<3;j++)D(j%2?0x8a4a2c:0xb86a44,x+e,3.5+j*.26,d/2+3.6,.26,.26,.22,8);K.F(0x9fe0ea,x+e,4.4,d/2+3.6,.2,.2,.2)}}}},stage,rec);rec.top=16;
+ if(!stage)rec.glow.push([0,6.4,9.4,34,15,'#ffc878',0,.26],[0,.4,14,34,10,'#ffb860',1,.34])
+};
+// A roof to stand under while it is explained to you why the train is late. Trains go by at z = -5.4 and z = 5.4.
+LC_MORE.GCPLAT=(K,i,stage)=>{
+ const {B,D,F,P}=K,rec=tallRec('GCPLAT',i,stage),L=25,cr=0xf0e2c2,gr=0x3f6f62,rd=[0xa8452f,0x3f7466][i%2],w=6.6;rec.top=8;
+ B(0xb8ab92,0,.6,0,L,1.2,w);B(0xd9cdb2,0,1.22,0,L-.2,.08,w-.3);for(const e of [-1,1])B(0xf4d23c,0,1.28,e*(w/2-.5),L-.2,.05,.3);
+ if(stage===3){for(let k=0;k<14;k++)B([rd,gr,cr,0xb98a52][k%4],(lcRand(k)-.5)*L*.9,1.5+lcRand(k+2)*.8,(lcRand(k+5)-.5)*8,k%3?.3:3.4,.22,k%3?4.4:2.2,.3*(lcRand(k+1)-.5),k*.8,.3*(lcRand(k+3)-.5));return}
+ for(let k=0;k<5;k++){const x=(k-2)*5.6,gone=stage===2&&k%2===0;D(gr,x,gone?2.4:3.6,0,.16,.24,gone?2.2:4.8,8);if(gone)continue;for(const e of [-1,1])B(gr,x,5.4,e*1.1,.18,.18,2.4,e*-.5);B(gr,x,6.05,0,.24,.24,w-.2)}
+ if(stage===2){B(rd,-3.6,3.4,1.4,11,.22,3.4,.6,0,.12);B(rd,7,2.2,-1.8,8,.22,3,-.5,.2,-.1);return}
+ for(const e of [-1,1]){if(stage&&e>0){B(rd,-6,6.5,e*1.8,12,.24,3.8,e*.2);continue}B(rd,0,6.5,e*1.8,L+.6,.24,3.8,e*.2);for(let k=0;k<9;k++)B(lcTint(rd,-.2),(k-4)*3,6.66,e*1.8,.12,.1,3.8,e*.2)}B(cr,0,6.98,0,L+.8,.24,.7);
+ for(const e of [-1,1])if(!(stage&&e>0))for(let k=0;k<17;k++)B(k%2?cr:rd,(k-8)*1.5,5.86,e*3.68,1.48,.62,.1);
+ if(!stage){for(let k=0;k<4;k++){const x=(k-1.5)*5.6;rec.win.push([x,5.9,.2,0,1.3,.34,'#fff0c4',1]);rec.glow.push([x,1.4,1.8,5.6,4.6,'#ffc060',1,.4]);if((k+i)%2){B(0x7a5230,x,1.86,-.5,2.6,.16,.9);B(0x7a5230,x,2.4,-.9,2.6,.8,.12);for(const s of [-1,1])B(0x33363f,x+s,1.55,-.5,.12,.6,.7)}else{B([0x8a4a2c,0x3f5f7a][k%2],x-.5,1.7,.3,1.3,.9,.8,0,.2);B(0xc79a5e,x+.6,1.55,.5,.9,.6,.7,0,.6);B([0x5a3a5c,0xa8452f][k%2],x-.4,2.42,.3,.8,.5,.6,0,.5)}}}
+ // The board. It has bad news in a very nice typeface.
+ const x=0;B(GC_SOOT,x,4.4,.6,4.8,1.9,.3)
+};
+// A hotel for people who have missed something.
+const GC_HOTEL={tiers:[[26,16,7],[20,13,2]],fl:3.1,h0:5.6,snap:.4,skin:'punch',wall:0xb8643f,trim:0xf6e4c0,accent:0x8a4530,base:0x5a4038,roof:0x5f5650,awn:[0x3f7466,0xf6e4c0],cw:2.9,seed:262,odds:.7,crown(K,t,y,rec){
+ const {B,P,D}=K;P(ctyHipGeo(13.4,20.6,5),GC_COPPER,0,y+.4,0,1,1,1,0,Math.PI/2,0);for(const e of [-1,0,1]){B(0xf6e4c0,e*6,y+2.2,5.6,2,2.6,2);P(ctyPrism,GC_COPPER,e*6,y+3.5,5.6,2.6,1.3,2.6);rec.win.push([e*6,y+2.2,6.66,0,1.1,1.6,'#ffd890',1])}for(const e of [-1,1]){B(0x8a4530,e*8.4,y+4.4,-2,1.3,5,1.3);D(GC_BRASS,e*4,y+6,0,.05,.3,1.7,6)}},
+ more(K,stage,rec,o){if(o.lo||stage>1)return;const {B}=K;B(0xf6e4c0,0,5.6+7*3.1-.2,8.3,26.8,.7,1);if(!stage){B(GC_SOOT,-10.4,17,8.9,2.6,16,.9);for(const y of [11,23])B(0x33363f,-10.4,y,8.4,.3,.3,1.4)}}};
+LC_MORE.GCHOTEL=(K,i,stage)=>skyTower(K,GC_HOTEL,stage,tallRec('GCHOTEL',i,stage));
+// Parcels. In at one end, out at the other, and what happens in between is between them and the parcels.
+LC_MORE.GCPOST=(K,i,stage)=>{
+ const rec=tallRec('GCPOST',i,stage),st=0xd9c8a2;
+ skyShell(K,{w:40,d:17,h:9,seed:270,wall:st,trim:0xf4e8cc,low:0x8a7a62,roof:{t:'saw',c:0x5f6a70,rise:3.2},S:[...[-16,-9.6,9.6,16].map(u=>['roll',u,4.6,4.4,0x3f6f93]),['door',-1.6,2.4,4,0x2f4f6a],['door',1.6,2.4,4,0x2f4f6a],...[-16,-11,-6,6,11,16].map(u=>['win',u,7,2.8,1.8,3])],E:[-5,0,5].map(u=>['win',u,5,2.8,4,2,2]),W:[-5,0,5].map(u=>['win',u,5,2.8,4,2,2]),N:[-12,-4,4,12].map(u=>['win',u,5,3,4,2,2]),
+  more(put,st2,K){const {B,D,P,F}=K;if(st2===3){for(let k=0;k<16;k++)B([0xc79a5e,0xd8b27a,0xb08a54,0xf0e2c2][k%4],(lcRand(k)-.5)*36,.9+lcRand(k+2),6+lcRand(k+5)*7,1+lcRand(k+3),.9,1.1,.3*lcRand(k),k,.2);return}if(st2>1)return;for(const e of [-1,1])put('S',0xf4e8cc,e*4.2,5,.5,1.1,9,1);put('S',st,0,10.6,.2,11,3,1);put('S',0xf4e8cc,0,12.2,.3,11.8,.4,1.6);if(!st2){put('S',0x5f646c,-12.8,5.6,1.5,13,.24,3,.1);put('S',0x5f646c,12.8,5.6,1.5,13,.24,3,.1);
+   // The pile. It has been getting bigger since the spring.
+   for(let k=0;k<20;k++){const row=k<9?0:k<15?1:k<19?2:3,j=k-[0,9,15,19][row];B([0xc79a5e,0xd8b27a,0xb08a54,0xe8d3a4][k%4],12.8+(j-[4,2.5,1.5,0][row])*1.26,.9+row*1.06,11.8+(k%2)*.3,1.16,1.02,1.2,0,.2*(lcRand(k)-.5));if(k%3===0)B(0xc8392a,12.8+(j-[4,2.5,1.5,0][row])*1.26,.92+row*1.06,12.44+(k%2)*.3,.2,1.04,.04)}
+   for(let k=0;k<3;k++){F(0xe0d3b0,-13+k*1.5,1.1,11.6,.9,1.1,.8,0,k,0);F(0xc4b48c,-13+k*1.5,2.1,11.6,.36,.34,.34)}}}},stage,rec);rec.top=stage?10:13;if(!stage)rec.glow.push([-12.8,.4,13,15,9,'#ffb860',1,.4],[12.8,.4,13,15,9,'#ffb860',1,.4])
+};
+// Lost property. The umbrella on the roof was handed in.
+LC_MORE.GCLOST=(K,i,stage)=>{
+ const rec=tallRec('GCLOST',i,stage);
+ skyShell(K,{w:17,d:13,h:6.4,seed:280,wall:0x3f6f7a,trim:0xf4e8cc,low:0x2f4a54,skin:'batten',roof:{t:'flat',c:0x55524f},front:{h:2.2,top:'arch'},S:[['shop',-4.7,5.4,3,3],['door',0,2,3.6,0xc8842c],['shop',4.7,5.4,3,3]],E:[['win',0,3.4,3,2.2,3]],W:[['win',0,3.4,3,2.2,3]],N:[['door',0,2,3.4]],
+  more(put,st,K){const {B,D,P,F,R}=K,cols=[0xc8392a,0xe6b13f,0x3f78ad,0xf0e2c2,0x5a3a5c];if(st>1){for(let k=0;k<8;k++)B([0x8a4a2c,0x3f5f7a,0xc79a5e,0xa8452f][k%4],(lcRand(k)-.5)*15,.9+lcRand(k+3)*.6,5+lcRand(k+5)*5,1.5,1,.8,.2,k,.2);if(st===3)lcTent(P,3,1.4,4,3.4,1.5,8,cols[0],0xf0e2c2);return}
+   if(!st){D(0x7a5230,2.4,10.6,-1,.16,.16,8,7);lcTent(P,2.4,14.8,-1,6.2,2.6,8,cols[0],0xf4e8cc);D(GC_BRASS,2.4,16.4,-1,.05,.2,.9,6);P(new THREE.TorusGeometry(.7,.16,6,10,Math.PI),0x7a5230,3.1,7.4,-1,1,1,1,0,0,Math.PI);
+    B(0x8a4a2c,-4.6,8.3,1,3.4,2.4,1.6,0,.3);B(GC_BRASS,-4.6,8.3,1.86,.5,.4,.1,0,.3);B(0x3f5f7a,-5.4,10.1,.8,2.6,1.3,1.4,0,.1);R(0xf0e2c2,-3.2,10.2,1,.8,.8,.8);
+    for(let k=0;k<6;k++){B([0x8a4a2c,0x3f5f7a,0xa8452f][k%3],-7+k*1.5+(k>2?5:0),.9,8,1.2,1,.7,0,.2*k);if(k%2)B(0xc79a5e,-7+k*1.5+(k>2?5:0),1.7,8,.9,.6,.6,0,k)}D(0x6d7078,-1.9,1,7.6,.6,.5,1.3,9);for(let k=0;k<5;k++)D(cols[k],-1.9+.2*Math.cos(k*1.26),2,7.6+.2*Math.sin(k*1.26),.12,.05,1.6,6)}}},stage,rec);if(!stage){rec.top=16;rec.glow.push([0,.34,11,17,9,'#ffb860',1,.34])}
+};
+// Loco Number 1931, retired, on a stone plinth, with a fence round it so that it stays that way.
+LC_MORE.GCRETIRED=(K,i,stage)=>{
+ const {B,D}=K,rec=tallRec('GCRETIRED',i,stage),blue=0x2f6fa0;rec.top=9;B(0xa89c86,0,.5,0,22,1,7.4);B(0xc4b79c,0,1.1,0,21,.3,6.6);for(const z of [-.82,.82])B(0xb4b9bb,0,1.4,z,20,.2,.2);for(let k=0;k<9;k++)B(0x6a4a30,(k-4)*2.2,1.3,0,.7,.14,2.6);
+ if(stage<2){const E=ctyCarry(K,{p:[0,0,0],by:[1.4,1.4,0],turn:[0,0,0]});gcEngine(E,blue,GC_BRASS);B(blue,-7.4,4,0,4.6,2.7,2.8);B(GC_BRASS,-7.4,5.2,0,4.64,.14,2.84);for(const x of [-8.6,-6.2])for(const z of [-1,1])D(0x3c3e48,x,1.7,z,.4,.4,.3,10);if(stage)B(0x17131c,2.4,5,1.36,2.4,1,.1)}
+ else if(stage===2){const E=ctyCarry(K,{p:[0,1.4,0],by:[1.4,1.2,3.4],turn:[1.1,.12,0]});gcEngine(E,blue,GC_BRASS);B(blue,-7.4,2.4,-2,4.6,1.2,2.8,-.3,.2,.1)}
+ else{const {P}=K,q=Math.PI/2;P(new THREE.CylinderGeometry(1.3,1.3,7,14),blue,2,2.4,3,1,1,1,0,.4,q);P(new THREE.CylinderGeometry(1.42,1.42,2.2,14),GC_SOOT,6.4,2,1.4,1,1,1,0,.4,q);for(let k=0;k<6;k++)P(new THREE.CylinderGeometry(1.05,1.05,.26,14),0x3c3e48,-7+k*2.6,1.7+.1*k,(k%2?-1:1)*(2+k*.3),1,1,1,q*(k%2?.9:.2),k,.2);B(blue,-4,2.2,-1,2.8,.3,3,.4,.3,.3);D(GC_SOOT,-6,1.9,3.6,.7,.5,1.7,10)}
+ if(!stage){for(let k=0;k<8;k++)for(const z of [-4.6,4.6]){D(0x33363f,(k-3.5)*3.2,1,z,.1,.12,1.9,6)}for(const z of [-4.6,4.6])for(const y of [.9,1.7])B(0x33363f,0,y,z,22.6,.1,.1);rec.glow.push([0,4,4,22,11,'#ffd090',0,.2])}
+};
+const gcNews=(a,b,c,d)=>[a,b,c,d];
+Object.assign(CTY_KINDS,{
+ GCCAR:{name:'FREIGHT CAR',forms:10,hp:92,pts:62,foot:10,made:'metal',coupled:true,color:'#9e4630',bits:[0x9e4630,0x8f9598,0x3a3c45]},
+ GCPULLCAR:{name:'SLEEPING CAR',hp:110,pts:75,foot:10,made:'metal',coupled:true,color:'#7a2f33',news:[44,'Sleeper Service Wakes Everybody','A sleeping car, arriving on no platform in particular.','a sleeping car'],bits:[0x7a2f33,0xe0ab40,0xb8443a]},
+ GCLOCOCAR:{name:'THE SWITCHER',hp:130,pts:95,foot:10,made:'metal',coupled:true,color:'#e39a2c',news:[50,'Switcher Switched Off','A yard switcher, taking the scenic route.','a switcher'],bits:[0xe39a2c,0x33363f,0x8f9598]},
+ GCROUND:{name:'THE ROUNDHOUSE',hp:340,pts:260,foot:44,made:'masonry',color:'#9a4a36',news:[84,'Roundhouse Comes Full Circle','The roundhouse, going round.','the roundhouse'],bits:[0x9a4a36,0x55524f,0xb98a52],extra(d){const m=lcKitMesh('GCTABLE');m.position.set(0,.5,GC_RH.z);d.group.add(m);d.spin=[{mesh:m,axis:'y',speed:.05,near:9,until:3}]}},
+ GCCOAL:{name:'THE COALING TOWER',hp:240,pts:165,foot:13,made:'concrete',color:'#b5aa96',news:[66,'Coal Delivered to All Homes at Once','The coaling tower, clearing its stock.','the coaling tower'],bits:[0xb5aa96,0x25232b,0x7a4a36]},
+ GCTANK:{name:'WATER TOWER',hp:125,pts:90,foot:10,made:'metal',color:'#7a4b3a',bits:[0x7a4b3a,0x44474f,0x4fa3b4]},
+ GCBOX:{name:'TOWER NINE',hp:150,pts:110,foot:14,made:'wood',color:'#e8d3a4',news:[58,'All Signals Now Pointing Up','Tower Nine. Somebody touched lever nine.','the signal tower'],bits:[0xe8d3a4,0x9a4a36,0x3f7466]},
+ GCGANT:{name:'SIGNAL BRIDGE',hp:95,pts:70,foot:7,made:'metal',color:'#6f7a80',bits:[0x6f7a80,0x25232b,0xff4a34]},
+ GCGOLI:{name:'THE GOLIATH',hp:230,pts:160,foot:16,made:'metal',color:'#e39a2c',news:[68,'Goliath Meets Something Bigger','The Goliath crane, putting something down for once. Itself.','the Goliath crane'],bits:[0xe39a2c,0x5f646c,0x3f78ad]},
+ GCWARE:{name:'WAREHOUSE',hp:180,pts:98,foot:17,made:'masonry',shop:true,color:'#9a4a36',bits:[0x9a4a36,0xe8cfa0,0x5f6a70]},
+ GCGAS:{name:'THE GASHOLDER',hp:270,pts:190,foot:25,made:'metal',color:'#5f8f86',news:[82,'Gas Prices Go Through Roof, Then Roof Goes','The gasholder, no longer holding.','the gasholder'],bits:[0x5f8f86,0xa8452f,0xe0ab40]},
+ GCPOWER:{name:'METRO TRACTION',hp:300,pts:200,foot:31,made:'masonry',color:'#8f4634',news:[74,'Power House Briefly Its Own Best Customer','Metro Traction, running on something else.','the power house'],bits:[0x8f4634,0xe8cfa0,0x5f6a70]},
+ GCPLAT:{name:'A PLATFORM',hp:100,pts:70,foot:16,made:'metal',color:'#a8452f',bits:[0xa8452f,0xf0e2c2,0x3f6f62]},
+ GCHOTEL:{name:'THE LAYOVER HOTEL',hp:320,pts:200,foot:22,made:'masonry',shop:true,color:'#b8643f',news:[76,'Layover Extended Indefinitely','The Layover, where nobody ever meant to stay.','the Layover Hotel'],bits:[0xb8643f,0xf6e4c0,0x55a08c]},
+ GCPOST:{name:'THE PARCELS OFFICE',hp:260,pts:175,foot:34,made:'masonry',shop:true,color:'#d9c8a2',news:[78,'All Parcels Delivered in Under a Minute','The parcels office. Your item has left the facility.','the parcels office'],bits:[0xd9c8a2,0xc79a5e,0x3f6f93]},
+ GCLOST:{name:'LOST AND FOUND',hp:140,pts:115,foot:16,made:'wood',shop:true,color:'#3f6f7a',news:[72,'Lost Property Office Lost','Lost & Found, which is now the first of those.','the lost property office'],bits:[0x3f6f7a,0xf4e8cc,0xc8392a]},
+ GCRETIRED:{name:'NUMBER 1931',hp:210,pts:170,foot:19,made:'metal',color:'#2f6fa0',news:[80,'Retired Engine Makes One More Run','Number 1931, out of retirement and off the rails.','old Number 1931'],bits:[0x2f6fa0,0xe0ab40,0x33363f]}
+});
+Object.assign(LC_BIG,{GCTOWER:{w:25,d:20,h:80},GCHALL:{w:50,d:31,h:28},GCWARE:{w:19,d:15,h:10},GCHOTEL:{w:26,d:16,h:32},GCPOST:{w:40,d:17,h:10},GCLOST:{w:17,d:13,h:7},GCPOWER:{w:32,d:17,h:12},GCGAS:{w:25,d:25,h:20},GCBOX:{w:14,d:8,h:9},GCTANK:{w:10,d:10,h:18},GCCAR:{w:12.4,d:3,h:5},GCPLAT:{w:25,d:7,h:7},GCROUND:{w:58,d:44,h:10},GCRETIRED:{w:22,d:8,h:9},GCPULLCAR:{w:12.6,d:3,h:5}});
+const GC_BILL=[['PENN & INK','#fff0d2'],['MOOSIC CITY','#ffe2a8'],['CHILL LINE','#2b2832'],['MILK, PROBABLY','#ffe2a8'],null,null,null,null,['WEST BY EAST','#fff0d2'],['WATER, HEAVY','#c8392a']],gcHex=c=>'#'+new THREE.Color(c).getHexString();
+Object.assign(LC_SIGNS,{
+ GCTOWER:()=>[...[[0,6.94+.24,0],[Math.PI/2,7.24+.24,1],[-Math.PI/2,7.24+.24,2]].map(([f,o])=>({w:9.7,h:9.7,x:Math.sin(f)*(o+.2),y:6.4+13*3.3+7.2,z:Math.cos(f)*(o+.2),ry:f,draw:gcClock()})),{w:15,h:1.8,x:0,y:7.6,z:10.6,draw:lcBoard('#23333a','#ffd98a',[['GRAND CENTRAL',55,76]],0,'#e0ab40')}],
+ GCHALL:()=>[{w:27,h:1.4,x:0,y:18.45,z:14.3,draw:lcBoard('#e8d9b6','#5b4632',[['GRAND CENTRAL TERMINAL',55,72]])},{w:7,h:.8,x:0,y:20.9,z:11.5,draw:lcBoard('#e8d9b6','#5b4632',[['MCMXXXI',55,72]])}],
+ GCPOWER:()=>[{w:19,h:1.6,x:0,y:10.9,z:8.95,draw:lcBoard('#23333a','#ffd98a',[['METRO TRACTION',55,72]],0,'#e8cfa0')}],
+ GCGAS:()=>[{w:9.4,h:2.6,x:0,y:4.6,z:12.7,draw:lcBoard('#f4d23c','#26222c',[['CITY GAS',38,52],['PLEASE STOP TAPPING IT',78,25,'#a8281c']],0,'#26222c')}],
+ GCBOX:(s,i)=>[{w:7,h:1,x:1.4,y:4.42,z:4.6,draw:lcBoard(['#3f7466','#8a3f36'][i%2],'#fff0d2',[[['TOWER NINE','DO NOT TOUCH NINE'][i%2],55,66]])}],
+ GCTANK:(s,i)=>[{w:5.2,h:1.9,x:0,y:14.2,z:4.52,draw:lcBoard(['#f0e2c2','#f0e2c2'][i%2],'#7a2f22',[[['NOT FOR','WAIT FOR'][i%2],30,40],[['TEA','STEAM'][i%2],72,48]])}],
+ GCHOTEL:()=>[{w:15,h:1.9,x:-10.4,y:17,z:9.42,rz:Math.PI/2,draw:skyBlade('LAYOVER','#ffb03a',{edge:'#ff6a4a'})},{w:14,h:1.3,x:2,y:5.5,z:9.7,draw:lcBoard('#3f7466','#fff0d2',[['ROOMS BY THE DELAY',55,66]])}],
+ GCPOST:()=>[{w:10.4,h:2.4,x:0,y:10.7,z:9.36,draw:lcBoard('#2f4f6a','#ffe2a8',[['PARCELS',36,56],['HANDLED WITH CARE, ONCE',80,22]],0,'#ffe2a8')}],
+ GCLOST:()=>[{w:13,h:1.9,x:0,y:7.6,z:6.95,draw:lcBoard('#f4e8cc','#23394a',[['LOST & FOUND',38,54],['MOSTLY LOST',82,24,'#c8392a']])}],
+ GCPLAT:(s,i)=>[1,-1].map(e=>({w:4.5,h:1.6,x:0,y:4.4,z:.6+e*.17,ry:e>0?0:Math.PI,draw:lcBoard('#17191f','#ffb52e',[[['4:12 TO SOMEWHERE','THE 5:15'][i%2],32,i%2?34:26],[['DELAYED: WIND','ALSO WIND'][i%2],74,28,'#ff6a4a']])})),
+ GCRETIRED:()=>[{w:7.4,h:.9,x:0,y:.55,z:3.76,draw:lcBoard('#c9a24e','#33261a',[['NUMBER 1931. IT KNOWS THE WAY.',55,58]])}],
+ GCCAR:(s,i)=>{const b=GC_BILL[i],t=GC_FREIGHT[i];if(!b)return [];const tank=t[0]==='tank';return [1,-1].map(e=>({w:tank?4.4:3.5,h:tank?1:1.1,x:tank?-2.6:-3.75*e,y:tank?3.75:3.7,z:e*(tank?1.42:1.56),ry:e>0?0:Math.PI,draw:lcBoard(gcHex(t[1]),b[1],[[b[0],55,62]])}))}
+});
+// ---- What people leave on a platform ---------------------------------------------------------
+Object.assign(LC_MORE,{
+ GCTROLLEY({B,D}){const g=0x3f6f62,b=GC_BRASS;B(g,0,.95,0,4.6,.24,2.2);for(const x of [-1.6,1.6])for(const z of [-1,1]){D(GC_IRON,x,.45,z,.02,.02,.1,6);for(let k=0;k<4;k++)B(GC_IRON,x,.46,z,.84,.13,.16,0,0,k*.785)}for(const z of [-.9,.9])B(b,-2.3,2,z,.14,2.2,.14,0,0,.14);B(b,-2.45,3,0,.16,.16,2);B(GC_IRON,3.1,.7,0,2,.12,.12,0,0,-.3);const c=[0x8a4a2c,0x2f5f7a,0xb8443a,0xc79a5e,0x5a3f6a,0xe0ab40];[[-1.2,1.55,0,1.8,1,1.8],[.6,1.4,-.4,1.4,.7,1.1],[.7,1.5,.7,1.5,.9,.8],[-1.1,2.45,.1,1.5,.8,1.3],[.6,2.1,-.3,1.2,.7,1],[-.9,3.1,0,1,.5,.9]].forEach(([x,y,z,w,h,d],k)=>{B(c[k],x,y,z,w,h,d,0,.1*(k%3-1),0);B(lcTint(c[k],-.3),x-w*.28,y,z,.12,h+.04,d+.04,0,.1*(k%3-1),0);B(b,x+w*.2,y,z+d/2+.04,.22,.18,.06)});B(0xf0e2c2,1.7,1.9,.3,1,1.6,1,0,.4);B(0xc8392a,1.7,1.9,.3,1.02,.2,1.02,0,.4)},
+ GCHAND({B,D}){const c=0xe39a2c;B(0x7a5432,0,1.1,0,5,.26,2.6);B(GC_IRON,0,.8,0,4.6,.3,1.6);for(const x of [-1.5,1.5])for(const z of [-.95,.95])for(let k=0;k<4;k++)B(GC_IRON,x,.62,z,1.1,.16,.18,0,0,k*.785);for(const e of [-1,1])B(c,e*.4,2.1,0,.2,2.2,.2,0,0,e*.34);B(c,0,3.2,0,4.4,.2,.24,0,0,.2);for(const e of [-1,1])B(0x7a5432,e*2.1,3.2+e*.42,0,.2,.2,2);D(0xc8392a,-1.9,1.6,.7,.24,.24,.7,7);B(GC_BRASS,-1.9,2,.7,.3,.14,.3)},
+ GCSEMA({B,D,F}){const w=0xf0e6d0;B(0x9a9488,0,.3,0,1.8,.6,1.8);D(GC_IRON,0,5.4,0,.16,.24,10,8);for(let k=0;k<14;k++)B(0x8f979c,.62,1+k*.62,0,.7,.08,.08);for(const x of [.32,.94])B(0x8f979c,x,5,0,.08,8.6,.08);[[9.2,.55,0xd23a28],[7,0,0xe8b93c]].forEach(([y,a,c])=>{B(c,-1.7,y+a*1.6,.2,3.4,.72,.12,0,0,-a);B(w,-2.6,y+a*2.5,.28,.34,.74,.06,0,0,-a);B(GC_IRON,.4,y,.2,.9,1.5,.2);F(0xff5a3c,.42,y+.36,.34,.24,.24,.12);F(0x6fe08a,.42,y-.36,.34,.24,.24,.12)});D(GC_BRASS,0,10.8,0,.04,.3,.9,6)},
+ GCPOSTCLOCK(K){const {B,D,P,F}=K,g=0x2f5f55;D(0x9a9488,0,.25,0,.9,1.1,.5,10);D(g,0,1.1,0,.42,.7,1.3,8);D(g,0,3.6,0,.2,.28,5,8);D(GC_BRASS,0,5.9,0,.42,.3,.4,8);P(new THREE.CylinderGeometry(1.5,1.5,.8,20).rotateX(Math.PI/2),g,0,7.6,0,1,1,1);for(const e of [-1,1]){P(new THREE.CylinderGeometry(1.28,1.28,.06,20).rotateX(Math.PI/2),0xfff2cc,0,7.6,e*.42,1,1,1);for(let k=0;k<12;k++)B(0x25232b,Math.sin(k*.5236)*1.06,7.6+Math.cos(k*.5236)*1.06,e*.47,.09,.24,.04,0,0,-k*.5236);B(0x25232b,e*.3,7.42,e*.49,.12,.76,.05,0,0,-e*2.12);B(0x25232b,e*.42,7.76,e*.5,.09,1,.05,0,0,-e*1.2)}B(GC_BRASS,0,9.25,0,.7,.3,.7);F(GC_BRASS,0,9.6,0,.26,.3,.26);for(const e of [-1,1])F(0xffe2a0,e*1.9,6.4,0,.36,.44,.36);B(g,0,6.2,0,3.8,.12,.12)},
+ GCMAIL({B,F}){const s=0xd8cba8;B(0x5f646c,0,.7,0,4.2,.2,2.4);for(const x of [-1.6,1.6])for(const z of [-.9,.9])F(GC_IRON,x,.36,z,.36,.36,.16);for(const e of [-1,1]){B(0x5f646c,e*2.05,1.8,0,.1,2.2,2.4);B(0x5f646c,0,1.3,e*1.18,4.2,.1,.08);B(0x5f646c,0,1.9,e*1.18,4.2,.1,.08)}[[-1.1,1.5,-.3],[.3,1.4,.2],[1.2,1.6,-.2],[-.6,2.4,.3],[.7,2.5,-.1],[0,3.2,0]].forEach(([x,y,z],k)=>{F(lcTint(s,k%2?-.08:.06),x,y,z,.86,.74,.72,.2*(k%3),k,.2);B(0x3f78ad,x+.1,y+.12,z+.66,.7,.18,.1);F(0x8a7a58,x+.1,y+.74,z,.24,.2,.24)});for(let k=0;k<5;k++)B(k%2?0xfff8ea:0xf0d8c0,-2.6+k*.5,.1+k*.02,1.6+(k%2)*.4,.7,.04,.46,0,k*1.3)}
+});
+Object.assign(LC_PROPS,{trolley:['GCTROLLEY','#3f6f62',4.4],handcar:['GCHAND','#e39a2c',4.4],semaphore:['GCSEMA','#d23a28',3.4],stationclock:['GCPOSTCLOCK','#2f5f55',3],mailcart:['GCMAIL','#d8cba8',4]});
+Object.assign(LC_LOW,{GCTROLLEY:.6,GCHAND:.6,GCSEMA:.6,GCPOSTCLOCK:.6,GCMAIL:.6});
+Object.assign(BREAK_ACT,{
+ GCHALL(t,y){BREAK_ACT.SKATRIUM(t,y);breakSteam(t.x-16,y+7,t.z+6,18);breakSteam(t.x+16,y+7,t.z+6,18)},
+ GCTOWER(t,y){for(let i=0;i<3;i++)lcFxAfter(i*.4,()=>playMaterialSound('metal',t.x,t.z,1.3,{gain:.9,priority:5}));breakSteam(t.x,y+6,t.z+6,20)}
+});
+// ---- The county -------------------------------------------------------------------------------
+// Tracks, north to south. The yard is dead-ended by the roundhouse; the two mains go right through town; the bays stop at platforms.
+const GC_YARD=[-62,-53,-44,-35],gcEnd=z=>z===-35?-90:-10,GC_MAIN=[18,25.5],GC_BAY=[34,46,59],GC_ROADS=[-320,-240,-160,-80,0,80,160,240,320];
+const gcYard=(x,z)=>z===-40&&x<0,gcTracks=(x,z)=>gcYard(x,z)||z===40;
+const GC_LOTS=[['cars',-200,-198,50,16],['back',-120,-192,24,9],['yard',-40,-198,50,16],['cars',40,-199,50,16],['back',120,-198,50,16],['yard',200,-198,50,16],['cars',-40,-120,50,20],['back',40,-117,50,16],['back',120,-120,50,18],['cars',205,-120,44,18],
+ ['yard',40,-39,50,20],['cars',120,-39,50,18],['yard',200,-39,50,18],['yard',-200,123,50,18],['cars',-120,124,50,18],['yard',40,124,50,18],['cars',200,124,50,18],['yard',-196,200,46,20],['back',-40,199,50,20],['yard',42,199,50,18]];
+COUNTY_KITS[8]={
+ id:'rail-terminal',seed:1871,tall:true,power:'METRO TRACTION CO',coat:1,reach:240,drive:[-240,240,-240,240],rides:[6,0,6,7,2,6,1,6,7,3],
+ quarters:['SWITCHING YARDS','FREIGHT ROW','GANTRY CROSSING','CENTRAL DEPOT'],
+ grid:[[1],[0,2],[3]],
+ cells:[['METRO TRACTION CO','#3a2f38','#ffd98a'],['DANGER: HIGH VOLTAGE','#f4b62e','#2b2832'],...COUNTY_KITS[7].cells.slice(2)],
+ look:{exposure:.72,fall:.2,fog:.0015,haze:'#8b7a68',dusk:'#241a22',sun:0xffc67c,sunPower:2.5,fill:'#5b4f66',skyTop:'#b8a894',skyLow:'#6e4f3c',sky:()=>lcArt('sky-rail.webp'),shift:.3,low:'#8b7a68',high:'#3a2c3c',lamp:0xffc060,pool:0xff9f40},
+ roads:{road:'#453f42',edge:'#a4988a',lane:'#f0c850',walk:'#aa9f90',drive:'#7d736a'},
+ dust:[[.62,.56,.5],[.52,.47,.46],[.68,.6,.5],[.42,.39,.42]],
+ height:(x,z)=>1+.2*Math.sin(x*.011+2)*Math.cos(z*.012+.6),
+ rails:[...GC_YARD.map(z=>({z,x0:-238,x1:gcEnd(z)})),...GC_MAIN.map(z=>({z,x0:-400,x1:400})),...GC_BAY.map(z=>({z,x0:92,x1:236}))],
+ keep:[...GC_YARD.map(z=>[(gcEnd(z)-238)/2,z,gcEnd(z)+238,6]),...GC_MAIN.map(z=>[0,z,800,6]),...GC_BAY.map(z=>[164,z,148,5]),[-120,-98,56,16],[120,143,60,18],[-40,122,40,18],[-200,-108,60,26],[107,46,34,14],[187,46,62,14]],
+ paint(b){
+  const R=b.R,C=[-200,-120,-40,40,120,200];b.fill('#746a63');b.soft(['#8a7d7066','#5c535677','#94867155'],900,8,34);
+  for(const x of C)for(const z of C){if(gcTracks(x,z))continue;const k=Math.floor(R()*4);b.box(['#96897b','#8c8078','#9c8f7e','#877c74'][k],x,z,69,69);b.box(['#7f746b','#776c66','#867a6c','#70665f'][k],x,z,56,56);for(let i=0;i<22;i++)b.box(['#675d5aaa','#968a7daa','#5b5250aa'][i%3],x-26+R()*52,z-26+R()*52,2+R()*9,1.4+R()*4,R()>.5?0:1.57);
+   for(let u=-34;u<=34;u+=4)for(const e of [-34,34]){b.line('#5c524e33',[[x+u,z+e-3],[x+u,z+e+3]],.22);b.line('#5c524e33',[[x+e-3,z+u],[x+e+3,z+u]],.22)}}
+  // Cobbles down Freight Row, worn to a shine.
+  for(const z of [-160,-80])for(let i=0;i<900;i++)b.box(['#5a5150aa','#857a72aa','#6b615eaa'][i%3],-236+R()*472,z-4+R()*8,1.1,.6);
+  // Cinders: the yard, and everything a train has ever stood on.
+  for(const x of [-200,-120,-40])b.worn(['#4a4240','#564c48','#3e3738'],x,-40,69,69);b.box('#4c4340',-200,-120,64,66);b.disc('#5f5550',-200,-106,20);
+  b.soft(['#2b262a99','#6a5c5099','#7f705c66','#3a332f99'],900,1,5,-124,-42,230,60);b.soft(['#2b262a88'],120,1,4,-200,-112,60,40);
+  for(const z of GC_YARD)b.box('#5a504a',(gcEnd(z)-238)/2,z,gcEnd(z)+240,5.4);
+  for(const x of C)b.worn(['#5b5049','#675a50','#51474a'],x,40,69,69);for(const z of GC_MAIN)b.box('#5e544c',0,z,800,6);for(const z of GC_BAY)b.box('#5e544c',164,z,146,5);b.grain(['#94867288','#3a3335aa','#75695d99'],9000,0,22,800,16,1.5,.9);b.grain(['#94867277','#2f292daa','#75695d99'],12000,-124,-46,236,42,1.5,.9);
+  for(let i=0;i<34;i++)b.tyres('#2f292d88',[[-230+R()*210,-24+R()*8],[-200+R()*180,-20+R()*8],[-160+R()*140,-24+R()*8]],1.6);
+  for(const z of [-51,13,-13])for(const [x0,x1] of [[-230,-168],[-150,-90],[-70,-12]])if(z<0)b.line('#7a6d5c99',[[x0,z===-13?z:z-7],[x1,z===-13?z+2:z-6]],2);
+  // Wet patches.
+  b.soft(['#c9b69055','#d8b07444','#a08f8a44'],380,1.4,6);for(let i=0;i<130;i++){const r=80*Math.round((R()*6-3)),u=-240+R()*480,s=(R()-.5)*7,w=1.4+R()*4;R()>.5?b.disc('#c4ac8a55',u,r+s,w*1.6,w*.5):b.disc('#c4ac8a55',r+s,u,w*.5,w*1.6)}
+  b.soft(['#2a242777','#332c2e66'],340,1,4,0,0,480,480);b.grain(['#a89a8866','#544a4866'],22000,0,0,480,480,2,1);
+  // Clock Tower Yard, the station's own front step, and a small park for one engine.
+  b.box('#b8a888',-120,-120,62,62);for(let k=0;k<8;k++)b.box(k%2?'#c8b796':'#a89877',-120,-92-k*1.6,60,1.6);for(let r=15;r>2;r-=2.4)b.disc(r%2>1?'#cdbc98':'#9f8f72',-120,-98,r*1.6,r*.5);
+  b.box('#b3a487',120,118,64,64);for(let r=30;r>2;r-=3)b.disc(r%2?'#c6b592':'#a19275',120,142,r*1.02,r*.34);for(let k=0;k<16;k++){const a=k*.3927;b.line('#857660',[[120,142],[120+Math.cos(a)*30,142+Math.sin(a)*10]],.5)}
+  b.box('#75824a',-40,120,60,60);b.soft(['#8a9458aa','#626f3eaa','#9aa066aa'],170,2,7,-40,120,54,54);b.box('#c0ae8a',-40,121,34,17);for(const p of [[[-69,91],[-11,149]],[[-69,149],[-11,91]],[[-40,91],[-40,149]]])b.line('#bfae8c',p,3.2);b.disc('#c0ae8a',-40,140,8);b.disc('#cbbb98',-40,140,6.4);
+  for(const [k,x,z,w,d] of GC_LOTS){
+   if(k==='cars'){b.box('#544c4d',x,z,w,d);b.box('#5f5656',x,z,w-1.6,d-1.6);const n=Math.round(w/3.7);b.stalls('#e2d6bc',x,z-d/2+3,n,3.7,5.4);b.stalls('#e2d6bc',x,z+d/2-3,n,3.7,5.4);b.soft(['#2a242799'],14,.8,2.6,x,z,w-4,d-3)}
+   else if(k==='yard'){b.worn(['#75824a','#869254','#66723c'],x,z,w,d);b.soft(['#94a06099','#5f6a3a99'],60,1.4,5,x,z,w-3,d-3);b.line('#b8a684',[[x-w/2,z],[x-w*.2,z+d*.14],[x+w*.2,z-d*.14],[x+w/2,z]],1.7)}
+   else{b.box('#655b58',x,z,w,d);b.line('#e0b83a',[[x-w/2+2,z+d/2-1],[x+w/2-2,z+d/2-1]],.4);b.soft(['#332c2e88'],16,1,3.4,x,z,w-3,d-2)}}
+  // Out of town: allotments and embankment grass, and somebody's washing you can only imagine.
+  b.box('#6f7746',0,322,800,150);b.soft(['#828a54aa','#5c653aaa','#92965eaa'],700,3,14,0,322,800,146);for(let i=0;i<26;i++){const x=-372+(i%13)*62,z=274+(i>12?58:0);b.worn(['#8a7448','#7a6640','#97814f'],x,z,40,34);for(let k=0;k<7;k++)b.box(k%2?'#7f9448':'#5f7a38',x-16+k*5.3,z,2.2,30)}for(const z of [252,304,358])b.line('#b8a684',[[-400,z],[400,z]],3)
+ },
+ town(T){
+  const N=Math.PI,E=Math.PI/2,put=(k,n,x,z,t=0,o)=>T.add(k,n,x,z,t,o),row=l=>l.forEach(([k,n,x,z,t])=>put(k,n,x,z,t));
+  // Switching Yards.
+  row([['GCWARE',0,-215,-219],['GCWARE',1,-184,-219],['SKBRICK',2,-216,-178],['SKSHOPS',1,-183,-177],['GCGAS',0,-120,-207],['SKROW',0,-141,-177],['SKROW',1,-101,-177],['SKROW',1,-57,-219],['SKROW',2,-25,-219],['SKSHOPS',3,-57,-177],['SKBRICK',0,-23,-178]]);
+  row([['GCROUND',0,-200,-121],['SKBRICK',2,-57,-141],['SKSLAB',1,-24,-141],['GCLOST',0,-57,-99],['SKSHOPS',4,-23,-98]]);
+  // The yard itself: cuts of cars, never more than four together, and a gap where the road goes.
+  const cut=(z,x,l)=>l.forEach((c,i)=>c===null||put(c==='L'?'GCLOCOCAR':'GCCAR',c==='L'?0:c,x+i*13.4,z));
+  cut(-62,-224,[0,2,1]);cut(-53,-217,[4]);cut(-44,-224,[7,9]);cut(-35,-216,[5,8]);
+  cut(-62,-146,[8,1]);cut(-53,-141,[3,5]);cut(-44,-146,['L',2,8,6]);cut(-35,-133,[4]);
+  cut(-62,-65,[9,3,5]);cut(-53,-58,[0,8,1]);cut(-44,-65,[6,7]);
+  row([['GCTANK',0,-222,-20],['GCCOAL',0,-196,-20],['GCTANK',1,-177,-18],['GCBOX',0,-138,-18],['GCWARE',4,-106,-18]]);
+  // Freight Row.
+  row([['SKDECO',0,23,-219],['SKSLAB',4,55,-219],['SKBRICK',1,21,-178],['SKSHOPS',0,57,-177],['GCWARE',2,104,-219],['SKROW',0,136,-219],['SKROW',2,103,-177],['SKBRICK',3,137,-178],['SKSLAB',1,184,-219],['SKBRICK',2,216,-219],['SKSHOPS',2,184,-177],['SKROW',1,216,-177]]);
+  row([['GCPOST',0,40,-137],['SKROW',0,22,-98],['SKSHOPS',1,57,-98],['GCWARE',1,104,-141],['GCWARE',0,136,-141],['GCWARE',3,104,-99],['SKBRICK',4,137,-99],['SKBRICK',1,184,-141],['SKBRICK',0,216,-141],['SKSHOPS',3,216,-98]]);
+  row([['SKBRICK',3,22,-60],['SKSLAB',2,57,-60],['SKSHOPS',2,22,-18],['SKROW',1,57,-19],['GCWARE',2,104,-60],['SKBRICK',1,137,-60],['SKROW',0,103,-19],['SKFIRE',0,139,-19],['SKBRICK',4,184,-60],['SKBRICK',2,216,-60],['SKSHOPS',0,184,-18],['SKROW',2,217,-19]]);
+  // Gantry Crossing.
+  for(const x of [-226,-66,60])put('GCGANT',0,x,21.7);
+  row([['GCPOWER',0,-200,52],['GCGOLI',0,-120,52],['PDBOX',0,-144,42],['PDBOX',2,-144,61],['PDBOX',3,-97,42],['PDBOX',1,-97,61],['SKBRICK',3,-57,54],['SKROW',1,-24,54],['GCHOTEL',0,36,52],['GCBOX',1,60,50]]);
+  row([['SKBRICK',1,-219,104],['SKSHOPS',1,-183,103],['SKROW',0,-217,143],['SKBRICK',4,-184,143],['SKSLAB',0,-138,104],['SKBRICK',2,-104,104],['SKSHOPS',4,-138,144],['SKBRICK',0,-104,144],['GCRETIRED',0,-40,121]]);
+  row([['SKROW',1,-218,178],['SKROW',2,-184,178],['SKROW',0,-217,222],['SKROW',1,-183,222],['SKROW',2,-137,177],['SKSHOPS',2,-105,177],['SKBRICK',2,-57,178],['SKSHOPS',3,-23,177],['SKROW',1,-57,222],['SKROW',2,-23,222]]);
+  // Central Depot: three bays, two platforms, and whatever is standing at them.
+  for(const x of [107,134,187,213])for(const z of [40,52.5])put('GCPLAT',(x+z)%2>1?1:0,x,z);
+  [[34,[[100,0],[113.4,0],[126.8,1]]],[46,[[107,2],[120.4,2],[133.8,2]]],[59,[[179,0],[192.4,1],[205.8,0]]],[34,[[186,2],[199.4,2]]]].forEach(([z,l])=>l.forEach(([x,n])=>put('GCPULLCAR',n,x,z)));put('GCLOCOCAR',1,134,59);
+  row([['SKDECO',1,23,104],['SKSLAB',1,56,104],['SKSHOPS',0,22,144],['SKSHOPS',2,57,144],['SKDECO',3,184,104],['SKDECO',2,216,104],['SKBRICK',1,216,143]]);
+  row([['SKBRICK',0,22,178],['SKROW',0,57,178],['SKSHOPS',4,58,221],['SKBRICK',2,104,178],['SKSLAB',1,137,178],['SKROW',1,184,178],['SKROW',2,217,178]]);
+  [[102,150.6,E],[138,150.6,-E],[87.4+3,150,0],[149.5,150,0]].forEach(([x,z,t],i)=>put('SKCAB',i,x,z,t));
+  const tree=(x,z,s,i)=>T.tree(i%4,x,z,s,[0xd8d0a4,0xc8c898,0xe4d0a0][i%3]);[[-64,100],[-54,96],[-26,96],[-16,101],[-65,138],[-15,138],[-56,146],[-24,146]].forEach(([x,z],i)=>tree(x,z,.86+.2*lcRand(i),i));
+  [[-148,-128],[-92,-128],[-148,-108],[-92,-108],[92,146],[148,146]].forEach(([x,z],i)=>tree(x,z,.66,i+1))
+ },
+ props:[
+  {kind:'semaphore',x:-150,z:-28,gag:'SIGNAL SAYS GO. SIGNAL GOES.'},{kind:'handcar',x:-61,z:-22,gag:'HANDCAR SETS A NEW RECORD, NO HANDS.'},{kind:'stationclock',x:-101,z:-94,gag:'TIME FLIES.'},{kind:'newsstand',x:-138,z:-94,gag:'LATE EDITION LEAVES EARLY.'},{kind:'mailcart',x:40,z:-122,gag:'AIR MAIL. FINALLY.'},{kind:'trolley',x:28,z:-123,gag:'BAGGAGE CHECKED ALL THE WAY THROUGH.'},{kind:'coffee',x:-40,z:-94,gag:'COFFEE TO GO. AND GO.'},{kind:'dumpster',x:120,z:-172,gag:'TRASH TAKES THE EXPRESS.'},
+  {kind:'trolley',x:149.8,z:52.5,stage:2,tags:['main'],gag:'LUGGAGE TO ARRIVE BEFORE ITS OWNER.'},{kind:'mailcart',x:169.6,z:40,stage:2,tags:['main'],gag:'EVERYBODY GETS A LETTER.'},{kind:'semaphore',x:12,z:30.6,stage:2,tags:['main','sign'],gag:'ALL TRACKS CLEAR. VERY CLEAR.'},{kind:'phonebox',x:14,z:68,stage:2,tags:['main'],gag:'CALLER LEFT ON HOLD, THEN JUST LEFT.'},{kind:'handcar',x:-172,z:12,stage:2,tags:['main'],gag:'HANDCAR GOES OFF THE RAILS.'},
+  {kind:'stationclock',x:104,z:144,stage:3,tags:['fair','yard'],gag:'THE 5:15 LEFT WITH THE CLOCK.'},{kind:'foodcart',x:137,z:144,stage:3,tags:['fair','food'],gag:'DINING CAR SERVICE EXTENDED TO THE SKY.'},{kind:'trolley',x:121,z:148,stage:3,tags:['fair','yard'],gag:'PORTER TIPPED. SO WAS EVERYTHING ELSE.'},{kind:'newsstand',x:-40,z:142,stage:3,tags:['fair','yard'],gag:'PAPERS DELIVERED, COUNTYWIDE.'},{kind:'hydrant',x:168,z:150,stage:3,tags:['fair','yard'],gag:'HYDRANT UNSCREWS ITSELF.'}
+ ],
+ stops:[{x:-37,z:-26,stage:1},{x:121,z:214,stage:2},{x:-120,z:215,stage:2},{x:200,z:214,stage:3}],
+ subs:[[184,-99],[-216,123],[184,146]],
+ pads:[[-120,-186],[26,204],[-203,200],[150,-39]],
+ gifts:[[-160,-160],[160,-80],[-160,160],[80,160],[0,-120],[0,80],[-240,0]],
+ lamps:[...[-56,-24,24,56,104,136,184,216].map(x=>[x,-88.6,0]),...[-216,-184,-120,-56,24,56,104,136,184,216].map(x=>[x,-8.6,0]),...[-216,-184,-136,-104,24,56,184,216].map(x=>[x,71.4,0]),...[-216,-184,-136,-104,-56,-24,24,56,104,136,184,216].map(x=>[x,151.8,0]),[-136,-100,0],[-104,-100,0],[96,137,0],[144,137,0],[-52,134,0],[-28,134,0]],
+ signals:[-160,-80,0,80,160].flatMap(x=>[-160,-80,0,80,160].map(z=>[x-(Math.abs(x)>=160?6.6:8.6),z+(Math.abs(z)>=160?6.6:8.6),.785])),
+ boxes:[],poles:[],
+ herd(i){if(i===0)return [-30,132];return [[-52,130],[-20,112],[-58,112],[-120,-94],[-106,-98],[110,146],[130,146],[28,-118],[50,-120],[-90,-27],[-68,-26],[-160,-24],[-212,-92],[-186,-90],[90,70],[150,68],[10,48],[-70,214],[60,126],[-200,-88]][(i-1)%20]},
+ landmark(kind){return kind==='grain-elevator'?lcBigModel('GCTOWER',0,'#ffe2a0'):lcBigModel('GCHALL',0,'#ffe6b4')},
+ glow:[],
+ dress(D){
+  const P=D.paver,H=D.H,R=D.rnd,q=Math.PI/2,C=[-200,-120,-40,40,120,200],half=r=>Math.abs(r)>=160?4.7:6.7,curb=0xc4b69c,slab=0xa5988a;
+  skyStreets(D,{lots:GC_LOTS,busy:999,curb,slab,stripe:0xdccfb4,skip:(x,z,walk)=>walk?gcTracks(x,z):gcYard(x,z)});
+  // Blocks with railway in them get their pavement in pieces, wherever there is no train.
+  const edge=(x,z0,z1)=>{const w=x-40+half(x-40),e=x+40-half(x+40);for(const u of [w+2.1,e-2.1])P.walk(true,u,z0,z1,slab,2);P.flat(curb,1,w,z0,w+.34,z1,.3);P.flat(curb,1,e-.34,z0,e,z1,.3)},side=(x,z,s)=>{const w=x-40+half(x-40),e=x+40-half(x+40);P.walk(false,z-s*2.1,w,e,slab,2);P.flat(curb,1,w,Math.min(z,z-s*.34),e,Math.max(z,z-s*.34),.3)};
+  for(const x of C){side(x,6.7,-1);side(x,73.3,1);edge(x,6.9,14.4);edge(x,x<80?29:63,73);if(x<0){side(x,-6.7,1);edge(x,-30,-6.8)}}
+  for(const z of GC_YARD)P.rail({z,x0:-238,x1:gcEnd(z),roads:[-160,-80]});for(const z of GC_MAIN)P.rail({z,x0:-398,x1:398,roads:GC_ROADS,walks:[-26,26]});for(const z of GC_BAY)P.rail({z,x0:92,x1:236,roads:[160]});
+  // The end of the line, eleven times.
+  const stop=(x,z,s)=>{const h=H(x,z);for(const e of [-.9,.9]){D.box(0x3a3338,x,h+1.2,z+e,.3,2.4,.3);D.box(0x3a3338,x-s*.9,h+.9,z+e,2.2,.26,.26,0,0,s*.75)}D.box(0xc8392a,x+s*.24,h+1.7,z,.4,.8,3);for(const e of [-1,0,1])D.box(0xf0e6d0,x+s*.46,h+1.7,z+e,.06,.7,.44);D.ball(0xff5a3c,x+s*.2,h+2.4,z,.2,.24,.2)};
+  for(const z of GC_YARD){stop(gcEnd(z)-1,z,-1);stop(-237,z,1)}for(const z of GC_BAY)stop(93,z,1);
+  // What collects beside a railway: sleepers, wheels, rail, cinders, oil drums.
+  for(let i=0;i<64;i++){const x=-232+R(i*1.7)*222,z=i%3?-22-R(i+9)*7:[-57.5,-48.5,-39.5][i%9/3|0];if(!D.free(x,z,i%3?2:.1)&&i%3||Math.min(Math.abs(x+160),Math.abs(x+80))<10)continue;const h=H(x,z);
+   if(i%3===0){D.box(0x4a4240,x,h+.3,z,1+R(i)*2,.5,.8,0,i);continue}
+   if(i%5===0)for(let k=0;k<5;k++)D.box([0x6a4a30,0x5a3d28][k%2],x,h+.3+(k>>1)*.4,z+(k%2)*.7,3.2,.34,.6,0,.04*k);
+   else if(i%5===1)for(let k=0;k<3;k++)D.part(new THREE.CylinderGeometry(.62,.62,.2,12).rotateX(q),0x6d7078,x+k*.7,h+.7,z,1,1,1,.12*k);
+   else if(i%5===2)for(let k=0;k<4;k++)D.box(0x8a6250,x,h+.2+k*.1,z+k*.3-.4,6,.16,.16,0,.03*k);
+   else if(i%5===3)for(let k=0;k<3;k++)D.drum([0xb8443a,0x3f6f62,0xe0ab40][k],x+k*1,h+.7,z+(k%2)*.5,.42,.42,1.3,9);
+   else D.part(new THREE.ConeGeometry(1.6,1.3,8),0x2b262a,x,h+.5,z)}
+  // Yard lamps on tall poles, and the little lights at ankle height that tell the switches apart.
+  const dots=[];for(const x of [-206,-126,-46])for(const z of [-68.6,-29]){const h=H(x,z);D.box(0x4b4f58,x,h+6,z,.34,12,.34);D.box(0x4b4f58,x,h+12,z,3.4,.24,.24);for(const e of [-1,1]){D.box(0x2b262a,x+e*1.5,h+11.8,z,1,.5,.9);dots.push([x+e*1.5,h+11.4,z,0xffc878])}}
+  for(let i=0;i<20;i++){const x=-232+i*11.6,z=GC_YARD[i%4]+2.7;if(Math.min(Math.abs(x+160),Math.abs(x+80))<8)continue;D.box(0x33363f,x,H(x,z)+.5,z,.3,.9,.3);dots.push([x,H(x,z)+1.1,z,[0xff5a3c,0x7fe08a,0xffc060][i%3]])}D.lights(dots,3.4,.85);
+  // Water columns by the mains, for anybody still thirsty.
+  for(const [x,z] of [[-186,29.4],[-34,29.4],[146,14]]){const h=H(x,z);D.drum(0x2f5f55,x,h+2.6,z,.34,.5,5.2,9);D.box(0x2f5f55,x,h+5.2,z-1.4*Math.sign(z-21),.4,.4,3);D.box(0x8a6250,x,h+4,z-2.8*Math.sign(z-21),.5,2.2,.5);D.drum(GC_BRASS,x,h+5.6,z,.2,.4,.6,8)}
+  // The retired engine has a fence and a view. The tower and the terminal have flags.
+  for(const [x0,z,n,c] of [[-120,-90.4,5,[0xe0ab40,0x7a2f33]],[120,151.6,7,[0x2f5f55,0xf0e2c2]]])for(let k=0;k<n;k++){const x=x0+(k-(n-1)/2)*9,h=H(x,z);if(n===7&&k===3)continue;D.drum(0xd8c8a0,x,h+4.5,z,.08,.13,9,6);D.box(c[k%2],x+1.2,h+7.8,z,2.2,1.6,.08);D.ball(GC_BRASS,x,h+9.2,z,.2,.2,.2)}
+  for(const [x,z,a] of [[-54,128,.5],[-26,128,-.5],[-50,142,.9],[-30,142,-.9]]){const h=H(x,z);D.box(0x9a6335,x,h+.8,z,2.8,.16,.8,0,a);D.box(0x9a6335,x-Math.sin(a)*.36,h+1.3,z-Math.cos(a)*.36,2.8,.6,.1,0,a);for(const e of [-1,1])D.box(0x33363e,x+e*Math.cos(a),h+.4,z-e*Math.sin(a),.14,.8,.7,0,a)}
+  // Allotments: sheds, beans, and one very good scarecrow (a coat).
+  for(let i=0;i<26;i++){const x=-372+(i%13)*62,z=274+(i>12?58:0),h=H(x,z);if(D.lean&&i%2||!D.full&&i>12)continue;D.box([0x8a5a34,0x5f8f86,0xb8643f][i%3],x+13,h+1.4,z-12,4,2.8,3.4);D.box(0x4b4f58,x+13,h+3,z-12,4.6,.3,4,.14);for(let k=0;k<4;k++){D.box(0xc79a5e,x-14+k*5,h+1.2,z+4,.1,2.4,.1,.2);D.part(new THREE.IcosahedronGeometry(1),[0x6f8f42,0x869a50][k%2],x-14+k*5,h+1.3,z+4,.9,1.3,1.7)}}
+  for(let i=0,m=0;i<500&&m<(D.lean?26:D.full?64:38);i++){const u=-390+R(i*3.3+1)*780,v=250+R(i*5.1+4)*140;if(!D.free(u,v,5)||Math.abs(((u+372+31)%62)-31)<20&&v<350)continue;D.tree(i%4,u,v,.7+R(i+.6)*.5,[0xd4cc98,0xc4c08c,0xe0cc98][i%3]);m++}
+  ctyGrass(D,D.lean?140:D.full?560:260,(x,z)=>z>252||x>-70&&x<-10&&z>90&&z<150&&Math.abs(z-121)>10||z<-26&&z>-70&&x<-8&&R(x+z*3)>.72,{h:.9,tint:[0xa8a05c,0x949452,0xb8a868]});
+  this.far=skyCity(D,{tones:[0x7d6f68,0x8a7a6d,0x71636a,0x978472],near:SKY_BACK.near.filter(b=>Math.abs(b.z-22)>15)});
+  D.lights([...SKY_BACK.far.filter(b=>b.h>70).map(b=>[b.x,b.h*1.34+2,b.z,0xff5a3c])],15,.7);
+  const steam=skySteam(D,[[-200,-106],[4,-124],[-184,-60],[-4,44],[84,36],[-76,124],[156,-124],[-156,-44],[-100,-214],[164,36]],0xdccdb8);
+  // Two trains. The 4:12 is five sleepers behind a steam engine, and is on time, because the tower clock says so whenever it looks.
+  const put=(kind,n=0)=>{const m=lcKitMesh(kind,n);D.add(m);return m},A=[put('GCSTEAM'),put('GCTENDER'),...[0,0,1,2,2].map(n=>put('GCPULLCAR',n))],B=D.lean?[]:[put('GCLOCOCAR',0),...[4,0,7].map(n=>put('GCCAR',n))];
+  const puffs=D.lean?8:16,smoke=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({map:lcSoft,color:0xe6dccb,transparent:true,opacity:.5,depthWrite:false}),puffs);smoke.frustumCulled=false;smoke.renderOrder=-.35;D.add(smoke);
+  const list=[];for(const X of [-160,-80,0,80,160])for(const s of [-1,1])list.push({x:X+s*(lcLaneHalf(X)+1.7),z:s>0?30.4:13.2,t:-1,a:0});const bucks=new THREE.InstancedMesh(lcGeo('XBUCK',0),lcMany,list.length);bucks.castShadow=true;bucks.frustumCulled=false;D.add(bucks);lcBucks={list,mesh:bucks};list.forEach((_,i)=>lcSetBuck(i));
+  this.live={...steam,smoke,puff:Array.from({length:puffs},()=>({x:0,y:-99,z:0,u:1})),next:0,trains:[{m:A,z:GC_MAIN[0],x:-60,v:16,top:25,dir:1,gap:[0,12.1,...[1,2,3,4,5].map(k=>11.9+k*13.5)]},{m:B,z:GC_MAIN[1],x:180,v:-9,top:15,dir:-1,gap:[0,1,2,3].map(k=>k*13.4)}]}
+ },
+ // Up on the carriage roofs, for the fresh air.
+ aboard(add){const L=this.live;if(!L)return;const m=L.trains[0].m;for(const k of [3,5])add({name:'THE 4:12',seats:()=>[-2.4,2.2].map((x,i)=>({on:m[k],m:rideAt(x,5.02,0,Math.PI/2+(i-.5)*.4,.92)}))},m[k].position,()=>m[k].visible,L,null)},
+ tick(dt,t){
+  const L=this.live;if(!L)return;const q=lcDummy,on=runActive&&gameStarted;skySteamTick(L,t);
+  for(const T of L.trains){if(!T.m.length)continue;const len=T.gap[T.gap.length-1]+8,d=T.dir,a=d>0?T.x-len:T.x-10,b=d>0?T.x+10:T.x+len;
+   // Holds for the weather. Nothing that moves is ever harmed; it just waits, and lets off steam about it.
+   const reach=storm.radius*funnelScale+30,near=on&&Math.abs(storm.pos.z-T.z)<reach&&storm.pos.x>a-reach-(d<0?60:0)&&storm.pos.x<b+reach+(d>0?60:0);T.near=near;
+   T.v+=((near?0:T.top*d)-T.v)*Math.min(1,dt*(near?1.7:.5));T.x+=T.v*dt;if(d>0&&T.x-len>470)T.x=-470;if(d<0&&T.x+len<-470)T.x=470;
+   T.m.forEach((m,i)=>{const x=T.x-d*T.gap[i];m.position.set(x,terrainHeightAt(x,T.z)+.62+.02*Math.sin(t*11+i*2)*Math.min(1,Math.abs(T.v)*.1),T.z);m.rotation.z=Math.atan2(terrainHeightAt(x+5,T.z)-terrainHeightAt(x-5,T.z),10);m.visible=Math.abs(x)<446})}
+  // Smoke, in proportion to effort.
+  const S=L.trains[0],eng=S.m[0].position;L.beat=(L.beat||0)+dt*(1.6+Math.abs(S.v)*.16);if(L.beat>1){L.beat%=1;const p=L.puff[L.next++%L.puff.length];Object.assign(p,{x:eng.x+4.6,y:eng.y+6.4,z:eng.z,u:0,v:S.v*.45})}
+  L.puff.forEach((p,i)=>{p.u=Math.min(1,p.u+dt*.42);p.x+=(p.v||0)*dt*(1-p.u);p.y+=dt*(5.4-p.u*3);q.position.set(p.x,p.y,p.z);q.quaternion.copy(camera.quaternion);q.scale.setScalar(p.u>=1||!S.m[0].visible?0:(1.8+p.u*8)*Math.sqrt(1-p.u));q.updateMatrix();L.smoke.setMatrixAt(i,q.matrix)});L.smoke.instanceMatrix.needsUpdate=true;q.rotation.set(0,0,0);q.scale.setScalar(1);
+  // Traffic waits for both of them.
+  for(const c of townCars){if(c.destroyed||!c.dz)continue;const gap=(21.7-c.z)*c.dz,busy=L.trains.some(T=>{const len=T.gap[T.gap.length-1]+10,a=T.dir>0?T.x-len:T.x-34,b=T.dir>0?T.x+34:T.x+len;return T.m.length&&c.road>a&&c.road<b});c.speed=busy&&gap>11&&gap<21?0:c.baseSpeed*(c.fleeing?1.8:1)}
+ }
+};
+// [SW:COUNTY:HEIGHTS] Broadcast Heights: one hill, every antenna in the country, and the network that owns them.
+// ---- Steelwork. A mast is bays of legs, ties and braces; a dish is a bowl made of petals. Both come apart along those lines. ------
+const BH_WHITE=0xe8ebee,BH_STEEL=0x8f9cab,BH_DARK=0x353c4c,BH_NAVY=0x24345a,BH_RED=0xd8402f,BH_GOLD=0xf0b84a,BH_CYAN=0x5ed0e6,BH_CONC=0xb7b4b6;
+// The same tools, somewhere else and tipped over. Unlike ctyCarry, what is drawn with these can still be torn off.
+const bhAt=(K,by,turn)=>{
+ const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn,'YXZ')),V=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler();
+ const at=(x,y,z,ax=0,ay=0,az=0)=>{V.set(x,y,z).applyQuaternion(q);E.setFromQuaternion(Q.setFromEuler(E.set(ax,ay,az,'YXZ')).premultiply(q),'YXZ');return [[V.x+by[0],V.y+by[1],V.z+by[2]],[E.x,E.y,E.z]]},solid=f=>(c,x,y,z,w,h,d,...r)=>{const [m,e]=at(x,y,z,...r);f(c,...m,w,h,d,...e)};
+ return {...K,B:solid(K.B),F:solid(K.F),R:solid(K.R),P(g,c,x,y,z,sx=1,sy=1,sz=1,...r){const [m,e]=at(x,y,z,...r);K.P(g,c,...m,sx,sy,sz,...e)},D(c,x,y,z,a,b,h,n=12){const [m,e]=at(x,y,z);K.P(new THREE.CylinderGeometry(a,b,h,n),c,...m,1,1,1,...e)}}
+};
+// A wire, or anything else that is long, thin and goes from here to there.
+const bhWire=(K,c,a,b,t=.12)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz);K.B(c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,t,l,t,Math.acos(dy/l),Math.atan2(dx,dz),0)};
+// o: x, z, y0, y1 (the ground end and the top), w0, w1 (how wide it is there), n bays, cols, keep(bay) which bays are still up, t how thick.
+function bhMast(K,o){
+ const {B}=K,{x=0,z=0,y0=0,y1,w0,w1,n,cols=[BH_RED,BH_WHITE],band=1,keep=()=>true,t=.3}=o,q=(y1-y0)/n;
+ for(let i=0;i<n;i++){if(!keep(i))continue;const a=w0+(w1-w0)*i/n,b=w0+(w1-w0)*(i+1)/n,m=(a+b)/2,y=y0+(i+.5)*q,s=(b-a)/q,c=cols[Math.floor(i/band)%cols.length],h=q*1.01;
+  for(const e of [-1,1])for(const g of [-1,1])B(c,x+e*m,y,z+g*m,t,h,t,g*s,0,-e*s);
+  for(const g of [-1,1]){B(c,x,y0+i*q,z+g*a,a*2,t*.6,t*.6);B(c,x+g*a,y0+i*q,z,t*.6,t*.6,a*2);const l=Math.hypot(m*2,q),k=Math.atan2(m*2,q);B(c,x,y,z+g*m,t*.5,l,t*.5,g*s,0,(i%2?1:-1)*k);B(c,x+g*m,y,z,t*.5,l,t*.5,(i%2?1:-1)*k,0,-g*s)}}
+}
+// A quarter of nothing in particular, bent. in: which side of the bowl you are looking at.
+const bhBowls={},bhBowl=(n,k,inside)=>bhBowls[n+'-'+k+inside]??=(()=>{const p=[0,.5,1].map(r=>new THREE.Vector2(Math.max(r,.02),.34*r*r+(inside?.012:0)));const g=new THREE.LatheGeometry(p,2,k*6.2832/n,6.2832/n);if(inside){const i=g.index.array;for(let j=0;j<i.length;j+=3){const s=i[j];i[j]=i[j+1];i[j+1]=s}}g.computeVertexNormals();return g})();
+// A dish of radius r at x,y,z, facing turn, tipped back so that 0 is straight up. lost(k): petals that are elsewhere by now.
+function bhDish(K,x,y,z,r,turn,tilt,{n=8,face=0xf4f2ea,back=0xb9c0c8,lost=()=>false,feed=true,ring=BH_STEEL}={}){
+ const T=bhAt(K,[x,y,z],[tilt,turn,0]);
+ for(let k=0;k<n;k++){if(lost(k))continue;T.P(bhBowl(n,k,0),back,0,0,0,r,r,r);T.P(bhBowl(n,k,1),k%2?face:lcTint(face,-.06),0,0,0,r,r,r);const a=(k+.5)*6.2832/n,L=2*r*Math.tan(Math.PI/n)*1.01;T.B(ring,Math.sin(a)*r*.99,r*.335,Math.cos(a)*r*.99,L,r*.05,r*.05,0,a,0)}
+ T.D(BH_STEEL,0,-r*.07,0,r*.34,r*.2,r*.2,8);
+ if(feed){for(let k=0;k<3;k++){const a=k*2.094+.5;bhWire(T,BH_STEEL,[Math.sin(a)*r*.8,r*.22,Math.cos(a)*r*.8],[0,r*.82,0],r*.045)}T.D(BH_DARK,0,r*.84,0,r*.1,r*.16,r*.24,8);T.D(BH_RED,0,r*.98,0,r*.05,r*.05,r*.07,6)}
+}
+// A dish that has met the ground: some of its petals still agree with each other.
+const bhDishDown=(K,x,z,r,turn,seed,n=8)=>{bhDish(K,x,r*.52,z,r,turn,1.12,{n,lost:k=>lcRand(k*3.1+seed)>.52,feed:false});for(let k=0;k<4;k++)gcPlate(K,k%2?0xb9c0c8:0xf4f2ea,x+(lcRand(seed+k)-.5)*r*2.4,.3,z+(lcRand(seed+k+5)-.5)*r*2.2,r*.9,.7,r*.7,seed+k*1.7,.14)};
+// What is left of a mast: lengths of it, lying across each other, still braced.
+const bhMastDown=(K,L,w,cols,seed,n=3,wide=6)=>{for(let k=0;k<n;k++){const T=bhAt(K,[(lcRand(seed+k)-.5)*wide,w*1.1+k*w*.9,(lcRand(seed+k+7)-.5)*wide*.7],[1.5708+.05*(k-1),seed*1.3+k*1.25,0]);bhMast(T,{y0:-L/2,y1:L/2,w0:w,w1:w*.86,n:4,cols:[cols[k%cols.length]],t:.26,keep:j=>lcRand(seed+j*2+k)>.14})}};
+const bhBeacon=(K,rec,x,y,z,s=.5,glow=6)=>{K.F(0xff4a34,x,y,z,s,s*1.2,s);if(glow)rec.glow.push([x,y,z+.5,glow,glow,'#ff3c2a',0,.75])};
+// ---- The two landmarks ----------------------------------------------------------------------------------------------------
+// The Summit Radio Mast. You could hear it from the moon, if there were air, and now and then there is.
+LC_MORE.BHMAST=(K,i,stage)=>{
+ const {B,D,P,F}=K,rec=skyRec('BHMAST',i,stage,[0,0,0,17,7,17],[0,7,0,4.4,72,4.4]),n=16,Y0=7,Y1=81,q=(Y1-Y0)/n,cut=Y0+6*q,top=stage===4;rec.top=88;rec.cut=cut;
+ if(stage===3){bhMastDown(K,15,2.2,[BH_RED,BH_WHITE],301,5,12);D(BH_CONC,0,.6,0,9.4,9.8,1.2,18);for(let k=0;k<9;k++){const a=k*.698;B(k%2?BH_CONC:0x9b989c,Math.cos(a)*7.8,1.4+lcRand(k)*1.2,Math.sin(a)*7.8,4.6,1.2+lcRand(k+3)*2.4,.8,.1*(k%3-1),1.5708-a,.1)}bhDishDown(K,7,7,2.6,.4,5);bhDishDown(K,-8,5,2.1,-.7,8);return}
+ if(!top){
+  // The transmitter hall: round, so the wind has nothing to hold on to.
+  D(0x9b989c,0,.5,0,10.6,11,1,22);D(BH_CONC,0,3.4,0,8.6,8.8,5.8,22);D(BH_WHITE,0,6.5,0,9.4,9.4,.7,22);D(0x6b7280,0,6.95,0,8.7,8.9,.3,22);
+  for(let k=0;k<14;k++){const a=k*.4488+.2244,s=Math.sin(a),c=Math.cos(a),out=stage&&lcRand(k*3)>.5;B(out?0x17131c:0x28405c,s*8.62,3.9,c*8.62,2.6,2.1,.3,0,a);if(!out)rec.win.push([s*8.8,3.9,c*8.8,a,2.4,1.9,'#8fe4f4',.95]);B(BH_WHITE,s*8.75,3.4,c*8.75,.36,5.8,.36,0,a+.2244)}
+  B(BH_DARK,0,2.4,8.8,2.6,3.6,.5);B(BH_GOLD,0,4.5,9.3,3.4,.24,1.4);
+  if(!stage){for(let k=0;k<4;k++){const a=.8+k*1.5708;bhDish(K,Math.sin(a)*6.4,8.6,Math.cos(a)*6.4,1.7,a,1.05)}rec.glow.push([0,4,10,24,12,'#6fdcf2',0,.34],[0,.4,13,24,12,'#5fd0ea',1,.4])}}
+ const from=top?6:0,to=stage===2?6:n;bhMast(K,{y0:Y0,y1:Y1,w0:4.4,w1:1.3,n,band:2,keep:k=>k>=from&&k<to,t:.52});
+ if(stage===2){for(const [e,g,h] of [[-1,-1,2.4],[1,-1,4],[1,1,1.4]])B(BH_WHITE,e*3.2,cut+h/2,g*3.2,.42,h,.42,.2*g,0,-.24*e);B(BH_RED,3.6,cut-1.4,1,.4,7,.4,.3,0,-1.1)}
+ // Galleries, each with its own ring of things that listen.
+ for(const [k,r] of [[5,5.3],[9,4.3],[13,3.4]]){if(k<from||k>=to)continue;const y=Y0+k*q;D(BH_DARK,0,y,0,r,r-.3,.4,12);for(let j=0;j<12;j++){const a=j*.5236;B(BH_WHITE,Math.sin(a)*r,y+.8,Math.cos(a)*r,.1,1.3,.1)}if(stage===1&&k===9)continue;const m=k===5?5:4;for(let j=0;j<m;j++){const a=j*6.2832/m+.3;if(stage&&(j+k)%3===0)continue;bhDish(K,Math.sin(a)*(r+.5),y+2,Math.cos(a)*(r+.5),k===5?1.9:1.45,a,1.4,{n:6,feed:k===5})}}
+ if(to===n){D(BH_WHITE,0,Y1+3,0,.3,.5,6,8);D(BH_RED,0,Y1+7.4,0,.14,.3,3,8);for(let j=0;j<5;j++)B(BH_STEEL,0,Y1+1+j*1,0,3.4-j*.4,.14,.14,0,j*.8);if(!stage){bhBeacon(K,rec,0,Y1+9.4,0,.8,15);for(const k of [4,8,12])for(const e of [-1,1]){const w=4.4-3.1*k/n;bhBeacon(K,rec,e*(w+.4),Y0+k*q+1.6,w+.3,.4,5.4)}}}
+ // Guys: twelve of them, to four blocks of concrete that were promised nothing would happen.
+ if(!top)for(const e of [-1,1])for(const g of [-1,1]){B(BH_CONC,e*19,.8,g*16,3.4,1.6,3);B(BH_RED,e*19,1.75,g*16,3.5,.3,3.1)}
+ if(stage<2)for(const e of [-1,1])for(const g of [-1,1])for(const [j,k] of [5,9,13].entries()){if(stage===1&&e>0&&g>0)continue;const w=4.4-3.1*k/n;bhWire(K,0xc4ccd6,[e*w,Y0+k*q,g*w],[e*(18.2+j*.7),1.6,g*(15.4+j*.5)],.14)}
+};
+// The network. Its front is a television and its hat is the world.
+const BH_CHANNEL=[['#e8c23a','#3fb8c8','#4fa85a','#c050a8','#c8402f','#3a55b0']];
+LC_MORE.BHHUB=(K,i,stage)=>{
+ const {B,D,P,F,R}=K,q=Math.PI/2,rec=skyRec('BHHUB',i,stage,[0,0,-2,50,11,22],[0,11,-3,24,17,18]),wh=0xe6e4de,gl=0x23405c;rec.top=40;rec.cut=0;
+ B(0x8f8d94,0,.4,0,53,.8,31);for(let k=0;k<3;k++)B([0xc4c0bc,0xb2aeae][k%2],0,.2+k*.26,16.2-k*.8,22,.3,1.4);
+ if(stage===3){skyHeap(K,{w:48,d:26,cols:[wh,0x8f9cab,gl],seed:320,tall:5});for(let k=0;k<8;k++)gcPlate(K,[wh,0x8f9cab,lcTint(wh,-.2)][k%3],(lcRand(k)-.5)*24,1.6+k*.28,(lcRand(k+4)-.5)*12,9,.6,5.4,k*1.3,.1);bhDishDown(K,-18,7,3.4,.4,3);bhDishDown(K,19,6,2.8,-.5,6);
+  const w=bhAt(K,[4,4.4,9],[.5,.7,.4]);bhGlobe(w,5.6,k=>lcRand(k*2.3)>.42);return}
+ const low=stage===2,h=low?5.4:10.4,out=(k)=>stage&&lcRand(k*2.7+1)>.5;
+ // Two wings: newsroom to the west, weather to the east.
+ B(wh,0,.8+h/2,-2,50,h,22);if(low)skyTorn(K,{x:0,z:-2,w:50,d:22},.8+h,[wh,0x8f9cab],321);else{B(BH_WHITE,0,h+1,-2,51.4,.7,23.4);K.P(skyFlat,0x5a606e,0,h+1.38,-2,49,1,21)}
+ const W=skyWalls(K,rec,{x:0,z:-2,w:50,d:22}),rows=low?1:2;for(let j=0;j<rows;j++){for(const e of [-1,1])for(let k=0;k<4;k++){const u=e*(13.4+k*3.1),y=3.4+j*4.6;W.pane('S',out(k+j*4+e)?0x17131c:gl,u,y,.06,2.7,3.2);if(!out(k+j*4+e))W.lit('S',u,y,.1,2.6,3,j?'#9fe6f6':'#ffdfa0',.9)}for(const f of ['E','W'])for(let k=0;k<5;k++){const y=3.4+j*4.6;W.pane(f,out(k*2+j)?0x17131c:gl,(k-2)*4.2,y,.06,3.4,2.6);if(!out(k*2+j))W.lit(f,(k-2)*4.2,y,.1,3.2,2.4,0,.7)}for(let k=0;k<10;k++)W.pane('N',gl,(k-4.5)*4.8,3.4+j*4.6,.06,3.6,2.4)}
+ if(!low)for(const [k,y] of [[0,6],[1,10.3]])B(k?BH_CYAN:0xb9b6b4,0,y,9.2,50.4,.3,.5);
+ // The drum in the middle, where the decisions are made, about ratings.
+ const dh=low?9:27,n=20;D(gl,0,dh/2,1,10.6,10.6,dh,n);for(let j=0;j<=(low?1:5);j++)D(j%2?wh:BH_WHITE,0,2+j*4.7,1,11.1,11.1,1.5,n);for(let k=0;k<n;k++){const a=k*6.2832/n,s=Math.sin(a),c=Math.cos(a);if(c<-.4&&k%2)continue;B(0xc3c8d0,s*11.1,dh/2,1+c*11.1,.36,dh,.4,0,a);if(low)continue;for(let j=0;j<5;j++){const b=a+Math.PI/n;if(Math.cos(b)<-.1)continue;if(out(k*5+j)){B(0x17131c,Math.sin(b)*10.7,4.4+j*4.7,1+Math.cos(b)*10.7,2.6,2.9,.2,0,b);continue}rec.win.push([Math.sin(b)*10.72,4.4+j*4.7,1+Math.cos(b)*10.72,b,2.5,2.9,j===2?'#7fe0f6':0,.8])}}
+ if(low){for(let k=0;k<12;k++){const a=k*.5236,hh=1+3.4*lcRand(k*3+2);B(k%2?wh:0x9aa2ae,Math.sin(a)*10.6,dh+hh/2,1+Math.cos(a)*10.6,4.4,hh,.7,0,a,.06)}return}
+ D(BH_WHITE,0,27.6,1,12,11.4,1.2,n);D(0x5a606e,0,28.25,1,10.6,10.8,.2,n);
+ // Something on every roof. It is that sort of company.
+ for(const [x,z,r,t,y] of [[-20,-3,3.3,.5,h+1.4],[20,-2,3.3,-.5,h+1.4],[-14.4,-8,2.2,.2,h+1.4],[14.6,-8,2.2,-.2,h+1.4]]){if(stage&&x>0&&r>3)continue;D(BH_CONC,x,y+.4,z,r*.5,r*.6,.8,10);D(BH_STEEL,x,y+r*.55,z,r*.12,r*.18,r*1.1,8);bhDish(K,x,y+r*1.05,z,r,t,.95)}
+ if(stage<2){for(let k=0;k<3;k++){const a=k*2.094+.52;bhWire(K,BH_WHITE,[Math.sin(a)*6.4,28.2,1+Math.cos(a)*6.4],[Math.sin(a)*2,31.8,1+Math.cos(a)*2],.6)}
+  // The world, with the correct continents, more or less.
+  if(!stage){bhGlobe(bhAt(K,[0,36.4,1],[.2,.4,.24]),5.7);rec.glow.push([0,36,3,19,19,'#5fc8ff',0,.4])}else bhGlobe(bhAt(K,[0,36.4,1],[.2,.4,.24]),5.7,k=>k%5===2||k===7)}
+ // The biggest set on the hill. It is showing the test card, which is their most watched programme.
+ B(BH_DARK,0,16.6,12.6,21,12.6,1.6);B(BH_STEEL,0,23.2,12.8,21.8,.5,2);B(BH_STEEL,0,10,12.8,21.8,.5,2);for(const e of [-1,1]){B(BH_STEEL,e*10.8,16.6,12.8,.6,13.4,2);bhWire(K,BH_STEEL,[e*2,23.4,12.6],[e*7,30.4,12.6],.26);F(BH_WHITE,e*7,30.6,12.6,.5,.5,.5)}
+ if(stage)for(let k=0;k<6;k++)B(0x17131c,(lcRand(k)-.5)*17,12+lcRand(k+3)*9,13.5,1.4+lcRand(k+6)*4,.5+lcRand(k+9)*2,.2,0,0,lcRand(k)*2);
+ B(BH_RED,0,8.2,12,13,2.2,1);for(const e of [-1,1])for(let k=0;k<2;k++)D(BH_WHITE,e*(4+k*5),4.2,12.4,.34,.4,7,8);
+ if(!stage)rec.glow.push([0,16.4,14.4,38,24,'#7ab8ff',0,.24],[0,.5,22,40,14,'#8ac4ff',1,.44],[0,8.2,13,17,6,'#ff5a40',0,.3])
+};
+// Lands and seas by the panel, so that it can lose either. lost(k): panels gone to other markets.
+function bhGlobe(T,r,lost=()=>false){
+ const {B,P,D}=T,n=12,m=6;let k=0;T.R(0x1d4f8c,0,0,0,r*.93,r*.93,r*.93);
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=(i+.5)*6.2832/n,b=(j+.5)/m*Math.PI,land=lcRand(i*1.3+j*5.7+3)>.5&&j>0&&j<m-1||j===0;if(!land)continue;if(lost(k++))continue;P(new THREE.SphereGeometry(r*(1+.02*(k%2)),2,2,i*6.2832/n,6.2832/n*1.02,j/m*Math.PI,Math.PI/m*1.02),j===0?0xf4f8fa:[0x4fa35c,0x7dbb58,0xc9b45e][(i+j)%3],0,0,0,1,1,1)}
+ P(new THREE.TorusGeometry(r*1.34,r*.045,5,36).rotateX(1.5708),BH_GOLD,0,0,0,1,1,1,.12,0,.1);for(const e of [-1,1])D(BH_GOLD,0,e*r*1.06,0,r*.05,r*.1,r*.2,8)
+}
+// Colour bars, a circle, and the only presenter who never asks for more money.
+const bhTestCard=(c,a)=>{const W=a*100;c.fillStyle='#22283a';c.fillRect(0,0,W,100);const bars=['#e8e8e8','#e8d23a','#3fc4d0','#4fb85a','#c04fb0','#d0402f','#3a55c0'];bars.forEach((b,i)=>{c.fillStyle=b;c.fillRect(i*W/7,0,W/7+1,70)});['#3a55c0','#15131c','#c04fb0','#15131c','#3fc4d0','#15131c','#e8e8e8'].forEach((b,i)=>{c.fillStyle=b;c.fillRect(i*W/7,70,W/7+1,9)});c.fillStyle='#15131c';c.fillRect(0,79,W,21);c.strokeStyle='#ffffff';c.lineWidth=2.4;c.fillStyle='#2f6f8c';c.beginPath();c.arc(W/2,42,33,0,7);c.fill();c.stroke();c.fillStyle='#5f9a4a';c.beginPath();c.arc(W/2,42,31.6,.35,2.8);c.fill();
+ const x=W/2,ink='#26222c';c.fillStyle='#fff8ec';c.beginPath();c.ellipse(x,56,15,14,0,0,7);c.fill();c.beginPath();c.ellipse(x,37,13,14,0,0,7);c.fill();c.fillStyle=ink;c.beginPath();c.ellipse(x-8,33,6,8,.3,0,7);c.fill();c.beginPath();c.ellipse(x+9,58,5,6,0,0,7);c.fill();for(const e of [-1,1]){c.fillStyle='#fff8ec';c.beginPath();c.ellipse(x+e*16,31,6,3.4,e*.4,0,7);c.fill();c.fillStyle=e<0?'#ffffff':ink;c.beginPath();c.arc(x+e*5,34,1.9,0,7);c.fill()}c.fillStyle='#f0a8a0';c.beginPath();c.ellipse(x,45,9,5.4,0,0,7);c.fill();c.fillStyle=ink;for(const e of [-1,1]){c.beginPath();c.arc(x+e*3,45,1.3,0,7);c.fill()}
+ lcText(c,'PLEASE STAND BY. FURTHER BY.',W/2,90,11,'#ffe28a',W*.92)};
+// ---- Everything on the hill that is only pointing at the big one --------------------------------------------------------------
+// Dish farms: 0 is the big ear, 1 is the pair that no longer speak to each other, 2 is the little one in a hurry.
+LC_MORE.BHDISH=(K,i,stage)=>{
+ const {B,D,P}=K,rec=tallRec('BHDISH',i,stage),L=[[[0,0,8.4,.35,.86]],[[-5.6,0,5.2,.7,.95],[5.6,0,5.2,-.7,.8]],[[0,0,5.8,-.3,1.02]]][i];rec.top=[17,12,12][i];rec.cut=0;
+ for(const [x,z,r,t,a] of L){const h=r*1.12;D(BH_CONC,x,.4,z,r*.62,r*.68,.8,16);
+  if(stage===3){for(let k=0;k<5;k++)B(k%2?BH_STEEL:BH_CONC,x+(lcRand(k+r)-.5)*r*1.2,1.1+k*.2,z+(lcRand(k+3)-.5)*r*1.1,r*.5,.5,.7,.1,k*1.2,.2);bhDishDown(K,x,z+1.2,r*.92,t,i*3+4);continue}
+  D(BH_WHITE,x,.8+h*.4,z,r*.22,r*.34,h*.8,10);D(BH_STEEL,x,.8+h*.8,z,r*.3,r*.3,.5,10);const s=Math.sin(t),c=Math.cos(t);for(const e of [-1,1])B(BH_STEEL,x+e*c*r*.3,.8+h,z-e*s*r*.3,r*.1,r*.62,r*.24,0,t);
+  if(stage===2){bhDish(K,x-s*.4,.8+h*1.08,z-c*.4,r,t,a,{n:10,lost:k=>k%3!==0,feed:false});gcPlate(K,0xf4f2ea,x+r*.7,.4,z+r*.6,r*.9,.7,r*.7,1.2,.1);gcPlate(K,0xb9c0c8,x-r*.6,.4,z+r*.8,r*.9,.7,r*.7,2.6,.1)}
+  else{bhDish(K,x-s*.4,.8+h*1.08,z-c*.4,r,t,a,{n:10,lost:k=>stage===1&&(k===3||k===4||k===7)});B(BH_DARK,x-s*r*.44,.8+h*.94,z-c*r*.44,r*.4,r*.4,r*.3,a-1.57,t)}
+  if(stage<2){for(let k=0;k<5;k++)B(BH_RED,x+r*.36*Math.cos(.6),1.2+k*.8,z+r*.36,.7,.08,.08);if(!stage)bhBeacon(K,rec,x-s*r*.2+s*r*.84*Math.sin(a)*.98,.8+h*1.08+r*1.02*Math.cos(a)*.9+.2,z+c*r*.74*Math.sin(a),.24,4)}}
+ B(0x6f7f96,i===1?0:-6.4*(L[0][2]/8.4)-1.6,1.3,i===1?-5:3.6,2.6,2.6,2.2);B(BH_WHITE,i===1?0:-6.4*(L[0][2]/8.4)-1.6,2.7,i===1?-5:3.6,2.9,.2,2.5)
+};
+// The smaller masts. Each has a hut, and each hut has a man's lunch in it, and no man.
+const BH_GUY=[[46,2.3,[BH_RED,BH_WHITE]],[38,2,[0xe8a83a,0x3a4256]],[32,1.8,[BH_WHITE,0x4a86b8]],[41,2.1,[BH_RED,BH_WHITE]]];
+LC_MORE.BHGUY=(K,i,stage)=>{
+ const {B,D,P,F}=K,[H,w,cols]=BH_GUY[i],rec=skyRec('BHGUY',i,stage,[0,1,0,2.4,H,2.4],[-5,0,2.6,5,4,4]),n=Math.round(H/4.2),q=H/n,cut=Math.round(n*.4);rec.top=H+4;rec.cut=1.2+cut*q;const top=stage===4;
+ if(stage===3){bhMastDown(K,10,w*.8,cols,330+i*9,3,7);D(BH_CONC,0,.6,0,3,3.4,1.2,10);for(let k=0;k<6;k++)B(k%2?0x7d8aa0:BH_WHITE,-5+(lcRand(k)-.5)*5,.8+k*.2,2.6+(lcRand(k+4)-.5)*4,3,.2,2,.2,k,.1);bhDishDown(K,3.6,3,1.6,.6,i+2);return}
+ if(!top){D(BH_CONC,0,.6,0,3,3.4,1.2,10);B([0xd9cdb6,0x9db4bd,0xc9b8a2,0xb8a4a0][i],-5,2,2.6,4.8,3.4,3.8);B(0x4b5468,-5,3.9,2.6,5.4,.4,4.4);B(BH_DARK,-5.8,1.8,4.55,1.3,2.8,.16);B(0x28405c,-3.9,2.3,4.55,1.2,1.2,.16);if(!stage){rec.win.push([-3.9,2.3,4.68,0,1.1,1.1,'#ffd890',1]);skyKit.dish(K,-5.6,1.8,4,.8,.6);B(0xb9c0c8,-2.2,1.4,2.6,.7,1.6,1.6)}else if(stage===2)B(0x4b5468,-3.6,1,5.2,5,.3,3.4,.2,.4,.1)}
+ bhMast(K,{y0:1.2,y1:1.2+H,w0:w*.72,w1:w*.4,n,cols,keep:k=>k>=(top?cut:0)&&k<(stage===2?cut:n),t:.28});if(stage===2){B(cols[0],w*.8,rec.cut+.4,.5,.28,4,.28,.3,0,-.9);B(cols[1],-w*.4,rec.cut+1,-.4,.28,2.4,.28,-.2,0,.3)}
+ if(stage!==2){const y=1.2+H*.72;for(let k=0;k<3;k++){const a=k*2.094+i;if(stage===1&&k===1)continue;bhDish(K,Math.sin(a)*w*.8,y,Math.cos(a)*w*.8,1.5,a,1.42,{n:6,feed:false})}for(let k=0;k<4;k++)for(const e of [-1,1])B(BH_WHITE,0,1.2+H*.86+k*.8,e*w*.44,2.6,.12,.12,0,i);D(BH_WHITE,0,H+3,0,.1,.18,4,6);if(!stage){bhBeacon(K,rec,0,H+5.2,0,.5,9);bhBeacon(K,rec,w*.6,1.2+H*.5,w*.6,.3,4)}}
+ if(!top)for(let k=0;k<3;k++){const a=k*2.094+.4,x=Math.sin(a)*8.6,z=Math.cos(a)*8;B(BH_CONC,x,.6,z,1.6,1.2,1.6,0,a);if(stage===2||stage===1&&k===0)continue;for(const y of [.55,.94])bhWire(K,0xc4ccd6,[0,1.2+H*y,0],[x*.97,1.2,z*.97],.1)}
+};
+// Sound stages. It is always raining in one of them and it is never this one.
+const BH_STAGES=[[0xd8cdb8,0x4f7f8c,'4','A QUIET STREET, NIGHT'],[0xb9c6cc,0xc8583a,'7','WEATHER (INDOOR)'],[0xe0c48c,0x3f5f8a,'9','KITCHEN, ALWAYS CLEAN'],[0xc7b3b0,0x5a7a4a,'12','THE MOON']];
+LC_MORE.BHSTAGE=(K,i,stage)=>{
+ const [wall,tr]=BH_STAGES[i],rec=tallRec('BHSTAGE',i,stage),w=23,d=17,h=10.4;
+ skyShell(K,{w,d,h,seed:340+i,wall,trim:0xf2ede0,low:lcTint(wall,-.34),skin:'metal',roof:{t:'arch',dir:'x',c:[0x6b7686,0x5f6f80,0x7a7470,0x66707c][i],rise:3.6,over:.3},S:[['door',9.4,1.9,3.4,tr]],E:[['roll',0,5,5,tr]],W:[['win',-4,3,1.8,1.6],['win',4,3,1.8,1.6]],N:[['roll',0,6,6,tr]],more(put,st,{B,D,F,P}){
+  if(st>1){for(let k=0;k<5;k++)B([0x5f9a4a,0xe8c890,0x7fb8d8,tr,0xf2ede0][k],-7+k*3.4,1.4+k*.2,2+(k%2)*3,3.4,.2,2.6,.3*(k%2?1:-1),k,.2);return}
+  // The big door is open, and you can see what they are shooting in there. Mostly plywood.
+  put('S',0x1a1c28,-2.4,4.2,.1,13.6,7.6,.3);for(const e of [-1,1])put('S',tr,-2.4+e*8.6,4.2,.3,3.6,7.8,.3);put('S',0xf2ede0,-2.4,8.2,.34,14.6,.6,.5);
+  const z=d/2+.32,sky=[0x2c3d6b,0x8a97a8,0xf0dcae,0x15172a][i];B(sky,-2.4,4.6,z,12.8,6.6,.06);
+  if(i===0){for(let k=0;k<4;k++){B([0xb8583e,0xd8b070,0x7f98a4,0xa67a5a][k],-7.4+k*3.3,3.4,z+.1,2.9,4.4,.08);B(0xffe2a0,-7.9+k*3.3,4,z+.18,.7,.9,.05);B(0xffe2a0,-6.9+k*3.3,4,z+.18,.7,.9,.05)}F(0xfff4cc,2.4,6.9,z+.12,.6,.6,.08)}
+  else if(i===1){for(let k=0;k<3;k++)F(0xe8ecf2,-6+k*3.6,6.4-(k%2)*.5,z+.14,1.6,.7,.12);for(let k=0;k<12;k++)B(0x5ab0e0,-7.8+k*1,3.4+(k%3)*.7,z+.12,.12,.9,.05,0,0,.2);B(0xffd23f,-1.6,3.2,z+.16,.36,1.8,.05,0,0,.5);B(0xffd23f,-1.9,4.5,z+.16,.36,1.8,.05,0,0,-.3)}
+  else if(i===2){B(0x4f9a8c,-5,2.6,z+.12,6,2.6,.1);B(0xf4ecd8,-5,4,z+.16,6.2,.24,.16);B(0x9cc8dc,-5.2,5.8,z+.12,2,1.7,.06);B(0xf0f0ea,.6,3.6,z+.12,2.4,4.6,.1);B(0xb4bcc4,1.5,3.9,z+.2,.14,1.2,.08);for(let k=0;k<3;k++)D([0xd8432f,0xf0b040,0x7aa84a][k],-7+k*1,4.5,z+.3,.26,.26,.7,8)}
+  else{for(let k=0;k<14;k++)B(0xf4f4f0,-8+lcRand(k)*11,4.4+lcRand(k+20)*3,z+.1,.12,.12,.04);F(0xb8b6b0,-2.4,1.4,z+.1,6.4,1.5,.16);F(0x5fa8d8,1.2,6.2,z+.12,.9,.9,.08);B(0xd8dce0,-4.6,3.2,z+.16,.1,2.2,.06);B(0xf4ecd8,-3.9,3.8,z+.16,1.4,.9,.05);F(0x26222c,-3.9,3.8,z+.2,.24,.24,.04)}
+  put('S',tr,-2.4,9.4,.2,15,.5,.4);for(const u of [-11,-4,4,11])put('S',lcTint(wall,-.2),u,5,.12,.5,10,.3);for(let k=0;k<3;k++){B(0x7f8a98,(k-1)*6.4,h+3.6-Math.abs(k-1)*.5,-1,2,1.6,2.6)}
+  if(!st){D(0xc8372a,6.4,6.6,z+.5,.34,.42,.6,8);F(0xff5a40,6.4,7.1,z+.5,.34,.4,.34);B(0x8f6a44,-9.4,1.2,d/2+3.4,2.6,2.4,.2,-.2);B(0xb08a54,8.4,.9,d/2+3,1.8,1.6,1.6);B(0x3a4256,9.8,.7,d/2+3.4,1.4,1.2,1.4)}}},stage,rec);
+ if(!stage)rec.glow.push([-2.4,4.6,d/2+3,19,12,['#8fa8ff','#a8d0ff','#ffe0a0','#a8b8e8'][i],0,.36],[-2.4,.36,d/2+7,18,11,'#ffd89a',1,.4],[6.4,7,d/2+1.2,5,5,'#ff4a34',0,.6])
+};
+// Vans with a dish on. Whoever gets there first gets the pictures; whoever gets there second is the pictures.
+LC_MORE.BHVANCAR=(K,i,stage)=>{
+ const {B,D,P,F}=K,c=[0xf0ede4,0x2f5f9a,0xe0a83c,0xc8402f][i%4],s=[BH_RED,BH_WHITE,BH_NAVY,BH_WHITE][i%4],k=0x24262e,rec=tallRec('BHVANCAR',i%4,stage);rec.top=6;
+ if(stage===3){gcSpill(K,[c,s,k,0x8f9cab],6,i+350,9);bhDishDown(K,1.4,1.6,1.4,.5,i);return}
+ for(const x of [-2.2,2.2])for(const z of [-1.2,1.2])P(new THREE.CylinderGeometry(.62,.62,.4,10).rotateX(1.5708),k,x,.62,z,1,1,1);B(k,0,.8,0,7.4,.36,2.5);
+ if(stage===2){B(c,-.8,1.7,0,5.6,1.5,2.7);B(c,2.8,1.4,0,1.7,1,2.6);B(s,-.8,1.5,1.38,5.6,.4,.06);B(c,-.4,2.8,1,4,.16,2.2,.5,.3,.1);return}
+ B(c,-.9,2.3,0,5.6,2.9,2.7);B(c,2.7,1.6,0,1.9,1.5,2.6);B(0x35506a,2.4,2.8,0,1.2,1.1,2.4,0,0,-.3);B(s,-.4,1.6,0,6.6,.5,2.76);B(s,-.9,3.3,0,5.64,.3,2.76);for(const z of [-.9,.9]){B(0xfff0c4,3.66,1.5,z,.1,.4,.5);B(0xe04434,-3.74,1.6,z,.08,.5,.4)}B(BH_DARK,-1.4,2.6,1.38,2.2,1.1,.06);
+ B(BH_STEEL,-1.2,3.9,0,3.2,.2,2);D(BH_STEEL,-1.2,4.4,0,.2,.3,.9,8);if(!stage)bhDish(K,-1.2,5.1,0,1.5,i*1.3,.9,{n:6});D(BH_WHITE,-3.2,4.9,.9,.06,.1,2.4,5);if(!stage)bhBeacon(K,rec,-3.2,6.2,.9,.18,2.4)
+};
+// Transmitter huts, with the works outside where the birds can enjoy them.
+LC_MORE.BHHUT=(K,i,stage)=>{
+ const rec=tallRec('BHHUT',i,stage),w=13,d=8.6,h=4.8,wall=[0xb7a68c,0x8fa3b0][i%2];
+ skyShell(K,{w,d,h,seed:360+i,wall,trim:0xf0eadc,low:lcTint(wall,-.3),skin:'brick',roof:{t:'flat',c:0x4b5468,rise:.7},S:[['door',-3.8,1.9,3.2,BH_RED],['win',0,2.6,2,1.8,2],['win',3.8,2.6,2,1.8,2]],E:[['vent',0,3,2.4,1.4]],W:[['vent',0,3,2.4,1.4]],N:[['vent',-3,3,2.4,1.4],['vent',3,3,2.4,1.4]],more(put,st,{B,D,F}){
+  if(st===3){for(let k=0;k<5;k++)D(k%2?0xb86a44:0xe8e2d4,-4+k*2.1,1+k%2*.4,5.6,.3,.3,1.6,8);return}
+  // Insulators the size of a cow, and copper pipe going somewhere important.
+  for(let k=0;k<4;k++){const x=-4.5+k*3,g=st===2&&k%2;B(BH_CONC,x,.4,6.8,1.5,.8,1.5);if(g)continue;for(let j=0;j<5;j++)D(j%2?0xe8e2d4:0x8a4a2c,x,1+j*.42,6.8,j%2?.5:.34,j%2?.5:.34,.4,9);if(st<2)F(0xb8dff0,x,3.3,6.8,.34,.34,.34)}if(st<2){B(0xb86a44,0,3.3,6.8,9.4,.16,.16);B(0xb86a44,4.5,4.6,5,.16,.16,3.8);B(0xb86a44,4.5,4,6.8,.16,1.4,.16)}
+  if(st===0){D(BH_STEEL,-4,h+1.4,-1,.7,.7,1.6,10);D(BH_STEEL,-1.6,h+1.2,-1,.5,.5,1.4,10);skyKit.dish(K,3.6,-1,h+.6,1.1,.5+i);for(const e of [-1,1])for(const z of [-3,3])B(BH_WHITE,e*5.6,h+2.4,z,.12,3.6,.12);bhWire(K,0xc4ccd6,[-5.6,h+4,-3],[5.6,h+4,3],.06);bhWire(K,0xc4ccd6,[-5.6,h+4,3],[5.6,h+4,-3],.06)}}},stage,rec);
+ if(!stage)rec.glow.push([0,3,8,12,7,'#7fe0f6',0,.4])
+};
+// Radomes: golf balls for somebody we would rather not meet.
+LC_MORE.BHDOME=(K,i,stage)=>{
+ const {B,D,P}=K,r=[7.6,5.6][i],y=[9.6,6.4][i],rec=skyRec('BHDOME',i,stage,[0,0,0,r*1.3,y,r*1.3],[0,y-1,0,r*1.7,r*1.7,r*1.7]),c=0xeeeae0,dk=0xc3c6cc,n=12,m=6;rec.top=y+r*1.6;rec.cut=0;
+ D(BH_CONC,0,.4,0,r*.9,r*.96,.8,16);
+ if(stage===3){for(let k=0;k<11;k++)gcPlate(K,k%2?c:dk,Math.cos(k*2.4)*(1.6+k*.46),.7+(11-k)*.22,Math.sin(k*2.4)*(1.6+k*.46),r*.9,.72,r*.62,k*1.3,.2*(k%3-1));bhMastDown(K,r*1.1,1,[BH_STEEL],370+i,2,5);return}
+ const low=stage===2,Y=y-r*.5;D(0x8d97a4,0,Y*.5,0,r*.5,r*.56,low?Y*.9:Y,12);for(let k=0;k<6;k++){const a=k*1.047;bhWire(K,BH_STEEL,[Math.sin(a)*r*.86,.8,Math.cos(a)*r*.86],[Math.sin(a+.5)*r*.7,Y,Math.cos(a+.5)*r*.7],.36)}D(BH_DARK,0,Y,0,r*.94,r*.86,.6,16);for(let k=0;k<14&&!low;k++){const a=k*.4488;B(BH_WHITE,Math.sin(a)*r*.94,Y+.9,Math.cos(a)*r*.94,.1,1.2,.1)}
+ const T=Y+r*.62;let k=0;for(let j=0;j<m-1;j++)for(let q=0;q<n;q++){const s=lcRand(++k*1.7+i);if(low&&(j<3||s>.62)||stage===1&&(s>.78||j<2&&q%5===1))continue;P(new THREE.SphereGeometry(r,3,2,q*6.2832/n,6.2832/n,j/m*Math.PI,Math.PI/m),(j+q)%2?c:lcTint(c,-.07),0,T,0,1,1,1)}
+ if(stage)bhDish(K,0,T-.4,0,r*.5,.4,.9,{n:8});if(!stage){D(BH_WHITE,0,T+r+.5,0,.08,.16,1.4,6);bhBeacon(K,rec,0,T+r+1.3,0,.34,6)}else for(let q=0;q<n;q++)if(q%3)bhWire(K,BH_STEEL,[Math.sin(q*.5236)*r*.97,T-r*.1,Math.cos(q*.5236)*r*.97],[Math.sin(q*.5236)*r*.5,T+(low?-r*.4:r*.82),Math.cos(q*.5236)*r*.5],.14);
+ B(0x7d8aa0,r*.9+1.4,1.6,1,2.6,2.8,3);B(BH_WHITE,r*.9+1.4,3.1,1,3,.24,3.4)
+};
+// The observatory. It has been trying to see past the network's lights since they put the network's lights in.
+LC_MORE.BHOBS=(K,i,stage)=>{
+ const {B,D,P}=K,rec=skyRec('BHOBS',0,stage,[0,0,-1,14,7,14],[0,7,-1,12,7,12]),w=0xe9e2d0,cu=0x6fa596,r=7,q=Math.PI/2;rec.top=16;rec.cut=0;D(0x8f8d94,0,.3,-1,9.6,10,.6,20);
+ if(stage===3){for(let k=0;k<8;k++)gcPlate(K,k%2?cu:lcTint(cu,.16),Math.cos(k*2.4)*(1+k*.6),.8+(8-k)*.26,-1+Math.sin(k*2.4)*(1+k*.6),6,.7,4.4,k*1.2,.16*(k%3-1));for(let k=0;k<10;k++)B(k%2?w:0xc4b89f,(lcRand(k)-.5)*15,1+lcRand(k+3),(lcRand(k+6)-.5)*13,2.4,.9,1.2,.3,k,.2);const t=bhAt(K,[2,1.8,4],[1.4,.7,0]);t.D(0x4b5468,0,0,0,1,1.2,8,12);t.D(BH_GOLD,0,4.2,0,1.3,1.3,.5,12);return}
+ const low=stage===2,h=low?3.4:7;D(w,0,.6+h/2,-1,r+.4,r+.6,h,20);if(!low)D(0xfff8e8,0,h+.8,-1,r+.9,r+.9,.7,20);else for(let k=0;k<9;k++){const a=k*.698;B(w,Math.sin(a)*(r+.2),h+1,-1+Math.cos(a)*(r+.2),3.6,1+lcRand(k)*2.6,.7,0,a,.06)}
+ for(let k=0;k<10;k++){const a=k*.6283+.314;if(Math.cos(a)<-.7)continue;const s=Math.sin(a),c=Math.cos(a),out=stage&&k%2;B(out?0x17131c:0x28405c,s*(r+.44),2.8,-1+c*(r+.44),1.3,2.4,.3,0,a);if(!out&&!low)rec.win.push([s*(r+.62),2.8,-1+c*(r+.62),a,1.2,2.2,'#ffd890',.8])}
+ B(w,0,2.4,7,5.4,4,3.4);B(cu,0,4.6,7,6,.5,4);for(const e of [-1,1])skyCol(K,e*2,9.2,3.4,.3,0xfff8e8);B(0x5a3b28,0,2,8.76,1.7,3,.16);for(let k=0;k<3;k++)B(0xb9b2a4,0,.16+k*.2,10.4-k*.5,5.4,.24,.7);
+ if(!low){if(stage)P(new THREE.SphereGeometry(r*.95,14,5,0,6.2832,0,q),0x2a2733,0,h+1.1,-1,1,.96,1);const n=14;for(let k=1;k<n;k++){const a=k*6.2832/n;if(stage&&(k===3||k===4||k===9))continue;P(new THREE.SphereGeometry(r,1,4,a-3.1416/n,6.2832/n,0,q),k%2?cu:lcTint(cu,-.08),0,h+1.1,-1,1,.96,1)}
+  // The slot, and what looks out of it.
+  P(new THREE.CylinderGeometry(.95,1.15,8,12),0xe8ebee,4.4,h+5.2,-1,1,1,1,0,0,-.84);P(new THREE.CylinderGeometry(1.3,1.3,.5,12),BH_GOLD,7.3,h+7.8,-1,1,1,1,0,0,-.84);for(const e of [-1,1])for(let k=0;k<4;k++){const a=.2+k*.36;B(0xe8ebee,Math.cos(a)*r*1.01,h+1.1+Math.sin(a)*r*.98,-1+e*1.7,.4,r*.38,.3,0,0,a)}}
+ else{const t=bhAt(K,[-1,4.6,-1],[.5,.6,0]);t.D(0x4b5468,0,1,0,1,1.2,7,12);t.D(BH_GOLD,0,4.6,0,1.3,1.3,.5,12)}
+ if(!stage)rec.glow.push([5,h+4,3,12,10,'#ffd890',0,.2],[0,.4,12,12,8,'#ffc070',1,.34])
+};
+// The Weather Centre. Accurate to within one.
+LC_MORE.BHWX=(K,i,stage)=>{
+ const rec=tallRec('BHWX',0,stage),w=20,d=14,h=8.6,wall=0x5f8fae;
+ skyShell(K,{w,d,h,seed:380,wall,trim:0xf4f0e4,low:0x35566e,skin:'smooth',front:{h:3,top:'flat'},roof:{t:'flat',c:0x4b5468,rise:.8},S:[['shop',-6,4.4,3],['door',0,2.6,3.6,0xe8a83a],['shop',6,4.4,3],['win',-6,6.4,3.6,1.8,3],['win',6,6.4,3.6,1.8,3]],E:[-4,0,4].flatMap(u=>[['win',u,3,2,1.8,2],['win',u,6.4,2,1.8,2]]),W:[-4,0,4].flatMap(u=>[['win',u,3,2,1.8,2],['win',u,6.4,2,1.8,2]]),more(put,st,{B,D,F,P}){
+  if(st>1){if(st===3)bhDishDown(K,3,5,2.4,.4,9);return}
+  const y=h+.8;D(BH_CONC,-5,y+.8,-2,2.4,2.6,1.6,12);if(!st){D(BH_STEEL,-5,y+2.2,-2,.4,.5,1.4,8)}else for(let k=0;k<5;k++)B(BH_STEEL,-5,y+1.8+k*.1,-2,3,.12,.3,0,k,.1);
+  // Instruments: one for each opinion.
+  D(BH_WHITE,5,y+3,-2,.12,.18,5.6,6);for(let k=0;k<4;k++){const a=k*1.571;B(BH_STEEL,5+Math.cos(a)*.9,y+5.8,-2+Math.sin(a)*.9,Math.abs(Math.cos(a))*1.8+.1,.1,Math.abs(Math.sin(a))*1.8+.1);F(BH_RED,5+Math.cos(a)*1.8,y+5.8,-2+Math.sin(a)*1.8,.42,.42,.42)}B(BH_GOLD,5,y+4.6,-2,3.4,.14,.14,0,.5);B(BH_GOLD,6.4,y+4.6,-2.8,.12,.9,1,0,.5);
+  if(!st){B(0xf4f0e4,8,y+1.2,3,1.8,1.6,1.8);for(let k=0;k<4;k++)B(0xd8d2c4,8,y+.7+k*.36,3,1.9,.1,1.9);P(new THREE.SphereGeometry(1.7,12,10),0xe8433a,0,y+6.4,-3,1,1,1);D(0xf4f0e4,0,y+4.4,-3,.3,.12,.6,6);D(0xc4ccd6,0,y+2.6,-3,.03,.03,3.6,4);for(let k=0;k<6;k++)P(new THREE.SphereGeometry(1.74,2,8,k*1.047,.52),0xf4f0e4,0,y+6.4,-3,1,1,1)}}},stage,rec);
+ if(!stage)rec.glow.push([0,h+2,d/2+2,24,9,'#ffd070',0,.26])
+};
+// A screen, forty cars wide, and one car.
+LC_MORE.BHDRIVE=(K,i,stage)=>{
+ const {B,D,P}=K,rec=skyRec('BHDRIVE',0,stage,[0,3,-2,29,15,2.4]),c=0xe9e4da,b=0x35466a;rec.top=20;rec.cut=0;B(0x8f8d94,0,.2,-2,30,.4,6);
+ if(stage===3){for(let k=0;k<12;k++)B([c,b,BH_STEEL][k%3],(lcRand(k)-.5)*24,.7+k*.16,(lcRand(k+5)-.5)*9,5.4,.3,k%2?3.4:.8,.12*(k%3-1),k*.8,.1);for(let k=0;k<4;k++)B(BH_STEEL,-11+k*7.4,1.8,-2.6,.6,3+lcRand(k)*1.6,.6,.1*(k%3-1),0,.16*(k%2-.5));return}
+ for(let k=0;k<5;k++){const x=(k-2)*6.6;B(BH_STEEL,x,8,-3.2,.6,16,.6);if(stage<2||k%2)bhWire(K,BH_STEEL,[x,13.6,-3.2],[x,.4,-7.6],.4)}for(const y of [4,9,14])B(BH_STEEL,0,y,-3,28,.4,.4);
+ for(let u=0;u<6;u++)for(let v=0;v<3;v++){const s=lcRand(u*3+v*7+2);if(stage===1&&s>.78||stage===2&&(v===2||s>.42))continue;B((u+v)%2?c:lcTint(c,-.03),(u-2.5)*4.7,5.6+v*4.5,-2.3,4.68,4.48,.4);}
+ if(stage<2){B(b,0,18.4,-2.2,29.6,1,1);B(b,0,2.9,-2.2,29.6,.8,1);for(const e of [-1,1])B(b,e*14.5,10.6,-2.2,.9,16,1);for(let k=0;k<9;k++)D([BH_GOLD,BH_CYAN][k%2],(k-4)*3.3,19.3,-2.2,.3,.3,.9,8)}
+ // The snack hut, with the projector on top, under a hat.
+ B(0xe8a83a,9.6,1.7,7.6,6,3,4.4);B(0xf4ecd8,9.6,3.4,7.6,6.8,.4,5.2);if(stage<2){for(let k=0;k<5;k++)B(k%2?0xf4ecd8:BH_RED,7.2+k*1.2,2.9,10.4,1.2,.14,1.6,.3);B(0x28405c,9.6,1.9,9.84,4.2,1.3,.1);B(b,9.6,4.4,7,2,1.6,2);D(BH_DARK,9.6,4.6,5.8,.3,.4,.6,8);if(!stage)rec.win.push([9.6,1.9,9.94,0,4,1.2,'#ffe0a0',1])}
+ for(let k=0;k<5;k++){const x=-12+k*4.2;D(BH_STEEL,x,1,6.8,.08,.12,2,6);B(0xc8cdd2,x,2,6.8,.6,.8,.4)}
+ if(!stage)rec.glow.push([0,10.4,1,40,24,'#a8c8ff',0,.24],[-3,.36,8,34,14,'#8fb8ff',1,.4])
+};
+// Three rival networks. They share a lift engineer and do not know it.
+const BH_NET=[
+ {tiers:[[18,15,9]],skin:'glass',glass:[0x1f3a68,0x5f9fe0],mull:0xe0e8f0,trim:0xf0f2f4,base:0x2c3c58,seed:400,crown(K,t,y,rec){bhMast(K,{x:-3,z:-2,y0:y+.4,y1:y+22,w0:1.7,w1:.6,n:6,t:.24});bhBeacon(K,rec,-3,y+22.8,-2,.6,9);for(const [x,z,r,a] of [[5,-3,2.4,.4],[5.4,3.4,1.8,-.2],[-6,4,1.7,.5]]){K.D(BH_STEEL,x,y+1.2,z,.3,.5,1.8,8);bhDish(K,x,y+2.4,z,r,a,.95)}}},
+ {tiers:[[20,16,4],[14,14,7]],skin:'ribbon',wall:0xd8d3cc,trim:0xf4f0e6,accent:0xb0432f,base:0x4a3a3c,roof:0x565a68,seed:410,crown(K,t,y,rec){K.B(0xb0432f,0,y+2.4,0,9,4.4,8);for(let k=0;k<3;k++){const a=k*2.094+.4;K.D(BH_STEEL,Math.sin(a)*3,y+5.4,Math.cos(a)*2.6,.24,.4,1.8,8);bhDish(K,Math.sin(a)*3,y+6.8,Math.cos(a)*2.6,2.1,a,1)}bhMast(K,{y0:y+4.6,y1:y+18,w0:1.1,w1:.4,n:5,t:.2,cols:[BH_WHITE,BH_RED]});bhBeacon(K,rec,0,y+18.8,0,.5,8)}},
+ {tiers:[[15,15,12]],skin:'grid',wall:0x3f4f6a,trim:0xc8d0dc,accent:0x5f7aa8,base:0x2a3448,roof:0x454c5e,seed:420,crown(K,t,y,rec){const {P,B,D}=K;for(let j=0;j<4;j++)for(let k=0;k<10;k++)P(new THREE.SphereGeometry(5.2,3,2,k*.62832,.62832,j/7*Math.PI,Math.PI/7),(j+k)%2?0xeeeae0:0xdcdad4,0,y+2.6,0,1,1,1);D(BH_STEEL,0,y+1.4,0,5,5.4,2.4,16);D(BH_WHITE,0,y+9.6,0,.12,.24,4,6);bhBeacon(K,rec,0,y+11.8,0,.5,8)}}];
+for(const [i,s] of BH_NET.entries())s.more=(K,stage,rec,o)=>{if(o.lo||stage>1)return;const f=BH_FACE[i];K.B(BH_DARK,0,f.y,f.z-.5,f.w+.9,f.h+.9,.9);K.B(BH_STEEL,0,f.y+f.h/2+.6,f.z-.3,f.w+1.4,.4,1.3);if(!stage)rec.glow.push([0,f.y,f.z+1.6,f.w*1.7,f.h*1.8,f.c,0,.26],[0,.36,f.z+9,f.w*1.3,14,f.c,1,.42])};
+const BH_FACE=[{w:15,h:9.4,y:21,z:8.6,c:'#6ab0ff'},{w:12,h:8,y:27,z:8.1,c:'#ff9a5a'},{w:12.6,h:10,y:26,z:8.6,c:'#7fe8c8'}];
+LC_MORE.BHNET=(K,i,stage)=>skyTower(K,BH_NET[i],stage,tallRec('BHNET',i,stage));
+// ---- Where the people who maintain all this go home to ------------------------------------------------------------------------
+// The Static Motel. Every room has colour television and none of them has a picture.
+LC_MORE.BHMOTEL=(K,i,stage)=>{
+ const rec=tallRec('BHMOTEL',0,stage),w=27,d=10,h=7.6,wall=0x7fb0a8;
+ skyShell(K,{w,d,h,seed:430,wall,trim:0xfff4dc,low:0x4f7f7a,skin:'smooth',roof:{t:'shed',dir:'z',rise:1.5,over:1.4,c:0x4b5468},S:[-10.4,-5.2,0,5.2,10.4].flatMap((u,k)=>[['door',u-1.1,1.5,2.9,[BH_RED,BH_GOLD,0x3f78ad,0xe8839a,0x7a5a9a][k]],['win',u+1,2.1,1.7,1.7,2],['win',u+1,5.7,1.7,1.7,2]]),E:[['win',0,2.4,2,1.6],['win',0,5.7,2,1.6]],W:[['win',0,2.4,2,1.6],['win',0,5.7,2,1.6]],N:[-9,-3,3,9].map(u=>['win',u,5.6,1.2,1]),more(put,st,{B,D}){
+  if(st>1)return;put('S',0xd8cfc0,0,3.95,1,w,.3,2.2);for(let k=0;k<15;k++)put('S',0xfff4dc,(k-7)*1.9,4.7,1.96,.1,1.2,.1);put('S',0xfff4dc,0,5.35,1.96,w,.12,.12);for(let k=0;k<6;k++)put('S',0x4f7f7a,(k-2.5)*5.2,2,1.9,.24,3.9,.24);for(const u of [-10.4,-5.2,0,5.2,10.4])put('S',[BH_RED,BH_GOLD,0x3f78ad][Math.abs(Math.round(u))%3],u-1.1,5.4,.14,1.5,2.7,.2);
+  for(let k=0;k<5;k++)B(0xc8c0b4,14.7,.4+k*.78,4.6-k*1,1.8,.24,1.2);
+  if(!st)for(const x of [-11,-4,4,11]){D(BH_STEEL,x,h+3,-1,.07,.1,4,5);for(let j=0;j<4;j++)B(0xc9d2da,x,h+3.4+j*.45,-1,2.4-j*.4,.08,.08,0,x)}
+  // The sign out front is taller than the motel, which is how you know it is a good one.
+  if(!st){for(const e of [-.9,.9])B(0x4b5468,-15.2+e,5.4,8,.4,10.8,.4);B(0x20263a,-15.2,12,8,7.4,4.6,.7);B(BH_GOLD,-15.2,14.7,8,8,.4,1);B(BH_RED,-15.2,8.4,8,5.4,1.6,.6);for(let k=0;k<5;k++)B(BH_GOLD,-15.2+(k-2)*.9,15.6+(2-Math.abs(k-2))*.7,8,.3,.9+(2-Math.abs(k-2))*.9,.3)}else{for(const e of [-.9,.9])B(0x4b5468,-15.2+e,3,8,.4,6,.4);B(0x20263a,-14,1.4,9.6,7.4,.7,4.4,.1,.4,.1)}}},stage,rec);
+ if(!stage)rec.glow.push([0,.36,9.6,28,9,'#ffc890',1,.36],[-15.2,12,9.4,13,9,'#ff7ab0',0,.4],[-15.2,.4,12,12,9,'#ff7ab0',1,.4])
+};
+// A shop in the shape of what it sells.
+LC_MORE.BHTVSHOP=(K,i,stage)=>{
+ const {B,D,P,F}=K,rec=skyRec('BHTVSHOP',0,stage,[0,0,-.5,16,12.6,9]),wd=0x9a6238,dk=0x6b4026;rec.top=18;rec.cut=0;B(0x8f8d94,0,.2,0,18,.4,12.6);
+ if(stage===3){skyHeap(K,{w:15,d:9,cols:[wd,dk,0xd8cfc0],seed:440,tall:3});P(new THREE.CylinderGeometry(1.1,1.1,.6,12),0xe8d8b0,5,1.8,4.6,1,1,1,1.1,.4,0);B(0x28405c,-3,2,4,6,.3,4.4,.3,.5,.1);return}
+ const low=stage===2,h=low?4.6:11.4;for(const x of [-6.6,6.6])for(const z of [-3.6,3.4])B(dk,x,1.1,z,.9,1.8,.9,z>0?-.14:.14,0,x>0?.14:-.14);B(dk,0,2.1,-.4,15.8,.6,9.4);
+ B(wd,0,2.2+h/2,-.5,16,h,9);if(low){skyTorn(K,{x:0,z:-.5,w:16,d:9},2.2+h,[wd,dk],441);B(0x17131c,-2.4,4.6,4.06,10,4,.1);return}
+ for(let k=0;k<5;k++)B(lcTint(wd,k%2?.08:-.08),0,3.4+k*2.4,-.5,16.1,.14,9.1);B(dk,0,2.3+h,-.5,16.6,.5,9.6);
+ // The tube, the speaker, the two knobs nobody is to touch.
+ B(0xe8d8b0,-2.5,7.9,4.1,10.6,9,.3);B(0x1f2a3e,-2.5,7.9,4.3,9.2,7.6,.3);if(stage)for(let k=0;k<5;k++)B(0x0f1018,-2.5+(k-2)*1.5,8+lcRand(k)*2,4.5,.4,2+lcRand(k+2)*3,.1,0,0,k*.7);
+ B(0xd8c49c,5.5,6.2,4.1,3.8,5.6,.2);for(let k=0;k<6;k++)B(dk,5.5,4.2+k*.8,4.24,3.2,.24,.1);for(const y of [10,12])if(!(stage&&y>11)){P(new THREE.CylinderGeometry(.85,.95,.5,12).rotateX(1.5708),0xe8d8b0,5.5,y-.2,4.3,1,1,1);B(BH_RED,5.5,y-.2,4.62,.2,1.3,.12,0,0,y)}
+ B(BH_GOLD,-5.4,3.2,4.24,1.8,2,.2);if(!stage)rec.win.push([-5.4,3.2,4.38,0,1.6,1.8,'#ffe2a0',1]);for(let k=0;k<3;k++)B(0xb9b2a4,-5.4,.3+k*.5,6-k*.5,2.6,.4,.7);
+ if(!stage){for(const e of [-1,1]){D(BH_DARK,0,2.8+h,-1,1.5,1.9,.8,12);bhWire(K,0xd8dee4,[0,3+h,-1],[e*5.4,9.6+h,-1.6],.2);F(BH_RED,e*5.4,9.7+h,-1.6,.42,.42,.42)}rec.glow.push([-2.5,8,6,17,14,'#8fe0ff',0,.36],[-2,.4,9,16,10,'#8fd8ff',1,.44])}else{bhWire(K,0xd8dee4,[0,3+h,-1],[-5.4,9.6+h,-1.6],.2);D(BH_DARK,0,2.8+h,-1,1.5,1.9,.8,12)}
+};
+// Homes: low, wide, pleased with themselves, and all of them get eleven channels of the same programme.
+const BH_HOMES=[[0xe8c9a0,0x4f7f8c,0xc8583a],[0x9dbdb4,0xf0e2c4,0xe0a83c],[0xe3a48c,0x5a4a5c,0x3f8f9a],[0xc9cdbd,0x7a4f3c,0xd8703a],[0xe6d38c,0x47597a,0x8a4a6a]];
+LC_MORE.BHHOME=(K,i,stage)=>{
+ const [wall,rc,door]=BH_HOMES[i],rec=tallRec('BHHOME',i,stage),w=14,d=9,h=4.6,fly=i%2;
+ skyShell(K,{w,d,h,seed:450+i,wall,trim:0xfff6e6,low:lcTint(wall,-.24),skin:['lap','batten','smooth','lap','batten'][i],slab:0x9a948c,roof:{t:fly?'shed':'gable',dir:fly?'z':'x',rise:fly?1.6:2.2,over:1.1,c:rc,rib:6},chimney:[4.4,-1.4,1.7],S:[['shop',-3.7,4.6,2.8],['door',.9,1.7,3.3,door],['win',4.6,2.7,2.6,1.7,3]],E:[['win',0,2.7,3,1.7,3]],W:[['win',0,2.7,3,1.7,3]],N:[['win',-3.4,2.7,2,1.5],['win',2,2.7,2,1.5]],more(put,st,{B,D,F}){
+  if(st>1)return;put('S',0x9a948c,.9,.2,1.4,2.6,.4,2.6);B(0xb0583e,4.4,1.1,d/2+.5,4.4,1.1,.9);for(let k=0;k<4;k++)F([0x5f8a4a,0x7da050,0xe8708a][k%3],2.9+k*1,1.9,d/2+.5,.62,.6,.5);
+  // Starburst by the door. It was the law.
+  for(let k=0;k<4;k++)put('S',BH_GOLD,2.4,3.6,.12,1.1,.08,.08,0,k*.785);
+  if(st)return;const y=h+(fly?2:2.6);for(let k=0;k<3+i%2;k++){const x=-5.6+k*3,z=-1.5+(k%2)*1.4;D(0xaab4be,x,y+1.8,z,.06,.09,4.6,5);for(let j=0;j<4+k%2;j++)B(0xc9d2da,x,y+2.4+j*.42,z,2.5-j*.36,.08,.08,0,.3+k*.5);B(0xc9d2da,x,y+3.2,z,.08,.08,2,.0,.3+k*.5)}skyKit.dish(K,2.4,1.2,y-.4,.7,.5)}},stage,rec,.8)
+};
+// The sign on the hill. It was going to say BROADCAST HEIGHTS, and then they saw the quote.
+const BH_WORD='HEIGHTS',BH_FONT={H:[[-2.4,0,1.5,9],[2.4,0,1.5,9],[0,0,3.6,1.5]],E:[[-2.3,0,1.5,9],[.5,3.8,4.4,1.5],[.2,0,3.6,1.5],[.5,-3.8,4.4,1.5]],I:[[0,0,1.6,9]],G:[[-2.4,0,1.5,7],[.2,3.8,5,1.5],[.2,-3.8,5,1.5],[2.2,-2.2,1.5,3.2],[1.3,-.6,2.8,1.4]],T:[[0,-.7,1.6,7.6],[0,3.8,6.4,1.5]],S:[[.2,3.8,5,1.5],[-2.3,2.1,1.5,2.4],[0,0,5.2,1.5],[2.3,-2.1,1.5,2.4],[-.2,-3.8,5,1.5]]};
+LC_MORE.BHLETTER=(K,i,stage)=>{
+ const {B}=K,w=BH_FONT[BH_WORD[i]],rec=tallRec('BHLETTER',i,stage),c=0xf6f3ea,st=0x6b7280;rec.top=12;rec.cut=0;B(BH_CONC,0,.2,-.6,6.4,.4,4);
+ if(stage===3){for(const [k,[x,y,ww,h]] of w.entries())B(k%2?c:lcTint(c,-.1),x*.8,.8+k*.34,1.6+y*.5,ww,.5,h*.8,.06*(k-1),.3*(k-1)+i,.04);for(let k=0;k<4;k++)B(st,(k-1.5)*1.6,.7+k*.1,-1.4,.24,.24,5,.1,k*.8);return}
+ const f=stage===2?-1.05:stage===1?-.05:0,T=stage===2?bhAt(K,[0,2,0],[.92,.12*(i%3-1),0]):K,Y=stage===2?4:6.4;
+ for(const [k,[x,y,ww,h]] of w.entries()){if(stage===1&&k===w.length-1&&w.length>2)continue;T.B(c,x,Y+y,0,ww,h,.7);T.B(lcTint(c,-.3),x,Y+y,-.42,ww+.02,h+.02,.2)}
+ if(stage<2){for(const x of [-2,2]){B(st,x,5,-.7,.3,10,.3);bhWire(K,st,[x,8.6,-.8],[x,.3,-4],.24)}B(st,0,4,-.8,4.4,.24,.24);if(!stage){B(0x353c4c,0,.9,3,1.6,.8,1);rec.glow.push([0,6,1.6,11,14,'#cfe0ff',0,.26])}}
+};
+// ---- The cable car. It goes up, it comes down, it has a view of both. ------------------------------------------------------------
+const BH_WIRE={z:40,up:21,gap:1.9,at:[-212,-132,-52,28,108,212]};
+LC_MORE.BHPYLON=(K,i,stage)=>{
+ const {B,D}=K,rec=skyRec('BHPYLON',i,stage,[0,0,0,2,20,2]),H=BH_WIRE.up,c=[0x3f8f9a,BH_WHITE];rec.top=H+2;rec.cut=7.6;B(BH_CONC,0,.5,0,5.4,1,5.4);
+ if(stage===3){bhMastDown(K,10,1.1,[c[0],c[1]],460+i,2,5);B(c[0],1,1.6,2.6,1,.8,7,.1,.8,.1);return}
+ const n=6,top=stage===4;bhMast(K,{y0:1,y1:H-1,w0:2,w1:.9,n,cols:c,band:3,t:.32,keep:k=>top?k>1:stage===2?k<2:true});if(stage===2){B(c[0],1.6,8,.6,.3,3.4,.3,.3,0,-.7);return}
+ B(c[0],0,H-.4,0,1.3,1,6.4);for(const e of [-1,1]){B(BH_DARK,0,H+.4,e*BH_WIRE.gap,3.6,.5,.5);for(let k=0;k<4;k++)if(!(stage===1&&e>0&&k>1))D(BH_STEEL,-1.35+k*.9,H+.5,e*BH_WIRE.gap,.34,.34,.7,8)}B(BH_WHITE,.9,H*.5,1.4,.14,H-3,.14);if(!stage)bhBeacon(K,rec,0,H+1.5,0,.34,6)
+};
+LC_MORE.BHSTATION=(K,i,stage)=>{
+ const rec=tallRec('BHSTATION',i,stage),w=17,d=13,h=6,wall=[0xe0d6c4,0xb9ccd0][i%2];
+ skyShell(K,{w,d,h,seed:470+i,wall,trim:0xfff6e6,low:0x3f8f9a,skin:'smooth',roof:{t:'flat',c:0x4b5468,rise:.7},S:[['shop',-5,4,3],['door',0,2.8,3.4,BH_RED],['shop',5,4,3]],E:[['win',0,3,4,2,3]],W:[['win',0,3,4,2,3]],N:[['win',-4,3,3,2],['win',4,3,3,2]],more(put,st,{B,D,P}){
+  if(st===3){P(new THREE.TorusGeometry(2.6,.3,5,14,4),BH_GOLD,2,1.4,2,1,1,1,1.4,.4,0);return}if(st===2)return;const e=i?1:-1;
+  // The landing, up top, with the big wheel in it.
+  for(const x of [-6.6,6.6])for(const z of [-4.6,4.6])B(0x3f8f9a,x,h+5.6,z,.6,10.4,.6);B(0xd8cfc0,0,h+3.6,0,16,.5,12);P(ctyPrism,0x3f8f9a,0,h+11,0,17.4,3.4,13.6,0,0,0);B(0xfff6e6,0,h+10.9,0,17.8,.4,14);if(!st)P(new THREE.TorusGeometry(2.1,.26,5,18).rotateX(1.5708),BH_GOLD,e*3,h+9.3,0,1,1,1);for(let k=0;k<8;k++)for(const z of [-5.9,5.9])B(0xfff6e6,-7.2+k*2.06,h+4.7,z,.12,1.7,.12);for(const z of [-5.9,5.9])B(0xfff6e6,0,h+5.5,z,15.6,.14,.14)}},stage,rec);rec.top=h+14;
+ if(!stage)rec.glow.push([0,h+8.6,7,18,8,'#ffd890',0,.36])
+};
+LC_MORE.BHCABLE=K=>{const {B,D}=K,c=BH_RED;B(BH_DARK,0,-.1,0,2.6,.3,.5);for(const e of [-1,1])D(BH_STEEL,e*.9,.1,0,.3,.3,.5,8);B(BH_DARK,0,-1.9,0,.24,3.6,.24);B(c,0,-3.8,0,6,.4,3);B(c,0,-6.6,0,6,1.7,3);B(0xf4ecd8,0,-5.72,0,6.06,.3,3.06);for(const x of [-2.9,-1,1,2.9])for(const z of [-1.4,1.4])B(c,x,-4.8,z,.2,1.8,.2);B(0xf4ecd8,0,-3.55,0,5.4,.2,2.4);B(0x8a2a22,0,-7.5,0,5.2,.3,2.4)};
+// ---- Small things with long leads ----------------------------------------------------------------------------------------------
+Object.assign(LC_MORE,{
+ BHAERIAL({B,D}){const s=0xc4ccd6;B(0x6b7280,0,.3,0,2.6,.5,2.6);for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]])B(0x6b7280,x*.6,1.2,z*.6,.16,2.2,.16,-z*.4,0,x*.4);D(s,0,4.2,0,.12,.18,7,7);B(s,0,6.6,0,.2,.2,5.4);for(let k=0;k<7;k++)B(k===2?BH_RED:0xdfe5ea,0,6.75,-2.5+k*.84,4.6-k*.46,.16,.16);B(s,0,7.8,0,2.6,.14,.14,0,.7);B(s,0,7.8,0,2.6,.14,.14,0,-.87)},
+ BHWARN({B,D,F}){for(const e of [-1.5,1.5]){B(0x8a6a48,e,1.9,-.1,.34,3.8,.34);B(0x6b5238,e,.2,-.1,.7,.4,.7)}B(0x26262e,0,3.8,0,5.4,3.6,.24);B(0xf4c62e,0,3.8,.08,5,3.2,.2);D(BH_DARK,0,5.9,0,.4,.5,.4,8);F(0xffa030,0,6.3,0,.46,.5,.46)},
+ BHCAMERA({B,D,P,F}){const b=0x4a5670;for(let k=0;k<3;k++){const a=k*2.094+.5;B(0x26262e,Math.sin(a)*1,.5,Math.cos(a)*1,.3,.3,2.2,0,a);F(0x26262e,Math.sin(a)*2,.3,Math.cos(a)*2,.3,.3,.3)}D(0x8f9cab,0,2,0,.4,.6,3,9);D(0x26262e,0,3.6,0,.7,.5,.5,9);B(b,0,4.9,0,2,2.1,3.4);B(lcTint(b,-.25),0,6.1,-.2,1.6,.5,2.4);B(BH_RED,0,6.6,.6,.5,.4,.5);P(new THREE.CylinderGeometry(.72,.6,1.4,12).rotateX(1.5708),0x26262e,0,5,2.3,1,1,1);P(new THREE.CircleGeometry(.56,12),0x8fd8f0,0,5,3.02,1,1,1);for(const e of [-1,1]){D(0x3a4256,e*1.14,5.9,-.4,.7,.7,.2,10);B(0x8f9cab,e*1,4.2,-2.4,.14,.14,1.8,.4)}B(0xf4ecd8,1.02,4.8,.2,.04,.8,1.4)},
+ BHCHAIR({B}){const w=0x8a5a34,c=0x2f6f9a;for(const x of [-1.2,1.2]){B(w,x,1.5,0,.2,3.6,.24,.66);B(w,x,1.5,0,.2,3.6,.24,-.66);B(w,x,3.6,-1.1,.2,2.6,.2);B(w,x,3.3,.2,.3,.2,2.6)}B(c,0,2.5,0,2.4,.16,2.2,.04);B(c,0,4.2,-1.1,2.6,1.3,.16);B(0xf4ecd8,2.2,.5,1,1.6,.1,1.2,0,.4);B(0x26262e,2.2,.64,1,1.5,.16,.3,.2,.4)},
+ BHLAMP({B,D,P,F}){const k=0x2b3040;for(let j=0;j<3;j++){const a=j*2.094;B(k,Math.sin(a)*.9,1.4,Math.cos(a)*.9,.16,3,.16,-.6*Math.cos(a),0,.6*Math.sin(a))}D(0x8f9cab,0,3.6,0,.12,.16,3.4,7);P(new THREE.CylinderGeometry(1.15,.8,1.6,12).rotateX(1.5708),k,0,5.6,.3,1,1,1,-.3,0,0);P(new THREE.CircleGeometry(1.02,14),0xfff2c4,0,5.86,1.1,1,1,1,-.3,0,0);for(const e of [-1,1]){B(k,e*1.3,6,1.5,.1,1.9,1.1,0,e*.5);B(k,0,5.7+e*1.2,1.5,1.9,.1,1.1,-e*.5)}}
+});
+Object.assign(LC_PROPS,{antenna:['BHAERIAL','#c4ccd6',3.6],warning:['BHWARN','#f4c62e',4.4],camera:['BHCAMERA','#4a5670',4],chair:['BHCHAIR','#2f6f9a',3.4],spotlight:['BHLAMP','#2b3040',3]});
+Object.assign(LC_LOW,{BHAERIAL:.6,BHWARN:.6,BHCAMERA:.6,BHCHAIR:.6,BHLAMP:.6,BHVANCAR:.6,BHCABLE:9});
+Object.assign(LC_BIG,{BHWARN:{w:5,d:1,h:6},BHCHAIR:{w:3,d:3,h:5}});
+Object.assign(CTY_KINDS,{
+ BHDISH:{name:'A DISH',hp:200,pts:135,foot:17,made:'metal',color:'#f4f2ea',news:[56,'Station Loses Signal, Then Dish','A dish, now receiving from a wider area.','a satellite dish'],bits:[0xf4f2ea,0xb9c0c8,0x8f9cab]},
+ BHGUY:{name:'A MAST',hp:170,pts:120,foot:14,made:'metal',color:'#d8402f',news:[54,'Mast Comes Down to Everyone\'s Level','A relay mast, relaying itself.','a mast'],bits:[0xd8402f,0xe8ebee,0x8f9cab]},
+ BHSTAGE:{name:'SOUND STAGE',hp:270,pts:165,foot:25,made:'metal',shop:true,color:'#b9c6cc',news:[62,'Studio Audience Asked to Leave by Weather','A sound stage, striking its own set.','a sound stage'],bits:[0xb9c6cc,0xc8583a,0xf2ede0]},
+ BHVANCAR:{name:'LIVE TRUCK',hp:80,pts:70,foot:7,made:'vehicle',small:true,coupled:true,color:'#f0ede4',bits:[0xf0ede4,0xd8402f,0x353c4c]},
+ BHHUT:{name:'TRANSMITTER HUT',hp:140,pts:90,foot:14,made:'masonry',color:'#8fa3b0',bits:[0x8fa3b0,0xb86a44,0xe8e2d4]},
+ BHDOME:{name:'A RADOME',hp:190,pts:140,foot:16,made:'metal',color:'#eeeae0',news:[60,'Large Golf Ball Lost in Rough','A radome, rolling with it.','a radome'],bits:[0xeeeae0,0xc3c6cc,0x8f9cab]},
+ BHOBS:{name:'THE OBSERVATORY',hp:240,pts:185,foot:18,made:'masonry',color:'#e9e2d0',news:[74,'Observatory Reports Object Approaching','The observatory, which did see it coming.','the observatory'],bits:[0xe9e2d0,0x6fa596,0xf0b84a]},
+ BHWX:{name:'THE WEATHER CENTRE',hp:230,pts:190,foot:22,made:'concrete',shop:true,color:'#5f8fae',news:[84,'Weather Centre Accurate at Last','The Weather Centre, with today\'s forecast.','the Weather Centre'],bits:[0x5f8fae,0xf4f0e4,0xe8433a]},
+ BHDRIVE:{name:'THE HILLTOP DRIVE-IN',hp:200,pts:165,foot:27,made:'metal',color:'#e9e4da',news:[70,'Drive-In Becomes Fly-Out','The Hilltop Drive-In, between features.','the drive-in'],bits:[0xe9e4da,0x35466a,0x8f9cab]},
+ BHNET:{name:'A RIVAL NETWORK',hp:320,pts:200,foot:20,made:'glass',shop:true,color:'#5f9fe0',news:[66,'Rival Network Off the Air, Then Entirely in It','A rival network, changing format.','a rival network'],bits:[0x5f9fe0,0xe0e8f0,0x353c4c]},
+ BHMOTEL:{name:'THE STATIC MOTEL',hp:220,pts:150,foot:26,made:'wood',shop:true,color:'#7fb0a8',news:[68,'Motel Checks Out','The Static Motel, clearly this time.','the Static Motel'],bits:[0x7fb0a8,0xfff4dc,0xd8402f]},
+ BHTVSHOP:{name:'TUBE & SONS',hp:170,pts:140,foot:17,made:'wood',shop:true,color:'#9a6238',news:[64,'Television Shop Has Technical Difficulties','Tube & Sons. Do not adjust your set.','the television shop'],bits:[0x9a6238,0xe8d8b0,0x28405c]},
+ BHHOME:{name:'A HOME WITH A VIEW',hp:120,pts:75,foot:14,made:'wood',color:'#e8c9a0',bits:[0xe8c9a0,0x4f7f8c,0xfff6e6]},
+ BHLETTER:{name:'A LETTER',forms:7,hp:70,pts:60,foot:7,made:'wood',color:'#f6f3ea',news:[48,'Hill Now Spelled Differently','Part of the sign, which no longer says anything.','a very large letter'],bits:[0xf6f3ea,0xc9c6bc,0x6b7280]},
+ BHPYLON:{name:'A PYLON',hp:150,pts:105,foot:9,made:'metal',color:'#3f8f9a',news:[58,'Cable Cut','A pylon, letting somebody down.','a cable car pylon'],bits:[0x3f8f9a,0xe8ebee,0x353c4c]},
+ BHSTATION:{name:'CABLE STATION',hp:200,pts:140,foot:18,made:'concrete',shop:true,color:'#e0d6c4',bits:[0xe0d6c4,0x3f8f9a,0xf0b84a]}
+});
+Object.assign(LC_BIG,{BHMAST:{w:20,d:20,h:88},BHHUB:{w:52,d:32,h:42},BHSTAGE:{w:23,d:17,h:14},BHWX:{w:20,d:14,h:12},BHDRIVE:{w:30,d:18,h:20},BHNET:{w:20,d:16,h:40},BHMOTEL:{w:32,d:18,h:16},BHTVSHOP:{w:17,d:12,h:18},BHSTATION:{w:17,d:13,h:20},BHHUT:{w:13,d:10,h:8},BHOBS:{w:16,d:20,h:18}});
+Object.assign(LC_SIGNS,{
+ BHWARN:()=>[{w:4.8,h:3,x:0,y:3.8,z:.2,draw:lcBoard('#f4c62e','#26262e',[['DANGER',26,36,'#c8291c'],['TALL THINGS',56,26],['ALSO: WIND',82,18]],null,'#26262e')}],
+ BHCHAIR:()=>[{w:2.4,h:1,x:0,y:4.2,z:-1.34,ry:Math.PI,draw:lcBoard('#2f6f9a','#fff6e6',[['DIRECTOR',54,60]])},{w:2.4,h:1,x:0,y:4.2,z:-1,draw:lcBoard('#2f6f9a','#fff6e6',[['THE WIND',54,60]])}],
+ BHMAST:()=>[{w:7.4,h:1.6,x:0,y:5.6,z:9.5,draw:lcBoard('#24345a','#ffffff',[['SUMMIT RADIO',38,48],['AS HEARD EVERYWHERE',80,24,'#8fe4f4']])}],
+ BHHUB:()=>[{w:20,h:12,x:0,y:16.6,z:13.46,draw:bhTestCard},{w:12.4,h:1.9,x:0,y:8.2,z:12.56,draw:skyNeon([['ON AIR',54,80,'#ff5a40']],{bg:'#2a0f12'})},{w:14,h:1.7,x:-17.2,y:9.9,z:9.3,draw:lcBoard('#24345a','#ffffff',[['THE NETWORK',56,70]])},{w:14,h:1.7,x:17.2,y:9.9,z:9.3,draw:lcBoard('#24345a','#8fe4f4',[['ALL OF THEM',56,70]])}],
+ BHSTAGE:(_,i)=>[{w:4.4,h:4.4,x:9,y:7.6,z:8.76,draw(c,a){c.fillStyle='#fff6e6';c.beginPath();c.arc(a*50,50,48,0,7);c.fill();c.fillStyle='#26304a';c.beginPath();c.arc(a*50,50,43,0,7);c.fill();lcText(c,BH_STAGES[i][2],a*50,54,56,'#ffd25a',80)}},{w:13.6,h:1.2,x:-2.4,y:9.9,z:9,draw:lcBoard('#26304a','#ffe2a0',[[BH_STAGES[i][3],56,62]])}],
+ BHWX:()=>[{w:13.6,h:2.5,x:0,y:10.3,z:7.56,draw:skyNeon([['WEATHER TODAY: YES',54,58,'#ffd23f']],{bg:'#1a2a3c',edge:'#5ed0e6'})}],
+ BHDRIVE:()=>[{w:27,h:12.6,x:0,y:10.1,z:-2.02,draw(c,a){const W=a*100,g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#1f2a55');g.addColorStop(.7,'#b05a6a');g.addColorStop(1,'#f0b070');c.fillStyle=g;c.fillRect(0,0,W,100);c.fillStyle='#fff2cc';c.beginPath();c.arc(W*.8,26,11,0,7);c.fill();c.fillStyle='#241c34';c.beginPath();c.moveTo(0,100);for(let k=0;k<=20;k++)c.lineTo(k*W/20,86-7*Math.sin(k*1.1)-4*Math.sin(k*.5));c.lineTo(W,100);c.fill();c.fillStyle='#15101f';c.beginPath();c.moveTo(W*.13,14);c.quadraticCurveTo(W*.18,52,W*.2,86);c.lineTo(W*.225,86);c.quadraticCurveTo(W*.25,50,W*.34,14);c.fill();lcText(c,'NOW SHOWING',W*.62,46,13,'#ffe0a0',W*.6);lcText(c,'OUTSIDE',W*.62,68,30,'#ffffff',W*.6)}}],
+ BHNET:(_,i)=>{const f=BH_FACE[i],[name,line,sub,a1,b1]=[['CUD TV','BREAKING: MOST THINGS','CHEW ON THIS','#16386a','#2f78b8'],['MOO-2','THE HERD, TONIGHT','ALSO TOMORROW','#6a2418','#d0703a'],['UDDERLY','NATURE, NEARBY','GETTING NEARER','#124a44','#3fa890']][i];return [{w:f.w,h:f.h,x:0,y:f.y,z:f.z,draw(c,a){const W=a*100,g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,a1);g.addColorStop(1,b1);c.fillStyle=g;c.fillRect(0,0,W,100);c.save();c.globalAlpha=.25;c.fillStyle='#fff';for(let k=0;k<5;k++){c.beginPath();c.arc(W*.5,96,20+k*18,Math.PI,0);c.arc(W*.5,96,14+k*18,0,Math.PI,true);c.fill()}c.restore();c.shadowColor='#fff';c.shadowBlur=8;lcText(c,name,W/2,38,42,'#ffffff',W*.86);c.shadowBlur=0;c.fillStyle='#fff4dc';c.fillRect(0,64,W,15);lcText(c,line,W/2,72,11,'#26222c',W*.92);lcText(c,sub,W/2,89,10,'#ffe28a',W*.9)}}]},
+ BHMOTEL:()=>[{w:7,h:4.2,x:-15.2,y:12,z:8.4,draw:skyNeon([['STATIC',36,44,'#ff7ab0'],['MOTEL',76,34,'#7fe8f4']],{bg:'#1a1530',edge:'#ffd25a'})},{w:5,h:1.3,x:-15.2,y:8.4,z:8.34,draw:lcBoard('#c8291c','#fff6e6',[['COLOR TV',36,44],['SOME CHANNELS',80,26,'#ffe28a']])}],
+ BHTVSHOP:()=>[{w:8.8,h:7.2,x:-2.5,y:7.9,z:4.5,draw(c,a){const W=a*100;c.fillStyle='#16283e';c.fillRect(0,0,W,100);const g=c.createRadialGradient(W/2,46,6,W/2,46,76);g.addColorStop(0,'#c4f2ff');g.addColorStop(.5,'#5aa8c8');g.addColorStop(1,'#1c3854');c.fillStyle=g;c.fillRect(0,0,W,100);c.fillStyle='rgba(20,40,60,.16)';for(let k=0;k<25;k++)c.fillRect(0,k*4,W,1.6);lcText(c,'TUBE & SONS',W/2,42,24,'#ffffff',W*.86);lcText(c,'WE FIX REMOTES',W/2,70,14,'#ffe28a',W*.8)}}],
+ BHSTATION:(_,i)=>[{w:10.4,h:1.5,x:0,y:5.4,z:6.72,draw:lcBoard('#c8372a','#fff6e6',[[['CABLE CAR: UP','CABLE CAR: DOWN'][i%2],56,68]],null,'#fff6e6')}],
+ BHHUT:(_,i)=>[{w:7.4,h:.9,x:1.6,y:4.5,z:4.62,draw:lcBoard('#f4c62e','#26262e',[[['DO NOT LICK','HUMS. NORMAL.'][i%2],56,66]])}]
+});
+Object.assign(BREAK_ACT,{
+ BHMAST(t,y){for(let i=0;i<5;i++)lcFxAfter(i*.18,()=>{lcCrack(t.x-6+i*3,y+8+i*7,t.z+3,!i);lcSparks(t.x-6+i*3,y+8+i*7,t.z+3,16,1)});lcFxAfter(.5,()=>playMaterialSound('metal',t.x,t.z,1.3,{gain:.9,priority:5}))},
+ BHHUB(t,y){BREAK_ACT.SKATRIUM(t,y);for(let i=0;i<5;i++)lcFxAfter(i*.2,()=>{lcCrack(t.x-12+i*6,y+12,t.z+12,!i);lcSparks(t.x-12+i*6,y+12,t.z+12,22,1)})}
+});
+// ---- The county ---------------------------------------------------------------------------------------------------------------
+// One hill, with the Summit Mast on the top of it. Everything downhill is trying to be as tall.
+const bhHill=(x,z)=>1+13*Math.exp(-((x+120)**2+(z+119)**2)/(2*118**2))+.24*Math.sin(x*.012+2)*Math.cos(z*.013);
+// How far to raise a building so that the uphill side is not buried. The plinth in dress() fills in the rest.
+const bhLift=(x,z,w,d)=>{const y=bhHill(x,z);let m=0;for(const a of [-1,1])for(const b of [-1,1])m=Math.max(m,bhHill(x+a*w/2,z+b*d/2)-y);return m*.8};
+const bhSize=t=>{const k=t.meshData.kind,b=LC_BIG[k],f=t.meshData.footprint||10;return b?[b.w,b.d]:k==='BHHOME'?[14.4,9.6]:[f*.86,f*.8]};
+const BH_LOTS=[['back',-196,-198,40,14],['yard',-40,-196,50,14],['yard',40,-198,50,16],['yard',120,-197,50,16],['cars',-40,-119,50,16],['cars',40,-120,50,16],['cars',120,-119,50,14],['yard',200,-120,50,18],['yard',-200,-40,50,18],['back',-120,-38,50,14],['yard',200,-40,50,16],['cars',40,-39,50,18],['yard',120,-39,50,18],
+ ['yard',-40,40,36,16],['cars',40,40,40,14],['yard',120,40,40,14],['cars',-196,124,40,14],['yard',-120,124,50,18],['cars',40,124,50,18],['yard',200,124,50,18],['yard',-200,199,50,18],['yard',-40,199,50,20],['cars',120,212,50,18],['yard',-44,126,50,14]];
+COUNTY_KITS[9]={
+ id:'broadcast-heights',seed:1936,tall:true,power:'HEIGHTS HIGH TENSION',coat:1,reach:240,drive:[-240,240,-240,240],rides:[6,0,6,7,2,6,1,6,7,3],
+ quarters:['TOWER SUMMIT','STUDIO ROW','DISH RIDGE','BROADCAST PEAK'],
+ grid:[[1],[0,2],[3]],
+ cells:[['HEIGHTS HIGH TENSION','#24345a','#8fe4f4'],['DANGER: HIGH VOLTAGE','#f4b62e','#2b2832'],...COUNTY_KITS[7].cells.slice(2)],
+ look:{exposure:.76,fall:.24,fog:.00135,haze:'#566a93',dusk:'#141a36',sun:0xffb487,sunPower:2.15,fill:'#4d5f9c',skyTop:'#8ea6d8',skyLow:'#5a4a5c',sky:()=>lcArt('sky-heights.webp'),shift:.44,low:'#566a93',high:'#1a2148',lamp:0xffcf7a,pool:0xffa84e},
+ roads:{road:'#3b4256',edge:'#9298a8',lane:'#f0cc5a',walk:'#a0a4b0',drive:'#747b8c'},
+ dust:[[.54,.56,.62],[.46,.48,.56],[.6,.58,.6],[.38,.42,.5]],
+ height:bhHill,
+ keep:[[-120,-97,50,12],[-120,-119,44,40],[120,142,60,20],[-200,-111,54,26],[0,40,480,8]],
+ paint(b){
+  const R=b.R,C=[-200,-120,-40,40,120,200],grass=['#5a7462','#647f66','#4f6a5c'];b.fill('#5d7565');b.soft(['#6c866c66','#4c665a66','#7a8f7455'],1100,8,34);
+  for(const x of C)for(const z of C){const wild=x<0&&z<0||z===200||x===200&&z<0&&z>-80;b.box(wild?'#7d8792':['#8a909c','#838996','#8f929a'][Math.floor(R()*3)],x,z,69,69);if(wild)b.worn(grass,x,z,58,58);else b.box(['#6f7683','#697080','#777a84'][Math.floor(R()*3)],x,z,56,56);
+   for(let i=0;i<(wild?8:20);i++)b.box(wild?['#6f8a70aa','#4a6458aa'][i%2]:['#5b6272aa','#8a90a0aa','#4f566aaa'][i%3],x-26+R()*52,z-26+R()*52,2+R()*9,1.4+R()*4,R()>.5?0:1.57);
+   for(let u=-34;u<=34;u+=4)for(const e of [-34,34]){b.line('#4f566833',[[x+u,z+e-3],[x+u,z+e+3]],.22);b.line('#4f566833',[[x+e-3,z+u],[x+e+3,z+u]],.22)}}
+  // Wet patches, full of sky.
+  b.soft(['#a9bce855','#d8a88844','#8094c844'],420,1.4,6);for(let i=0;i<150;i++){const r=80*Math.round((R()*6-3)),u=-240+R()*480,s=(R()-.5)*7,w=1.4+R()*4;R()>.5?b.disc('#a4b8e455',u,r+s,w*1.6,w*.5):b.disc('#a4b8e455',r+s,u,w*.5,w*1.6)}
+  b.soft(['#1f243677','#2b304666'],340,1,4,0,0,480,480);b.grain(['#98a0b466','#464e6466'],22000,0,0,480,480,2,1);
+  // The summit: rings, like a signal, because somebody had a consultant in.
+  b.box('#8f94a2',-120,-120,64,64);for(let r=31;r>3;r-=3.4)b.disc(Math.round(r/3.4)%2?'#a9aebb':'#7f8596',-120,-119,r);for(let k=0;k<16;k++){const a=k*.3927;b.line('#6c7284',[[-120+Math.cos(a)*11,-119+Math.sin(a)*11],[-120+Math.cos(a)*31,-119+Math.sin(a)*31]],.5)}for(const a of [0,1.571])b.line('#d8dce6',[[-120-31*Math.cos(a),-119-31*Math.sin(a)],[-120+31*Math.cos(a),-119+31*Math.sin(a)]],1);
+  // The network's front step: a colour bar for every channel it used to have.
+  b.box('#989cab',120,118,64,64);['#d8d8dc','#d8c44a','#4fb0bc','#58a85e','#a85aa0','#b8483a','#4458a4'].forEach((c,i)=>b.box(c+'cc',120+(i-3)*8,143,8.05,15));b.line('#e8eaf0',[[91.5,135.4],[148.5,135.4]],.6);b.line('#e8eaf0',[[91.5,150.8],[148.5,150.8]],.6);
+  // The drive-in: a fan of humps, all facing the picture.
+  b.box('#4a5164',-200,-112,60,34);for(let k=0;k<4;k++)b.line('#646c82',Array.from({length:9},(_,j)=>[-228+j*7,-121+k*7+Math.abs(j-4)*-.7]),1.7);for(let k=0;k<4;k++)for(let j=0;j<13;j++)b.line('#d8dce688',[[-227+j*4.5,-119+k*7],[-227+j*4.5,-115.6+k*7]],.24);
+  // Under the cable: a mown strip, and a path that is only a suggestion.
+  for(const x of [-200,-120,-40,40,120,200]){b.worn(['#6c8a6c','#7a9676','#5f7c62'],x,40,56,11);b.line('#a8a08c',[[x-28,41],[x-9,38.6],[x+9,41.6],[x+28,39.6]],1.4)}
+  for(const [k,x,z,w,d] of BH_LOTS){
+   if(k==='cars'){b.box('#454c60',x,z,w,d);b.box('#50586c',x,z,w-1.6,d-1.6);const n=Math.round(w/3.7);b.stalls('#d6dae4',x,z-d/2+3,n,3.7,5.4);b.stalls('#d6dae4',x,z+d/2-3,n,3.7,5.4);b.soft(['#1f243699'],14,.8,2.6,x,z,w-4,d-3)}
+   else if(k==='yard'){b.worn(grass,x,z,w,d);b.soft(['#7a947899','#46605499'],60,1.4,5,x,z,w-3,d-3);b.line('#a8a08c',[[x-w/2,z],[x-w*.2,z+d*.14],[x+w*.2,z-d*.14],[x+w/2,z]],1.7)}
+   else{b.box('#565d70',x,z,w,d);b.line('#e0b83a',[[x-w/2+2,z+d/2-1],[x+w/2-2,z+d/2-1]],.4);b.soft(['#282d4288'],16,1,3.4,x,z,w-3,d-2)}}
+  // Out of town: dark grass, all the way down to the lights.
+  for(const [x,z,w,d] of [[0,322,800,150],[0,-322,800,150],[-322,0,150,500]]){b.box('#4f685a',x,z,w,d);b.soft(['#5f7a62aa','#435a50aa','#6c8468aa'],520,3,14,x,z,w-6,d-6)}for(const p of [[[-400,300],[-160,286],[60,322],[400,296]],[[-300,400],[-160,286]],[[-250,-240],[-300,-330],[-120,-300],[60,-350]]])b.line('#8c8c84',p,4)
+ },
+ town(T){
+  const N=Math.PI,E=Math.PI/2,put=(k,n,x,z,t=0)=>{const b=LC_BIG[k],f=CTY_KINDS[k].foot*.84,w=b?b.w:f,d=b?b.d:f;return T.add(k,n,x,z,t,{lift:Math.abs(Math.sin(t))>.5?bhLift(x,z,d,w):bhLift(x,z,w,d)})},row=l=>l.forEach(([k,n,x,z,t])=>put(k,n,x,z,t));
+  // Tower Summit, and the dish farm behind it.
+  row([['BHDISH',0,-213,-214],['BHDISH',2,-184,-215],['BHHUT',0,-216,-179],['BHGUY',2,-186,-181],['BHGUY',0,-139,-213],['BHDOME',0,-114,-213],['BHHUT',1,-138,-180],['BHDISH',1,-108,-181],['BHDOME',1,-59,-215],['BHOBS',0,-27,-212],['BHHOME',0,-59,-178],['BHHOME',1,-23,-178]]);
+  row([['BHDRIVE',0,-200,-138],['BHSTAGE',0,-56,-140],['BHSTAGE',1,-24,-140],['BHWX',0,-54,-98],['BHTVSHOP',0,-22,-97.5]]);
+  row([['BHHOME',2,-217,-61],['BHHOME',3,-184,-61],['BHHOME',4,-217,-18],['BHHOME',0,-184,-18],['BHDISH',1,-136,-58],['BHGUY',3,-104,-58],['BHMOTEL',0,-118,-20],['SKBRICK',0,-57,-60],['SKSLAB',2,-24,-60]]);
+  // The sign. H, E, I and so on, for as long as the budget lasted.
+  for(let i=0;i<7;i++)put('BHLETTER',i,40+(i-3)*8.3,-218);
+  // Studio Row.
+  row([['BHHOME',2,19.5,-179],['BHHOME',3,40,-179],['BHHOME',4,60.5,-179],['BHGUY',1,106,-213],['BHHOME',1,137,-215],['BHHOME',0,103,-178],['BHHOME',3,137,-178],['BHDISH',2,185,-214],['BHHUT',0,216,-215],['BHHOME',2,184,-178],['BHGUY',0,216,-182]]);
+  row([['BHSTAGE',2,24.5,-140],['BHSTAGE',3,55.5,-140],['SKSHOPS',1,22,-98],['SKSHOPS',3,57,-98],['BHNET',0,103,-141],['SKGLASS',1,136,-141],['SKDINER',0,103,-97],['SKSHOPS',0,137,-98],['BHNET',2,184,-141],['SKBRICK',2,216,-141],['BHHOME',4,184,-98],['SKSHOPS',2,217,-98]]);
+  row([['SKSCREEN',0,22,-59],['BHNET',1,56,-59],['SKSHOPS',4,22,-18],['SKROW',1,57,-19],['SKSLAB',3,104,-60],['SKBRICK',1,137,-60],['SKROW',0,103,-19],['SKFIRE',0,139,-19],['BHHOME',1,184,-61],['BHHOME',2,217,-61],['BHHOME',3,184,-18],['BHHOME',0,217,-18]]);
+  // Dish Ridge. The cable car goes over the middle of it, so nobody has built there, except the cable car.
+  put('BHSTATION',0,BH_WIRE.at[0],40);put('BHSTATION',1,BH_WIRE.at[5],40);BH_WIRE.at.slice(1,5).forEach((x,i)=>put('BHPYLON',i,x,40));
+  row([['BHHOME',1,-216,18],['BHHOME',3,-184,18],['BHHOME',2,-216,62],['BHHOME',4,-184,62],['BHSTAGE',3,-106,21],['BHHUT',1,-138,19],['BHHOME',0,-140,62],['BHHOME',2,-104,62],['BHDISH',2,-22,20],['SKROW',0,-57,20],['SKROW',2,-57,61],['SKBRICK',4,-24,61]]);
+  row([['BHSTAGE',0,-215,104],['BHSTAGE',2,-185,104],['BHHOME',1,-216,144],['SKDECO',4,-138,104],['SKBRICK',3,-104,104],['SKSHOPS',2,-138,144],['SKROW',0,-104,144],['BHGUY',3,-58,106],['BHDISH',0,-26,106],['BHHOME',4,-59,145],['BHHOME',3,-22,145]]);
+  row([['BHHOME',0,-217,179],['BHHOME',2,-183,179],['BHHOME',4,-217,220],['BHDOME',1,-184,218],['BHHOME',3,-139,179],['BHHOME',1,-103,179],['SKROW',2,-57,178],['SKSHOPS',0,-23,177],['SKROW',1,-57,221],['BHHOME',0,-22,221]]);
+  // Broadcast Peak.
+  row([['SKBRICK',3,22,20],['SKROW',0,57,20],['SKSHOPS',1,22,60],['SKSHOPS',0,57,60],['SKSLAB',0,104,19],['SKBRICK',0,137,20],['SKROW',1,104,61],['SKSHOPS',4,138,60],['SKBRICK',2,184,20],['SKROW',2,184,61],['SKBOARD',1,216,22]]);
+  row([['SKGLASS',0,23,104],['SKDECO',2,56,104],['SKSHOPS',3,22,144],['SKROW',1,57,144],['SKGLASS',4,184,104],['SKSLAB',1,216,104],['SKSHOPS',4,216,144]]);
+  row([['SKBRICK',4,22,178],['SKSHOPS',2,57,177],['SKBRICK',0,104,178],['SKSLAB',4,137,178],['SKBOARD',2,120,226],['SKROW',1,184,178],['SKBRICK',3,217,178]]);
+  // Everybody who has come to cover it.
+  [[98,141,E],[107,141,E],[134,141,-E],[143,141,-E]].forEach(([x,z,t],i)=>put('BHVANCAR',i,x,z,t));[[-141,-95,0],[-131.6,-95,0],[-100,-95,0]].forEach(([x,z,t],i)=>put('BHVANCAR',i+1,x,z,t));
+  [[-221,-117,0],[-212,-117,3],[-194,-117,1],[-217,-104,2],[-203,-104,4],[-190,-104,0]].forEach(([x,z,k])=>put('SKCAR',k,x,z,N));
+  const tree=(x,z,s,i)=>T.tree(i%4,x,z,s,[0xa8c4b4,0x98b8b0,0xb8ccb8][i%3]);[[-68,34],[-34,46],[-12,34],[-148,-128],[-92,-128],[92,150],[148,150],[-200,-198],[-160+13,-196],[-41,-197],[70,40],[166+6,124],[-44,190]].forEach(([x,z],i)=>tree(x,z,.74+.2*lcRand(i),i))
+ },
+ props:[
+  {kind:'antenna',x:-41,z:-92,gag:'ANTENNA GETS BETTER RECEPTION THE HIGHER IT GOES.'},{kind:'antenna',x:-120,z:-172,gag:'AERIAL LIVES UP TO ITS NAME.'},{kind:'antenna',x:40,z:-94,gag:'ALL ELEVEN CHANNELS NOW SHOWING SKY.'},{kind:'antenna',x:-200,z:-70,gag:'PICTURE CLEARS UP. SO DOES ROOF.'},{kind:'antenna',x:120,z:-94,gag:'SIGNAL STRENGTH: LEAVING.'},{kind:'camera',x:-41,z:-172,gag:'CAMERA THREE GOES LIVE, THEN HIGHER.'},{kind:'spotlight',x:40,z:-207,gag:'LIGHTS OUT. LIGHTS UP. LIGHTS GONE.'},{kind:'chair',x:-111,z:-94,gag:'DIRECTOR CALLS CUT. NOTHING IS CUT.'},
+  {kind:'warning',x:-151,z:30,stage:2,tags:['main','sign'],gag:'WARNING SIGN IGNORES OWN WARNING.'},{kind:'warning',x:-41,z:24+8,stage:2,tags:['main','sign'],gag:'SIGN SAID TALL THINGS. SIGN WAS RIGHT.'},{kind:'warning',x:-150,z:70,stage:2,tags:['main','sign'],gag:'DANGER HAS LEFT THE AREA.'},{kind:'warning',x:40,z:51,stage:2,tags:['main','sign'],gag:'ALSO: WIND.'},{kind:'coffee',x:-40,z:68,stage:2,tags:['main','food'],gag:'COFFEE BREAK. EVERYTHING BREAK.'},
+  {kind:'camera',x:116,z:143,stage:3,tags:['fair','yard'],gag:'CAMERA ONE, PLEASE COME DOWN.'},{kind:'chair',x:122,z:147,stage:3,tags:['fair','yard'],gag:'NOW THAT IS A DIRECTOR\'S CUT.'},{kind:'spotlight',x:127,z:142,stage:3,tags:['fair','yard'],gag:'STAR LEAVES IN A HURRY.'},{kind:'foodcart',x:168,z:146,stage:3,tags:['fair','food'],gag:'CATERING IS NOW A FLYING BUFFET.'},{kind:'newsstand',x:40,z:142,stage:3,tags:['fair','yard'],gag:'PRINT IS DEAD. AND AIRBORNE.'}
+ ],
+ stops:[{x:-37,z:-26,stage:1},{x:40,z:213,stage:2},{x:-120,z:215,stage:2},{x:200,z:213,stage:3}],
+ subs:[[216,-40],[-184,144],[184,145]],
+ pads:[[-120,-198],[-40,40],[-203,200],[150,40]],
+ gifts:[[-160,-160],[160,-80],[-160,160],[80,160],[0,-120],[0,80],[-240,0]],
+ lamps:[...[-216,-184,-56,-24,24,56,104,136,184,216].map(x=>[x,-88.6,0]),...[-216,-184,-120,-56,24,56,104,136,184,216].map(x=>[x,-8.6,0]),...[-216,-184,-136,-104,-56,-24,24,56,104,136,184,216].map(x=>[x,71.4,0]),...[-216,-184,-136,-104,-56,-24,24,56,104,136,184,216].map(x=>[x,151.8,0]),[-146,-100,0],[-94,-100,0],[93,137,0],[147,137,0],[-80+12,42,0],[-14,42,0]],
+ signals:[-160,-80,0,80,160].flatMap(x=>[-160,-80,0,80,160].map(z=>[x-(Math.abs(x)>=160?6.6:8.6),z+(Math.abs(z)>=160?6.6:8.6),.785])),
+ boxes:[],poles:[],
+ herd(i){if(i===0)return [-26,40];return [[-60,44],[-34,34],[-68,40],[-142,-92],[-96,-92],[104,148],[136,148],[-196,-110],[-208,-110],[-90,-40],[-150,-38],[60,42],[82,30],[40,44],[-70,198],[60,126],[-40,128],[-200,-40],[200,-40],[-200,-88]][(i-1)%20]},
+ landmark(kind){return kind==='radio-tower'?lcBigModel('BHMAST',0,'#ffb0a0'):lcBigModel('BHHUB',0,'#cfe6ff')},
+ glow:[],
+ dress(D){
+  const P=D.paver,H=D.H,R=D.rnd,q=Math.PI/2;
+  skyStreets(D,{lots:BH_LOTS,busy:999,curb:0xb2b8c8,slab:0x949aac,stripe:0xccd2e0});
+  // Everything on a slope stands on something. Stone, mostly, and a few steps down at the front.
+  for(const t of targets){if(t.isTree||t.meshData.small)continue;const [w0,d0]=bhSize(t),turn=Math.abs(Math.sin(t.meshData.group.rotation.y))>.5,w=turn?d0:w0,d=turn?w0:d0,y=t.meshData.group.position.y;let lo=y;for(const a of [-1,1])for(const b of [-1,1])lo=Math.min(lo,H(t.x+a*w/2,t.z+b*d/2));if(y-lo<.16)continue;const h=y-lo+.5;D.box(0x8b8f9e,t.x,y-h/2+.04,t.z,w+.8,h,d+.8);D.box(0xa4a8b6,t.x,y-.02,t.z,w+1.1,.16,d+1.1);if(y-lo>.7)for(let k=0;k<2;k++)D.box(0x9a9eac,t.x,y-.35-k*.35,t.z+d/2+.8+k*.5,3.6,.3,.6)}
+  // Studio clutter between the stages: flats, props, half a spaceship.
+  for(let i=0;i<30;i++){const [x0,z0]=[[-40,-122],[120,-122],[-200,122],[-106,34]][i%4],x=x0+(R(i*2.1)-.5)*46,z=z0+(R(i*3.7)-.5)*7;if(!D.free(x,z,1.6))continue;const h=H(x,z),k=i%6;
+   if(k===0){D.box([0xc8583a,0x5f9a8c,0xe0c070][i%3],x,h+1.9,z,4,3.8,.16,-.14,i);D.box(0x8a6a48,x,h+1.4,z-.6,.14,3,.14,.4)}
+   else if(k===1)for(let j=0;j<3;j++)D.box([0x3a4256,0x4a5670,0x8f9cab][j],x+j*1.3,h+.6+(j%2)*.1,z,1.1,1.2,1.1,0,j*.4);
+   else if(k===2){D.drum(0xd8dce6,x,h+2,z,1.1,1.2,3.6,12);D.part(new THREE.ConeGeometry(1.1,2,12),BH_RED,x,h+4.8,z);for(let j=0;j<3;j++)D.box(BH_RED,x+Math.sin(j*2.094)*1.3,h+.8,z+Math.cos(j*2.094)*1.3,.2,1.6,1.1,0,j*2.094)}
+   else if(k===3){D.box(0xb08a54,x,h+.7,z,2.2,1.3,1.6,0,i);D.box(0xc49a62,x+.3,h+1.7,z,1.4,.8,1.1,0,i+.6)}
+   else if(k===4){D.drum(0x26262e,x,h+.5,z,.9,.9,.5,14);D.drum(0x26262e,x+.4,h+1,z+.2,.9,.9,.5,14);D.drum(0xc86a3a,x+1.9,h+.6,z,.7,.7,1,12)}
+   else for(let j=0;j<4;j++)D.box(0x8a6a48,x,h+.2+j*.18,z,4.4,.16,.4,0,i+j*.05)}
+  // Speaker posts and one very patient queue of cones at the drive-in.
+  for(let k=0;k<3;k++)for(let j=0;j<7;j++){const x=-225+j*8.4,z=-113+k*7;if(!D.free(x,z,.3)&&0)continue;D.drum(0x8f9cab,x,H(x,z)+.8,z,.07,.1,1.6,5);D.box(0xe0e4ec,x,H(x,z)+1.7,z,.6,.6,.34)}
+  // Cable runs: from every truck to wherever it thinks the story is.
+  for(let i=0;i<9;i++)for(let k=0;k<7;k++){const x=96+i*6,z=136.4+k*.34+Math.sin(i*2+k*.9)*.5;D.box([0x26262e,0x3a4256,0xc8583a][i%3],x+k*.8,H(x,z)+.24,z,.95,.1,.16,0,Math.sin(i+k))}
+  // Flags at the network, benches at the overlook, and a coin telescope pointed at the competition.
+  for(let k=0;k<6;k++){const x=94+k*10.4,z=152,h=H(x,z);D.drum(0xdfe5ea,x,h+4.5,z,.08,.13,9,6);D.box([0xd8402f,0xf0b84a,0x4fb0bc][k%3],x+1.2,h+7.8,z,2.2,1.6,.08);D.ball(BH_GOLD,x,h+9.2,z,.2,.2,.2)}
+  for(const [x,z,a] of [[-64,46,0],[-44,46,0],[-30,33,3.14],[-14,46,0],[-140,-96.4,0],[-104,-96.4,0]]){if(!D.free(x,z,.1)&&x>-70)continue;const h=H(x,z);D.box(0x9a6335,x,h+.8,z,2.8,.16,.8,0,a);D.box(0x9a6335,x-Math.sin(a)*.36,h+1.3,z-Math.cos(a)*.36,2.8,.6,.1,0,a);for(const e of [-1,1])D.box(0x33363e,x+e*Math.cos(a),h+.4,z-e*Math.sin(a),.14,.8,.7,0,a)}
+  // A white fence round the good lawns, and pines wherever nobody has put a mast yet.
+  for(const x of [-200,200])D.fence([[x-29,-68],[x-29,-12],[x+29,-12]],[0xe4e8f0,0xf2f4f8],{h:1.2,step:5.6,rails:[.5,.95],post:.2});
+  for(let i=0,m=0;i<900&&m<(D.lean?50:D.full?150:100);i++){const u=-392+R(i*3.3+1)*784,v=-392+R(i*5.1+4)*784;if(Math.max(Math.abs(u),Math.abs(v))<248||u>250&&v>-240||!D.free(u,v,5))continue;D.tree(i%5===0?1:CTY_TREE.pine,u,v,.7+R(i+.6)*.6,[0x8fb0a4,0x7fa098,0x9cb8a8][i%3]);m++}
+  for(let i=0;i<60;i++){const x=-228+R(i*1.9)*210,z=-226+R(i*2.7)*212;if(!D.free(x,z,3.4))continue;D.tree(CTY_TREE.pine,x,z,.42+R(i)*.26,[0x9cbcac,0x8caca0,0xa8c4b0][i%3])}
+  ctyGrass(D,D.lean?160:D.full?640:400,(x,z)=>Math.max(Math.abs(x),Math.abs(z))>250||Math.abs(z-40)<5&&Math.abs(x)<230||x<-10&&z<-170&&z>-230,{h:.9,tint:[0x7fa07c,0x92b088,0x6c8c74]});
+  // Town on one side, hills on the other, and on every hill somebody else's idea of an aerial.
+  this.far=skyCity(D,{tones:[0x465a86,0x51659a,0x3f5080,0x5b70a0],near:SKY_BACK.near.filter(b=>b.x>250&&b.z>-250),far:SKY_BACK.far.filter(b=>b.x>60&&b.z>-330||b.z>200)});
+  const dome=new THREE.SphereGeometry(1,22,7,0,Math.PI*2,0,q).toNonIndexed(),lump=dome.attributes.position;for(let i=0;i<lump.count;i++){const x=lump.getX(i),y=lump.getY(i),z=lump.getZ(i),a=Math.atan2(z,x),r=Math.hypot(x,z);lump.setXYZ(i,x*(1+.12*Math.sin(a*3+1)),y*(.8+.2*Math.sin(a*2+r*5)+.1*Math.sin(a*7+r*9)),z*(1+.1*Math.cos(a*4)))}dome.computeVertexNormals();const hills=[],red=[],white=[];
+  for(let k=0;k<26;k++){const a=2.35+k*.147,d=530+R(k*2.3)*110,x=Math.cos(a)*d,z=-Math.abs(Math.sin(a)*d)*(a>3.6&&a<6?1:-.1)-(a<=3.6?60:0),h=20+R(k*3.1)*34,w=96+R(k*1.3)*80;hills.push({x,z,y:-6,ry:k,sx:w,sy:h,sz:w*.8,tint:[0x2c4056,0x344a5e,0x263850][k%3]});
+   if(k%2===0||h>50){const m=20+R(k*4.7)*34,y=h-9;hills.mast??=[];hills.mast.push({x,z,y,sx:1.3,sy:m,sz:1.3,tint:k%4?0xc8d2e4:0xd87a6c});for(const u of [.42,.72])hills.mast.push({x,z,y:y+m*u,sx:4.6,sy:.6,sz:4.6,tint:0x9aa8c4});red.push([x,y+m+1.4,z,0xff4634],[x,y+m*.55,z,0xff4634])}
+   for(let j=0;j<5;j++){const b=R(k*5+j)*6.28,r=.3+R(k+j*3)*.5;white.push([x+Math.cos(b)*w*r,-6+h*Math.sqrt(Math.max(0,1-r*r))+2,z+Math.abs(Math.sin(b))*w*.8*r,[0xffd890,0xffc070,0xcfe0ff][j%3]])}}
+  const far=new THREE.MeshLambertMaterial({color:0xffffff});D.many(dome,0,hills,{mat:far,shadow:false}).receiveShadow=false;D.many(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),0,hills.mast,{mat:far,shadow:false}).receiveShadow=false;D.lights(white,7,.8);const blink=D.lights([...red,...SKY_BACK.far.filter(b=>b.h>62&&b.x>60).map(b=>[b.x,b.h*1.34+2,b.z,0xff5a3c])],20,.95);
+  const steam=skySteam(D,[[84,-36],[4,-124],[76,-140],[-4,36],[84,96],[-76,124],[156,-124],[4,164],[-156,-44],[164,36]],0xb4c0dc);
+  // Two searchlights on the network's roof. They are looking for viewers.
+  const beamG=new THREE.CylinderGeometry(9,.8,130,20,1,true).translate(0,65,0),beams=[-15.5,15.5].map((x,i)=>{const m=new THREE.Mesh(beamG,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(i?0xbfd8ff:0xffe6c0)}},vertexShader:'varying float h;varying vec3 n,e;void main(){h=position.y/130.;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying float h;varying vec3 n,e;uniform vec3 c;void main(){float f=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(c*.34*f*f*pow(1.-h,1.5),1.);}'}));m.position.set(120+x,H(120,116)+12,108);m.frustumCulled=false;m.renderOrder=-.3;D.add(m);return m});
+  // The cable, and the two cars on it, one going each way so that nobody has to turn round.
+  const spans=BH_WIRE.at.length-1,cut=4,wire=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0x2b3348}),spans*2*cut);wire.frustumCulled=false;D.add(wire);
+  const cars=[-1,1].map((e,i)=>{const m=lcKitMesh('BHCABLE');m.castShadow=D.config.shadows;D.add(m);return {m,e,x:e*120,v:0,dir:e<0?1:-1,wait:0,gone:0}});
+  this.live={...steam,blink,beams,wire,cars,cut,at:BH_WIRE.at.map((x,i)=>[x,H(x,40)+(i%5?BH_WIRE.up+.9:15.4)])}
+ },
+ aboard(add){const L=this.live;if(!L)return;for(const c of L.cars)add({name:'THE CABLE CAR',seats:()=>[-1.5,1.4].map((x,i)=>({on:c.m,m:rideAt(x,-5.76,.2,-.3+i*.7,.9)}))},c.m.position,()=>!c.gone&&c.m.visible,c,null)},
+ tick(dt,t){
+  const L=this.live;if(!L)return;const q=lcDummy,on=runActive&&gameStarted;skySteamTick(L,t);
+  L.blink.material.opacity=.25+.7*Math.max(0,Math.sin(t*2.2))**.6;
+  const hub=landmarks[1];L.beams.forEach((m,i)=>{m.visible=!(hub&&(hub.destroyed||(hub.meshData.stageNow||0)>0));m.rotation.set(-.34+.2*Math.sin(t*.23+i*2),0,(i?-1:1)*(.12+.42*Math.sin(t*.31+i*1.7)))});
+  // Which supports are still there. A wire with only one end is not a wire.
+  const S=L.posts??=BH_WIRE.at.map(x=>targets.find(o=>Math.abs(o.x-x)<1&&Math.abs(o.z-BH_WIRE.z)<1)),up=S.map(o=>o&&!o.destroyed&&!((o.meshData.stageNow||0)>1)),key=up.join();
+  const high=x=>{for(let i=0;i<L.at.length-1;i++){const [a,p]=L.at[i],[b,r]=L.at[i+1];if(x<=b||i===L.at.length-2){const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return {i,y:p+(r-p)*u-4*u*(1-u)*(b-a)*.028}}}};
+  if(key!==L.key){L.key=key;let n=0;for(let i=0;i<L.at.length-1;i++)for(const e of [-1,1])for(let k=0;k<L.cut;k++){const [a]=L.at[i],[b]=L.at[i+1],x0=a+(b-a)*k/L.cut,x1=a+(b-a)*(k+1)/L.cut,y0=high(x0+.001).y,y1=high(x1-.001).y;q.position.set((x0+x1)/2,(y0+y1)/2,BH_WIRE.z+e*BH_WIRE.gap);q.rotation.set(0,0,Math.atan2(y1-y0,x1-x0));up[i]&&up[i+1]?q.scale.set(Math.hypot(x1-x0,y1-y0),.16,.16):q.scale.setScalar(0);q.updateMatrix();L.wire.setMatrixAt(n++,q.matrix)}L.wire.instanceMatrix.needsUpdate=true;q.rotation.set(0,0,0);q.scale.setScalar(1)}
+  for(const c of L.cars){
+   if(c.gone){c.gone+=dt;const k=c.gone;c.m.position.x+=c.v*dt;c.m.position.y+=(16-k*3)*dt;c.m.rotation.y+=dt*5;c.m.rotation.z+=dt*2.4;c.m.scale.setScalar(Math.max(.001,1-k/2.6));if(k>2.6)c.m.visible=false;continue}
+   const {i,y}=high(c.x);if(!up[i]||!up[i+1]){c.gone=.01;c.v=(c.x>storm.pos.x?1:-1)*14;continue}
+   let a=i,b=i+1;while(a>0&&up[a-1])a--;while(b<up.length-1&&up[b+1])b++;const lo=L.at[a][0]+(a?5:16),hi=L.at[b][0]-(b<up.length-1?5:16),near=on?Math.max(0,1-Math.hypot(c.x-storm.pos.x,BH_WIRE.z-storm.pos.z)/110):0;
+   if(near>0)c.v+=((c.x>=storm.pos.x?1:-1)*30-c.v)*Math.min(1,dt*1.8);else if(c.wait>0){c.wait-=dt;c.v*=Math.exp(-4*dt)}else{if(c.dir>0&&c.x>hi-2||c.dir<0&&c.x<lo+2){c.dir*=-1;c.wait=3}c.v+=(c.dir*9-c.v)*Math.min(1,dt)}
+   c.x+=c.v*dt;if(c.x<lo||c.x>hi){c.x=Math.max(lo,Math.min(hi,c.x));c.v*=.4}const h=high(c.x);c.m.position.set(c.x,h.y+.1,BH_WIRE.z+c.e*BH_WIRE.gap);c.m.rotation.set((.02+.3*near*near)*Math.sin(t*2.1+c.e)*c.e,0,(.015+.12*near)*Math.sin(t*1.3+c.e)-c.v*.004)}
+ }
+};
 // [SW:RIDES] Who is on the rides, how they get off, and what the band organ thinks about it.
 // ---- The fair, open for business -----------------------------------------------------------
 // Every ride the storm has not touched is running, and the passengers are cows. One mesh draws all of them.

@@ -14,10 +14,9 @@ what gets thrown (`Docs/COUNTY_ART_KIT.md`, "Coming apart"), so stage 1 loses it
 to its walls, less a window or two.
 
 Two switches decide who gets what. `artOn()` is true in every county drawn with
-this kit: Lincoln, and the seven in `Docs/COUNTY_ART_KIT.md`. `lcActive()` is true
+this kit: Lincoln, and the nine in `Docs/COUNTY_ART_KIT.md`. `lcActive()` is true
 only in Lincoln itself. A new shape or effect goes behind `artOn()`; something that
 belongs to Hart Farm, Blue Creek or Cow 17's flight goes behind `lcActive()`.
-Grand Central and Broadcast Heights keep the stock look.
 
 ## Where things are
 

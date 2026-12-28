@@ -54,9 +54,14 @@ his phone. What is queued:
   two publishes on 2026-12-26.
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
-- [ ] **Grand Central and Broadcast Heights**, the last two in the old art. The towers are
-  drawn and shared (`Docs/COUNTY_ART_KIT.md`, Towers), so each needs a plan and its own
-  buildings. They still throw plain boards when something blows up, too.
+- [x] **Grand Central and Broadcast Heights**, the last two in the old art. Both have a
+  plan, a sky, landmarks and buildings of their own, and nothing in either throws a
+  plain board. Not yet played on a phone. Grand Central is the heaviest county there
+  is, at 555,000 triangles in its busiest view against a limit of 560,000: take
+  something out before putting anything in.
+- [ ] **`qa:v510` fails, and did before this.** It wants fences from the dressing the
+  art kit replaced in Lincoln (`productionDressingStats.fences` is 0). Decide what it
+  should ask for now.
 
 Worth asking him about, not started:
 
