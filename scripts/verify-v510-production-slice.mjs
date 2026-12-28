@@ -77,14 +77,14 @@ check(
   'QA camera park flag is read lexically',
   html.includes("const qaCameraParked = typeof productionQaPrepared !== 'undefined' && productionQaPrepared"),
 );
-// The three PLAYER-VISIBLE identity strings -- the tab title, the HUD badge and
+// The three PLAYER-VISIBLE identity strings -- the tab title, the pause card and
 // the newspaper kicker -- must all name the current version. Comments elsewhere
 // in the file still say v5.1.0 and should: they name the version a system
 // ARRIVED in, which is history and stays true. A blanket
 // `!html.includes(old)` would force those to be falsified on every bump.
 for (const [what, needle] of [
   ['title', `<title>Severe Weather Warning v${EXPECTED_VERSION} - Three.js Production Slice</title>`],
-  ['HUD badge', `SEVERE WEATHER WARNING v${EXPECTED_VERSION}</div>`],
+  ['pause card', `SEVERE WEATHER WARNING v${EXPECTED_VERSION}</div>`],
   ['newspaper kicker', `ARCADE DISASTER SIMULATOR v${EXPECTED_VERSION}</div>`]
 ]) {
   check(`visible identity: ${what}`, html.includes(needle), needle.slice(0, 60));

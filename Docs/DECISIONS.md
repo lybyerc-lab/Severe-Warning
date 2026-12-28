@@ -176,3 +176,15 @@ Decision:
 
 Rationale:
 - The project already retired 24 build-time patches because nobody could tell what shipped. A hand-packed page was the same problem again with no script to read.
+
+## D-015: Channel 8 during play, the newspaper for big moments
+
+Date: 2026-12-28
+Status: direction chosen by director from mockups; the build waits on his yes
+
+Decision:
+- What is on screen all through a round is TV graphics in the station's navy, red, yellow and white. The newspaper appears for things worth a front page: growing a size, a finished district, the results, and the upgrade pick when there is one.
+- A number that cannot change what the player does next stays off the live view. Footage and Moo-Lah are on the results page; goals and the storm switch are on the pause card.
+
+Rationale:
+- The menu and the results already had these two voices. The round was the only part of the game that looked like software.

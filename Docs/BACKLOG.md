@@ -54,6 +54,8 @@ his phone. What is queued:
   two publishes on 2026-12-26.
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
+- [ ] **The new HUD waits on his yes.** It is on `claude/hud-tv-newspaper`, not on this page's
+  live version. See the first entry under Landed.
 - [ ] **Grand Central and Broadcast Heights**, the last two in the old art. The towers are
   drawn and shared (`Docs/COUNTY_ART_KIT.md`, Towers), so each needs a plan and its own
   buildings. They still throw plain boards when something blows up, too.
@@ -543,6 +545,23 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **The round looks like the station that is covering it.** 2026-12-28, on
+  `claude/hud-tv-newspaper`. The menu was a TV station and the results a newspaper, but the
+  round between them was dark glass panels with labels of 8 to 9.5px. The director chose a
+  blend of two mockups: Channel 8 graphics while you play, the newspaper for a big moment.
+
+  In play: one score bug (size and progress, clock, score), a news line that is only up while
+  there is news, a square radar, a combo tag beside the storm, and inflow as a ring round the
+  joystick. The clock goes red for the last 30 seconds. Growing a size prints a clipping
+  (`[SW:UI:EXTRA]`), which waits its turn if a district's own clipping is up.
+
+  Filming a real round showed up to four lines of text stacked over the news, and score words
+  over the joystick. There is one line there now, and the most urgent one gets it.
+
+  Moved: the three goals and the storm switch are on the pause card. Left for the results
+  page: footage and Moo-Lah. Everything scales from one unit, `--u`, which follows the height
+  of the screen. The pick-one-of-three screen from the mockups waits for the upgrades.
 
 - **A county lasts the whole clock, and there is something after it.** 2026-12-28. The
   director's words, over an evening paper that read "Storm leaves after 2:19, out of things to

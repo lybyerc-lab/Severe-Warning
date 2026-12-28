@@ -44,8 +44,6 @@
 
   :root {
     --bg-dark: #030712;
-    --panel-bg: rgba(15, 23, 42, 0.92);
-    --panel-border: rgba(255, 255, 255, 0.22);
     --gold: #fbbf24;
     --red: #f87171;
     --cyan: #38bdf8;
@@ -60,108 +58,136 @@
   html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg-dark); font-family: Inter, system-ui, sans-serif; color: white; }
   canvas#webgl { display: block; width: 100vw; height: 100vh; }
 
-  /* Pinned NOAA EAS Banner */
-  #easBanner {
-    position: absolute; top: 0; left: 0; right: 0;
-    background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b); color: white; font-weight: 900; font-size: 12px;
-    padding: calc(5px + var(--safe-top)) calc(16px + var(--safe-right)) 5px calc(16px + var(--safe-left)); display: flex; align-items: center; justify-content: space-between;
-    letter-spacing: 0.08em; z-index: 1000; box-shadow: 0 4px 22px rgba(153, 27, 27, 0.85);
-    font-family: Outfit, sans-serif;
+  /* [SW:UI:HUD] The round, as Channel 8 would put it on the air.
+     The menu is a television station and the results are a newspaper, so the round
+     is the live broadcast: a score bug, a radar, a line of news. Paper turns up
+     only for something worth stopping for ([SW:UI:EXTRA]).
+     Everything is measured in --u: one CSS pixel on a 360-tall phone, which is a
+     Galaxy S26, and in step with the screen from there. */
+  :root {
+    --u: clamp(0.82px, 0.2778vh, 1.7px);
+    --tv-navy: #0b1b3f; --tv-red: #d81f26; --tv-yellow: #ffcf33; --tv-sky: #5fd0ff;
+    --edge-l: max(calc(18 * var(--u)), calc(var(--safe-left) + 6px));
+    --edge-r: max(calc(18 * var(--u)), calc(var(--safe-right) + 6px));
+    --edge-t: calc(12 * var(--u) + var(--safe-top));
+    --edge-b: calc(14 * var(--u) + var(--safe-bottom));
   }
-  .eas-ticker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 900; }
+  #hud { position: absolute; inset: 0; pointer-events: none; font-family: Outfit, sans-serif; color: #fff; }
 
-  /* Glassmorphism HUD Overlay */
-  #hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(42px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left)); z-index: 100; }
-  
-  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 14px; backdrop-filter: blur(18px); padding: 12px 16px; pointer-events: auto; box-shadow: 0 10px 32px rgba(0,0,0,0.75); transition: all 0.3s ease; }
-  
-  .title-card { position: relative; max-width: 380px; }
-  .title-card h1 { margin: 0; font-family: Outfit, sans-serif; font-size: 18px; font-weight: 900; letter-spacing: 0.04em; color: var(--gold); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .title-card p { margin: 4px 0 0 0; font-size: 11px; color: #94a3b8; }
+  /* The score bug: station, size, clock, score. */
+  .bug { position: absolute; top: var(--edge-t); left: calc(var(--edge-l) + 5 * var(--u)); display: flex; height: calc(42 * var(--u)); filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42)); }
+  .bug > * { display: flex; align-items: center; justify-content: center; transform: skewX(-12deg); }
+  .bug > * > * { transform: skewX(12deg); }
+  .bug-station { width: calc(42 * var(--u)); background: var(--tv-red); font: 400 calc(29 * var(--u))/1 'Alfa Slab One', Outfit, serif; }
+  /* [SW:UI:GROWTH] How big the storm is, and how far it is from the next size. */
+  .grow { gap: calc(8 * var(--u)); padding: 0 calc(14 * var(--u)); background: var(--tv-navy); }
+  .ef-badge { font-weight: 900; font-size: calc(22 * var(--u)); line-height: 1; white-space: nowrap; }
+  .grow-track { position: relative; width: calc(58 * var(--u)); height: calc(10 * var(--u)); background: #33456f; overflow: hidden; }
+  .grow-track i { position: absolute; inset: 0; background: var(--tv-yellow); transform-origin: 0 50%; transform: scaleX(var(--fill, 0)); transition: transform 0.3s ease-out; }
+  .grow.near .grow-track i { background: #fff; }
+  .grow.top .grow-track { display: none; }
+  .bug-clock { width: calc(78 * var(--u)); background: #fff; color: var(--tv-navy); font-weight: 900; font-size: calc(24 * var(--u)); font-variant-numeric: tabular-nums; }
+  .bug-clock.late { background: var(--tv-red); color: #fff; }
+  .bug-score { min-width: calc(92 * var(--u)); padding: 0 calc(16 * var(--u)); background: var(--tv-yellow); color: var(--tv-navy); font: 400 calc(23 * var(--u))/1 'Alfa Slab One', Outfit, serif; font-variant-numeric: tabular-nums; }
 
-  /* Collapsible Title Card Toggle Button for Mobile / Clean View */
-  .collapse-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 6px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-weight: 900; }
-  .title-card.collapsed .collapsible-content { display: none !important; }
-  .title-card.collapsed { padding: 8px 12px; }
-  
-  .ef-badge { display: inline-block; background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; padding: 3px 10px; border-radius: 8px; font-weight: 900; font-size: 13px; letter-spacing: 0.06em; box-shadow: 0 0 16px rgba(239, 68, 68, 0.8); }
+  /* One line under the bug: what to do next. A new player's hint, else the bonus goal. */
+  .goal-line { position: absolute; top: calc(var(--edge-t) + 47 * var(--u)); left: var(--edge-l); max-width: calc(410 * var(--u)); font-weight: 700; font-size: calc(12.5 * var(--u)); line-height: 1.2; }
+  .goal-line > div { width: fit-content; padding: calc(5 * var(--u)) calc(10 * var(--u)); background: var(--tv-navy); }
+  .goal-line > div:empty, .grow-hint:not(:empty) + .district-challenge { display: none; }
+  .grow-hint { color: var(--tv-yellow); }
+  .district-challenge.done { background: var(--tv-yellow); color: var(--tv-navy); }
 
-  /* [SW:UI:GROWTH] How big the storm is, and how far it is from the next size.
-     It is the one thing a player steers by, so it gets the corner the name of
-     the game used to sit in. */
-  .grow { flex: 1 1 auto; display: flex; align-items: center; gap: 7px; min-width: 0; }
-  .grow-track { flex: 1 1 120px; position: relative; height: 11px; border-radius: 99px; background: rgba(148,163,184,0.26); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); overflow: hidden; }
-  .grow-track i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #ff7a3d, #ffcf49); transform-origin: 0 50%; transform: scaleX(var(--fill, 0)); transition: transform 0.3s ease-out; }
-  .grow-next { flex: none; padding: 2px 7px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgba(203,213,225,0.5); color: #cbd5e1; font-size: 12px; letter-spacing: 0.04em; }
-  .grow.near .grow-next { color: #ffe29a; box-shadow: inset 0 0 0 1.5px #ffcf49; }
-  .grow.top .grow-next { display: none; }
-  .grow.up .ef-badge { animation: growPop 0.7s cubic-bezier(.2,1.6,.4,1); }
-  .grow.up .grow-track { animation: growFlash 0.9s ease-out; }
-  @keyframes growPop { 0% { transform: scale(1); } 35% { transform: scale(1.42) rotate(-4deg); } 100% { transform: scale(1); } }
-  @keyframes growFlash { 0% { box-shadow: 0 0 0 0 rgba(255,207,73,0.95), inset 0 0 0 20px rgba(255,255,255,0.9); } 100% { box-shadow: 0 0 0 10px rgba(255,207,73,0), inset 0 0 0 1px rgba(255,255,255,0.16); } }
-  @media (prefers-reduced-motion: reduce) { .grow.up .ef-badge, .grow.up .grow-track { animation: none; } }
-  .grow-hint { margin-top: 6px; color: #ffe29a; font: 800 11.5px/1.25 Outfit, sans-serif; }
-  .grow-hint:empty { display: none; }
-  .title-card.collapsed .grow-hint:not(:empty) + .district-challenge { display: none; }
-  .title-card.collapsed .district-challenge { margin-top: 5px; padding: 0; border: 0; background: none; }
-  .hud-btn { flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 34px; height: 28px; padding: 0; border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; }
-  .hud-btn i { display: block; width: 4px; height: 12px; border-radius: 1px; background: currentColor; }
-  .hud-btn b { display: block; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); }
-  .title-card:not(.collapsed) .hud-btn b { transform: translateY(2px) rotate(-135deg); }
-  @media (max-width: 700px) { .title-card h1 { gap: 5px; } .title-card .grow { gap: 5px; } .title-card .ef-badge { padding: 3px 7px; font-size: 12px; } .title-card .grow-next { padding: 2px 5px; font-size: 10.5px; } .title-card .hud-btn { width: 29px; } }
-  
-  /* Storm Selector Tabs */
-  .storm-tabs { display: flex; gap: 6px; margin-top: 10px; }
-  .tab-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; padding: 8px 14px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s ease; }
-  .tab-btn.active#tabTornado { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.6); }
-  .tab-btn.active#tabSupercell { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.6); }
-  .tab-btn.active#tabDerecho { background: linear-gradient(135deg, #06b6d4, #0891b2); color: #0f172a; border-color: #22d3ee; box-shadow: 0 0 18px rgba(34, 211, 238, 0.6); }
+  /* How hot the streak is, out beside the storm where the player is already looking. */
+  .combo-tag { position: absolute; left: 63%; top: 37%; padding: calc(3 * var(--u)) calc(15 * var(--u)) calc(5 * var(--u)); transform: skewX(-12deg); transform-origin: 0 50%; background: var(--tv-navy); border: calc(3 * var(--u)) solid #fff; font-weight: 900; font-size: calc(24 * var(--u)); line-height: 1; opacity: 0; transition: opacity 0.2s ease; }
+  .combo-tag > b { display: block; font-weight: inherit; transform: skewX(12deg); font-variant-numeric: tabular-nums; }
+  .combo-tag[data-heat] { opacity: 1; }
+  body.cow-cam-active .combo-tag { visibility: hidden; }
+  body:has(#chopperCamOverlay.active, #radarKey.on) .combo-tag { left: 57%; top: 60%; }
+  .combo-tag[data-heat="1"] { background: var(--tv-yellow); color: var(--tv-navy); font-size: calc(27 * var(--u)); }
+  .combo-tag[data-heat="2"] { background: #ff7a1a; font-size: calc(30 * var(--u)); color: var(--tv-navy); }
+  .combo-tag[data-heat="3"] { background: var(--tv-red); font-size: calc(33 * var(--u)); }
 
-  /* Mission Objectives Box */
-  .objectives-box { margin-top: 10px; font-size: 11px; color: #e2e8f0; line-height: 1.5; }
-  .obj-item { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-  .obj-item.done { color: var(--green); font-weight: 700; }
-  .district-challenge { margin-top: 7px; padding: 6px 8px; border: 1px solid rgba(251,191,36,0.42); border-radius: 8px; background: rgba(120,53,15,0.24); color: #fde68a; font-size: 10px; font-weight: 800; }
-  .district-challenge.done { border-color: rgba(74,222,128,0.55); background: rgba(20,83,45,0.28); color: var(--green); }
+  .hud-pause { position: absolute; top: var(--edge-t); right: calc(var(--edge-r) + 106 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(5 * var(--u)); width: max(44px, calc(44 * var(--u))); height: max(44px, calc(44 * var(--u))); padding: 0; border: 0; background: var(--tv-navy); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+  .hud-pause i { display: block; width: calc(5 * var(--u)); height: calc(16 * var(--u)); background: #fff; }
+  .hud-pause:active { background: var(--tv-red); }
 
   /* Radar Widget */
   /* [SW:UI:RADAR] The storm is always in the middle and up is always up the
      screen, so a mark's place on the scope is the way to push the stick. */
-  .radar-wrap { position: relative; flex: none; }
-  .panel.radar-box { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 2px solid #e8b53c; overflow: hidden; background: #08131f; padding: 0 !important; box-sizing: border-box; cursor: pointer; }
-  .radar-box canvas { width: 100%; height: 100%; display: block; }
-  .radar-key { position: absolute; top: calc(100% + 7px); right: 0; margin: 0; padding: 8px 11px; list-style: none; border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(11,20,34,0.94); color: #e2e8f0; font: 700 11.5px/1 Outfit, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+  .radar-wrap { position: absolute; top: var(--edge-t); right: var(--edge-r); }
+  .radar-box { box-sizing: border-box; width: calc(98 * var(--u)); padding: calc(3 * var(--u)); background: var(--tv-navy); cursor: pointer; pointer-events: auto; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42)); }
+  .radar-box canvas { display: block; width: 100%; aspect-ratio: 1; background: #08131f; }
+  .radar-box span { display: block; padding: calc(4 * var(--u)) 0 calc(1 * var(--u)); font-weight: 700; font-size: calc(11.5 * var(--u)); line-height: 1; text-align: center; }
+  .radar-key { position: absolute; top: calc(50 * var(--u)); right: calc(100% + 8 * var(--u)); margin: 0; padding: calc(7 * var(--u)) calc(11 * var(--u)); list-style: none; background: var(--tv-navy); font: 700 calc(12 * var(--u))/1 Outfit, sans-serif; white-space: nowrap; opacity: 0; transform: translateX(6px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none; }
   .radar-key.on { opacity: 1; transform: none; }
-  .radar-key li { display: flex; align-items: center; gap: 7px; height: 17px; }
+  .radar-key li { display: flex; align-items: center; gap: 7px; height: calc(18 * var(--u)); }
   .radar-key canvas { width: 16px; height: 16px; flex: none; }
 
-  /* Telemetry Bar */
-  .telemetry { display: flex; gap: 14px; font-size: 11px; font-family: monospace; }
-  .telemetry b { color: var(--cyan); }
-  .combo-badge { color: var(--gold) !important; font-weight: 900; }
-  .footage-badge { color: #f8fafc !important; text-shadow: 0 0 8px rgba(255,255,255,0.75); }
-
-  /* Controls Footer */
-  .footer { display: flex; justify-content: space-between; align-items: flex-end; }
-  .key-guide { font-size: 11px; color: #cbd5e1; line-height: 1.6; }
-  .key-guide span { background: rgba(255,255,255,0.15); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-weight: 700; color: white; }
-
   /* Touch Action Buttons & Cooldowns */
-  .touch-controls { display: flex; gap: 10px; pointer-events: auto; }
-  .action-btn { position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--panel-bg); border: 2px solid var(--gold); color: white; font-weight: 800; font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.6); transition: all 0.1s ease; overflow: hidden; }
-  .action-btn.active, .action-btn:active { background: var(--gold); color: #0f172a; transform: scale(0.92); }
-  /* [SW:UI:ABILITY_LABEL] The cooldown readout used to cover the whole button at
-     0.75 alpha, so a recharging row read "2S 2S 4S" with nothing to say which
-     button was PULL, which was GUST and which was ZAP -- in a three-verb game,
-     exactly when you need to know. The dim now sits behind the name (which is
-     lifted out of the stacking order below) and the seconds sit under it. */
-  .cd-overlay { position: absolute; inset: 0; background: rgba(9, 14, 23, 0.58); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; font-size: 11px; font-weight: 900; color: var(--gold); opacity: 0; pointer-events: none; z-index: 1; }
-  .action-btn .btn-name { position: relative; z-index: 2; }
+  .touch-controls { position: absolute; right: var(--edge-r); bottom: var(--edge-b); display: flex; gap: calc(9 * var(--u)); pointer-events: auto; }
+  .action-btn { position: relative; box-sizing: border-box; width: calc(64 * var(--u)); height: calc(64 * var(--u)); padding: 0; border: calc(3 * var(--u)) solid #fff; border-radius: calc(10 * var(--u)); overflow: hidden; background: var(--tv-navy); color: var(--tv-yellow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--u)); cursor: pointer; touch-action: manipulation; transition: transform 0.08s ease; box-shadow: 0 3px 6px rgba(0,0,0,0.4); }
+  .action-btn svg { display: block; width: calc(29 * var(--u)); height: calc(29 * var(--u)); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .action-btn .solid { fill: currentColor; }
+  .action-btn .btn-name { position: relative; z-index: 2; color: #fff; font: 900 calc(12 * var(--u))/1 Outfit, sans-serif; pointer-events: none; }
+  .action-btn.active, .action-btn:active { background: var(--tv-yellow); color: var(--tv-navy); transform: scale(0.92); }
+  .action-btn.active .btn-name, .action-btn:active .btn-name { color: var(--tv-navy); }
+  /* Which picture goes with which verb. Each storm brings its own three. */
+  body:not([data-storm="supercell"]):not([data-storm="derecho"]) .action-btn svg:not(.for-tornado),
+  body[data-storm="supercell"] .action-btn svg:not(.for-supercell),
+  body[data-storm="derecho"] .action-btn svg:not(.for-derecho) { display: none; }
+  /* [SW:UI:ABILITY_LABEL] The seconds stand where the picture was; the name stays
+     lifted out in front, because a recharging row that reads "2 2 4" says nothing
+     about which button is which. */
+  .cd-overlay { position: absolute; inset: 0; z-index: 1; display: flex; justify-content: center; padding-top: calc(9 * var(--u)); background: rgba(5, 12, 30, 0.86); color: #fff; font-weight: 900; font-size: calc(25 * var(--u)); line-height: 1; opacity: 0; pointer-events: none; }
+  .btn-key { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-key { display: block; position: absolute; z-index: 2; top: 3px; right: 5px; color: #b9c8e6; font: 700 calc(9 * var(--u))/1 Outfit, sans-serif; }
+  }
 
-  /* Mobile On-Screen Joystick Overlay */
-  #joystickZone { position: absolute; bottom: calc(20px + var(--safe-bottom)); left: calc(20px + var(--safe-left)); width: 120px; height: 120px; border-radius: 50%; border: 2px rgba(255,255,255,0.2) solid; background: rgba(0,0,0,0.25); pointer-events: auto; display: flex; align-items: center; justify-content: center; z-index: 150; }
-  #joystickThumb { width: 44px; height: 44px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 16px var(--gold); transform: translate(0, 0); }
+  /* The stick, wearing the one meter that can end a run.
+     [SW:GAMEPLAY:INTEGRITY] The storm starves when it stops wrecking things, so
+     the ring drains around the thumb that has to do something about it. */
+  #joystickZone { position: absolute; bottom: var(--edge-b); left: var(--edge-l); z-index: 150; width: calc(116 * var(--u)); height: calc(116 * var(--u)); border-radius: 50%; background: rgba(11, 27, 63, 0.42); display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
+  #joystickThumb { position: relative; box-sizing: border-box; width: calc(46 * var(--u)); height: calc(46 * var(--u)); border-radius: 50%; background: var(--tv-red); border: calc(3 * var(--u)) solid #fff; pointer-events: none; }
+  .fuel { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 10; pointer-events: none; }
+  .fuel circle:first-child { stroke: rgba(11, 27, 63, 0.85); }
+  .fuel circle:last-child { stroke: #fff; stroke-dasharray: 100.6 100; transition: stroke-dashoffset 0.12s linear; }
+  .fuel-cry { position: absolute; left: 50%; bottom: calc(100% + 5 * var(--u)); transform: translateX(-50%); padding: calc(5 * var(--u)) calc(9 * var(--u)); background: var(--tv-red); color: #fff; font: 900 calc(13 * var(--u))/1 Outfit, sans-serif; white-space: nowrap; pointer-events: none; display: none; }
+  #joystickZone.critical .fuel circle:last-child { stroke: #ff4a4f; }
+  #joystickZone.critical .fuel { animation: fuelLow 0.7s ease-in-out infinite; }
+  #joystickZone.critical .fuel-cry { display: block; }
+  @keyframes fuelLow { 50% { opacity: 0.45; } }
+
+  /* Live from the scene. Up only while there is something to report. */
+  #easBanner { position: absolute; z-index: 1000; left: calc(var(--edge-l) + 128 * var(--u)); right: calc(var(--edge-r) + 222 * var(--u)); bottom: var(--edge-b); display: flex; justify-content: center; font: 700 min(calc(12.5 * var(--u)), 1.6vw)/1.2 Outfit, sans-serif; opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42)); }
+  #easBanner.on { opacity: 1; transform: none; }
+  #easBanner > * { display: flex; align-items: center; min-height: calc(32 * var(--u)); box-sizing: border-box; padding: calc(4 * var(--u)) calc(11 * var(--u)); }
+  .eas-live { background: var(--tv-red); color: #fff; font-weight: 900; }
+  .eas-ticker { background: #fff; color: var(--tv-navy); }
+
+  /* The line above it: jokes, records, orders, and what is still too big to break. */
+  #gagToast, #brewRun, #airDesk { position: absolute; z-index: 1000; left: calc(var(--edge-l) + 128 * var(--u)); right: calc(var(--edge-r) + 222 * var(--u)); bottom: calc(var(--edge-b) + 45 * var(--u)); width: fit-content; margin-inline: auto; box-sizing: border-box; padding: calc(6 * var(--u)) calc(12 * var(--u)); background: var(--tv-navy); color: #fff; font: 700 calc(13 * var(--u))/1.2 Outfit, sans-serif; text-align: center; pointer-events: none; }
+  #gagToast { z-index: 1600; opacity: 0; transition: opacity 0.18s ease; }
+  #gagToast.active { opacity: 1; }
+  #brewRun, #airDesk { color: var(--tv-yellow); }
+  /* One line at a time: a joke, then a cow in the air, then an order, then a cow within reach. */
+  body:has(#gagToast.active) :is(#brewRun, #airDesk), #brewRun:has(+ #airDesk.flying), #brewRun:not(:empty) + #airDesk:not(.flying) { visibility: hidden; }
+  #brewRun:empty, #airDesk:empty, body:not(.production-run) #airDesk { display: none; }
+  body:has(#airDesk:not(:empty)) :is(#chopperCamOverlay, #cowCamOverlay) { display: none !important; }
+
+  /* [SW:UI:EXTRA] The storm grew, so the paper puts out an extra. It lands in the
+     corner beside the storm and takes the goal line's place while it is there. */
+  #sizeExtra { position: absolute; z-index: 2; left: calc(var(--edge-l) + 4 * var(--u)); top: calc(var(--edge-t) + 54 * var(--u)); box-sizing: border-box; width: calc(232 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)); background: var(--grain, none), #e4dfd1; color: #211e1a; box-shadow: 0 0 0 1px #0000001f, 0 8px 18px #0008; transform: rotate(-2deg); font: 700 calc(13 * var(--u))/1.2 'PT Serif', Georgia, serif; visibility: hidden; opacity: 0; transition: opacity 0.2s ease, visibility 0s 0.2s; }
+  #sizeExtra.on { visibility: visible; opacity: 1; transition: none; animation: extraLand 0.28s cubic-bezier(.2,1.2,.4,1); }
+  #sizeExtra small { display: block; color: #b0261c; font-size: calc(12 * var(--u)); }
+  #sizeExtra h2 { margin: calc(3 * var(--u)) 0 calc(6 * var(--u)); padding-bottom: calc(6 * var(--u)); border-bottom: 3px double #211e1a; font: 700 calc(27 * var(--u))/1 'Libre Caslon Condensed', Georgia, serif; text-wrap: balance; }
+  #sizeExtra p { margin: 0; padding-right: calc(38 * var(--u)); }
+  .extra-stamp { position: absolute; right: calc(-30 * var(--u)); bottom: calc(-10 * var(--u)); padding: calc(3 * var(--u)) calc(9 * var(--u)) calc(5 * var(--u)); border: calc(4 * var(--u)) solid #b0261c; outline: calc(4 * var(--u)) solid #e4dfd1; background: #e4dfd1; color: #b0261c; font: 400 calc(27 * var(--u))/1 'Alfa Slab One', Outfit, serif; transform: rotate(9deg); }
+  #sizeExtra.on .extra-stamp { animation: extraStamp 0.22s 0.3s cubic-bezier(.3,0,.6,1) backwards; }
+  #hud:has(#sizeExtra.on) .goal-line, body:has(#districtOverlay.active) .goal-line { visibility: hidden; }
+  @keyframes extraLand { from { opacity: 0; transform: translateY(-18px) rotate(4deg) scale(1.1); } }
+  @keyframes extraStamp { from { opacity: 0; transform: rotate(18deg) scale(2.1); } }
+  @media (prefers-reduced-motion: reduce) { #sizeExtra.on, #sizeExtra.on .extra-stamp, #joystickZone.critical .fuel { animation: none; } }
 
   /* End-of-Run Results Overlay Screen */
   #resultsOverlay {
@@ -195,17 +221,14 @@
   .district-card h2 { margin: 1px 0 4px; padding-bottom: 5px; border-bottom: 3px double #211e1a; font: 700 30px/1 'Libre Caslon Condensed', Georgia, serif; }
   .district-card p { margin: 3px 0 0; font: 400 13px/1.25 'PT Serif', Georgia, serif; }
   .district-card p + p { font-weight: 700; }
-  #gagToast { position: absolute; top: 52px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 1600; pointer-events: none; opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease; max-width: 78vw; padding: 8px 14px; border-radius: 999px; background: rgba(15,23,42,0.94); border: 1px solid rgba(251,191,36,0.65); color: #fde68a; font: 900 11px/1.2 Outfit, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
-  #gagToast.active { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* Rampage Feedback: screen-space callouts stay legible on mobile. */
   #rampageFeedbackLayer { position: fixed; inset: 0; z-index: 1500; pointer-events: none; overflow: hidden; contain: layout paint; }
   .rampage-popup { --rampage-color: #fbbf24; position: absolute; display: flex; align-items: center; gap: 7px; max-width: 82vw; white-space: nowrap; transform: translate(-50%, -50%); filter: drop-shadow(0 5px 8px rgba(0,0,0,0.72)); animation: rampagePopupFloat 0.95s cubic-bezier(0.18,0.82,0.22,1) forwards; }
-  .rampage-word { color: var(--rampage-color); font: 1000 clamp(15px, 2.7vw, 28px)/0.95 Outfit, sans-serif; letter-spacing: 0.045em; -webkit-text-stroke: 1.5px rgba(0,0,0,0.9); text-shadow: 0 2px 0 #000, 0 0 12px color-mix(in srgb, var(--rampage-color) 60%, transparent); }
-  .rampage-score { color: #fff7d6; font: 1000 clamp(13px, 2.2vw, 23px)/1 Outfit, sans-serif; -webkit-text-stroke: 1px rgba(0,0,0,0.88); text-shadow: 0 2px 0 #000; }
-  .rampage-combo { padding: 3px 6px; border: 1px solid rgba(255,255,255,0.72); border-radius: 999px; background: rgba(3,7,18,0.78); color: #e0f2fe; font: 900 clamp(8px, 1.2vw, 12px)/1 monospace; }
+  .rampage-word { color: var(--rampage-color); font: 1000 clamp(15px, 2.7vw, 28px)/0.95 Outfit, sans-serif; letter-spacing: 0.045em; -webkit-text-stroke: 4px var(--tv-navy); paint-order: stroke fill; text-shadow: 0 2px 0 var(--tv-navy); }
+  .rampage-score { color: #fff7d6; font: 1000 clamp(13px, 2.2vw, 23px)/1 Outfit, sans-serif; -webkit-text-stroke: 4px var(--tv-navy); paint-order: stroke fill; text-shadow: 0 2px 0 var(--tv-navy); }
   /* UI_POLISH_TOP_BAND_V1: major feedback celebrates the hit without covering the storm. */
-  .rampage-banner { --rampage-color: #f97316; position: absolute; left: 50%; top: clamp(72px, 18vh, 94px); width: max-content; max-width: 72vw; padding: 6px 12px; transform: translate(-50%, -50%); border: 1px solid rgba(255,255,255,0.24); border-radius: 999px; background: rgba(3,7,18,0.78); box-shadow: 0 6px 18px rgba(0,0,0,0.44), 0 0 14px color-mix(in srgb, var(--rampage-color) 34%, transparent); color: var(--rampage-color); font: 1000 clamp(18px, 4vw, 38px)/1 Outfit, sans-serif; letter-spacing: 0.055em; text-align: center; white-space: nowrap; -webkit-text-stroke: 1px rgba(0,0,0,0.88); text-shadow: 0 2px 0 #000; animation: rampageBannerHit 0.86s cubic-bezier(0.16,0.84,0.24,1) forwards; }
+  .rampage-banner { --rampage-color: #f97316; position: absolute; left: 50%; top: calc(var(--edge-t) + 74 * var(--u)); width: max-content; max-width: 72vw; padding: calc(6 * var(--u)) calc(18 * var(--u)); transform: translate(-50%, -50%); background: #fff; border-bottom: calc(5 * var(--u)) solid var(--rampage-color); color: var(--tv-navy); font: 900 calc(25 * var(--u))/1 Outfit, sans-serif; text-align: center; white-space: nowrap; animation: rampageBannerHit 0.86s cubic-bezier(0.16,0.84,0.24,1) forwards; }
   @keyframes rampagePopupFloat {
     0% { opacity: 0; transform: translate(-50%, -28%) scale(0.62) rotate(-3deg); }
     16% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
@@ -222,43 +245,7 @@
 
   /* RESPONSIVE MOBILE & WIDESCREEN LAYOUT OVERRIDES */
   @media (max-height: 760px), (max-width: 1400px), (orientation: landscape) and (pointer: coarse) {
-    #hud { padding: calc(27px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left)); }
-    #easBanner { font-size: 8px; padding: calc(2px + var(--safe-top)) calc(8px + var(--safe-right)) 2px calc(8px + var(--safe-left)); letter-spacing: 0.045em; box-shadow: 0 2px 10px rgba(153, 27, 27, 0.55); }
-    #easBanner > div:last-child { display: none; }
-    .panel { padding: 6px 10px; border-radius: 10px; }
-    
-    .title-card h1 { font-size: 13px; letter-spacing: 0; white-space: nowrap; }
-    /* Beside the title card, not over it, where the screen has the room. */
-    @media (min-width: 800px) { #districtOverlay { padding-left: 384px; padding-right: 92px; } #gagToast { left: calc(50% + 100px); max-width: 390px; } }
-    .title-card p, .objectives-box { display: none !important; }
-    
-    .storm-tabs { margin-top: 4px; gap: 4px; }
-    .tab-btn { padding: 4px 8px; font-size: 9px; }
-    
-    .panel.radar-box { width: 124px; height: 124px; border-radius: 50%; }
-    .radar-key { font-size: 10.5px; padding: 6px 9px; }
-    .grow-hint { font-size: 10.5px; margin-top: 4px; }
-
-    .key-guide { display: none !important; }
-    
-    /* [SW:UI:PORTRAIT_FOOTER] In portrait the footer's three panels shared one
-       row, so the telemetry strip ran under the ability cluster on one side and
-       the joystick on the other, and the score was clipped mid-number. The
-       footer now stacks: telemetry on its own row, right-aligned so it clears
-       the joystick, controls beneath it. */
-    .footer { flex-direction: column; align-items: flex-end; gap: 6px; }
-    .telemetry { font-size: 9px; gap: 8px; padding: 4px 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 148px); }
-    .telemetry .district-telemetry { display: none; }
-    .telemetry .fps-telemetry { display: none; }
-    
-    .touch-controls { gap: 6px; }
-    .action-btn { width: 52px; height: 52px; font: 900 8.5px/1.1 'Outfit', sans-serif; letter-spacing: 0.02em; padding: 2px; text-align: center; text-transform: uppercase; }
-    
-    #joystickZone { bottom: calc(42px + var(--safe-bottom)); left: calc(14px + var(--safe-left)); width: 100px; height: 100px; }
-    #joystickThumb { width: 36px; height: 36px; }
-    
     .district-card h2 { font-size: 27px; }
-    #gagToast { top: calc(27px + var(--safe-top)); font-size: 9px; }
     .menu-card { padding: 16px; width: min(520px, 94vw); }
     .menu-title { font-size: 24px; }
   }
@@ -767,7 +754,26 @@
   .pause-btn { min-height: 48px; padding: 0 6px; background: #f3ead8; border: 0; color: #14294d; border-radius: 6px; font: 800 15px/1.1 Outfit, sans-serif; cursor: pointer; touch-action: manipulation; }
   .pause-btn:active { transform: translateY(1px); filter: brightness(.94); }
   .pause-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .pause-build { margin-top: 8px; color: #b9c8e6; font: 700 11px/1 Outfit, sans-serif; }
   .pause-btn.primary { grid-column: 1 / -1; background: #ffcf4a; font-size: 18px; }
+  .pause-goals { display: grid; gap: 3px; margin-top: 9px; font: 700 14px/1.25 Outfit, sans-serif; text-align: left; }
+  .obj-item { display: flex; gap: 8px; }
+  .obj-item::before { content: ''; flex: none; box-sizing: border-box; width: 13px; height: 13px; margin-top: 2px; border: 2px solid #b9c8e6; }
+  .obj-item.done { color: #ffcf4a; }
+  .obj-item.done::before { border-color: #ffcf4a; background: #ffcf4a; }
+  .pause-storms { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 11px; border: 2px solid #ffffff52; border-radius: 6px; overflow: hidden; }
+  .tab-btn { min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 700 14px/1 Outfit, sans-serif; cursor: pointer; touch-action: manipulation; }
+  .tab-btn.active { background: #fff; color: #14294d; }
+  @media (max-height: 430px) {
+    .pause-card { padding: 9px 18px 8px; }
+    .pause-build { margin-top: 6px; }
+    .pause-card h2 { margin-bottom: 6px; font-size: 23px; }
+    .pause-stats { padding: 5px 2px; }
+    .pause-goals { margin-top: 7px; font-size: 13px; }
+    .pause-storms { margin-top: 8px; }
+    .pause-btns { gap: 7px; margin-top: 8px; }
+    .pause-btn { min-height: 44px; }
+  }
   /* [SW:UI:QA_PANEL] QA-only audio diagnostics. */
   #audioLabToggle { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2200; border: 1px solid rgba(125,211,252,0.72); border-radius: 999px; padding: 8px 11px; background: rgba(3,7,18,0.9); color: #e0f2fe; font: 900 11px/1 Outfit, sans-serif; letter-spacing: 0.08em; }
   #audioLabPanel { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 42px); z-index: 2199; width: min(430px, calc(100vw - 20px)); max-height: min(74vh, 560px); overflow: auto; border: 1px solid rgba(125,211,252,0.55); border-radius: 14px; padding: 12px; background: rgba(2,6,23,0.96); color: #e5f4ff; box-shadow: 0 18px 50px rgba(0,0,0,0.55); font: 600 11px/1.35 Inter, sans-serif; }
@@ -846,12 +852,10 @@
   .cow-cam-frame {
     min-width: min(440px, 82vw);
     padding: 8px 18px 7px;
-    border: 2px solid #fde047;
-    border-radius: 11px;
-    background: rgba(8, 15, 27, 0.9);
+    border: 3px solid #fff;
+    background: var(--tv-navy);
     color: #ffffff;
     text-align: center;
-    box-shadow: 0 0 28px rgba(250, 204, 21, 0.42);
     transform: translateY(12px) scale(0.96);
     transition: transform 170ms ease;
   }
@@ -872,8 +876,8 @@
   /* [SW:UI:NEWS_CHOPPER_CAM] */
   #chopperCamOverlay {
     position: fixed;
-    top: calc(env(safe-area-inset-top) + 102px);
-    right: calc(env(safe-area-inset-right) + 14px);
+    top: calc(var(--edge-t) + 124 * var(--u));
+    right: var(--edge-r);
     z-index: 1540;
     pointer-events: none;
     display: none;
@@ -882,15 +886,13 @@
     display: block !important;
   }
   .chopper-cam-crt {
-    width: 220px;
-    background: rgba(3, 7, 18, 0.9);
-    border: 2px solid #38bdf8;
-    border-radius: 8px;
+    box-sizing: border-box;
+    width: calc(166 * var(--u));
+    background: var(--tv-navy);
+    border: 3px solid #fff;
     padding: 6px 8px;
-    box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
-    font-family: 'Inter', sans-serif;
-    color: #e0f2fe;
-    backdrop-filter: blur(8px);
+    font-family: Outfit, sans-serif;
+    color: #fff;
     position: relative;
     overflow: hidden;
   }
@@ -905,54 +907,49 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 8px;
+    font-size: 10px;
     font-weight: 900;
-    border-bottom: 1px solid rgba(56, 189, 248, 0.4);
+    border-bottom: 1px solid #ffffff52;
     padding-bottom: 3px;
     margin-bottom: 4px;
   }
-  .rec-dot { color: #ef4444; }
-  .chopper-callsign { color: #fde047; letter-spacing: 0.05em; }
+  .rec-dot { color: #ff6a6e; }
+  .chopper-callsign { color: var(--tv-yellow); }
   .chopper-reticle {
-    height: 60px;
-    border: 1px dashed rgba(56, 189, 248, 0.35);
+    height: 46px;
+    border: 1px dashed #ffffff52;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 4px 0;
-    background: rgba(56, 189, 248, 0.04);
+    background: #33456f55;
   }
   .reticle-crosshair {
     width: 16px;
     height: 16px;
-    border: 1.5px solid rgba(56, 189, 248, 0.85);
+    border: 1.5px solid #fff;
     border-radius: 50%;
   }
   .chopper-subject {
     position: absolute;
     bottom: 2px;
     left: 4px;
-    font-size: 7.5px;
-    font-weight: 800;
-    color: #38bdf8;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
   }
   .chopper-cam-footer {
     display: flex;
     justify-content: space-between;
-    font-size: 7.5px;
-    font-weight: 800;
-    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 700;
+    color: #b9c8e6;
   }
-  .chopper-bonus { color: #22c55e; }
+  .chopper-bonus { color: var(--tv-yellow); }
 </style>
 <!-- V510_THREEJS_PRODUCTION_SLICE_V1: authored visual-density, atmosphere, tornado, barn, and Cow 17 pass. -->
 <style id="v510ProductionSliceStyles">
-  :root {
-    --production-glass: rgba(7, 16, 29, 0.82);
-    --production-line: rgba(148, 197, 255, 0.28);
-    --production-warm: #f6c453;
-  }
   #productionSliceBadge {
     position: fixed;
     top: calc(env(safe-area-inset-top) + 30px);
@@ -962,111 +959,8 @@
     display: none !important;
   }
   body.production-run #productionSliceBadge { display: none !important; }
-  .panel {
-    background: linear-gradient(150deg, rgba(10, 21, 37, 0.92), rgba(5, 12, 23, 0.85));
-    border: 1px solid rgba(151, 197, 255, 0.28);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px rgba(255, 255, 255, 0.06);
-  }
-  .telemetry {
-    backdrop-filter: blur(12px);
-    background: linear-gradient(90deg, rgba(8, 20, 38, 0.94), rgba(4, 12, 24, 0.98)) !important;
-    border: 1px solid rgba(147, 197, 253, 0.35) !important;
-    border-radius: 12px;
-    padding: 6px 14px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    font: 800 11px/1.2 monospace;
-    color: #94a3b8;
-  }
-  .telemetry b { color: #38bdf8; font-weight: 900; }
-  #timerVal { color: #facc15 !important; font-size: 13px; font-weight: 900; }
-  .combo-badge { color: #f59e0b !important; font-weight: 900; padding: 2px 6px; background: rgba(245, 158, 11, 0.2); border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.4); }
-  .footage-badge { color: #ec4899 !important; font-weight: 900; }
-  /* [SW:GAMEPLAY:INTEGRITY] The meter sits in the telemetry strip rather than the
-     title card because the title card collapses -- a run that can be lost must
-     never hide the reason it is being lost. */
-  .inflow-cell { display: flex; align-items: center; gap: 5px; }
-  .inflow-track { display: inline-block; width: 46px; height: 7px; border-radius: 4px; background: rgba(148, 163, 184, 0.28); border: 1px solid rgba(148, 197, 253, 0.35); overflow: hidden; }
-  .inflow-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #22d3ee); transition: width 0.12s linear; }
-  .inflow-cell b { color: #38bdf8; }
-  .inflow-cell.critical .inflow-fill { background: linear-gradient(90deg, #f87171, #ef4444); }
-  .inflow-cell.critical b, .inflow-cell.critical { color: #fca5a5 !important; animation: inflowPulse 0.7s ease-in-out infinite; }
-  @keyframes inflowPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-  @media (prefers-reduced-motion: reduce) { .inflow-cell.critical, .inflow-cell.critical b { animation: none; } }
-  
-  .action-btn {
-    width: 62px;
-    height: 62px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #1e293b 0%, #090e17 100%);
-    border: 2.5px solid var(--production-warm);
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.7), 0 0 14px rgba(246, 196, 83, 0.25);
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  .action-btn .btn-icon { font-size: 20px; line-height: 1; pointer-events: none; }
-  .action-btn .btn-name { font: 900 9px/1 Outfit, sans-serif; letter-spacing: 0.06em; color: var(--production-warm); margin-top: 2px; pointer-events: none; }
-  .action-btn:active, .action-btn.active {
-    background: radial-gradient(circle, #f59e0b 0%, #d97706 100%);
-    transform: scale(0.92);
-    box-shadow: 0 0 24px rgba(246, 196, 83, 0.85);
-  }
-  .action-btn:active .btn-name, .action-btn.active .btn-name { color: #0f172a; }
-  
-  #joystickZone {
-    position: absolute;
-    bottom: calc(18px + var(--safe-bottom));
-    left: calc(18px + var(--safe-left));
-    width: 108px;
-    height: 108px;
-    border-radius: 50%;
-    border: 2px solid rgba(246, 196, 83, 0.45);
-    background: radial-gradient(circle, rgba(15, 23, 42, 0.65) 0%, rgba(2, 6, 23, 0.85) 100%);
-    box-shadow: 0 4px 20px rgba(0,0,0,0.6), inset 0 0 20px rgba(246, 196, 83, 0.15);
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 150;
-    touch-action: none;
-  }
-  #joystickThumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 60%, #b45309 100%);
-    box-shadow: 0 0 16px rgba(246, 196, 83, 0.75), inset 0 1px 2px rgba(255,255,255,0.6);
-    border: 1.5px solid #ffffff;
-    transform: translate(0, 0);
-    pointer-events: none;
-  }
   .production-quality-btn { border-color: rgba(96, 165, 250, 0.72) !important; color: #dbeafe !important; }
   .production-quality-btn[data-quality="SHOWCASE"] { border-color: #f6c453 !important; color: #fde68a !important; }
-  @media (max-height: 540px), (max-width: 850px) {
-    #hud { padding-top: calc(25px + var(--safe-top)); }
-    .panel.radar-box { width: clamp(92px, 30vh, 122px); height: clamp(92px, 30vh, 122px); }
-    .title-card { width: min(320px, 50vw); }
-    /* No room beside the card for a message on a small phone, but there is for
-       the radar's key. */
-    @media (max-width: 799px) { #gagToast { top: calc(94px + var(--safe-top)); } .radar-key { top: 0; right: calc(100% + 6px); } }
-    .touch-controls { gap: 10px; }
-    .action-btn { width: 56px; height: 56px; }
-    .action-btn .btn-icon { font-size: 17px; }
-    .action-btn .btn-name { font-size: 8px; }
-    /* [SW:UI:PORTRAIT_FOOTER] max-width:58vw with overflow:hidden silently cut
-       the strip off mid-word rather than wrapping it. Wrap instead. */
-    .telemetry { max-width: calc(100vw - 148px); flex-wrap: wrap; justify-content: flex-end; font-size: 9.5px; padding: 5px 10px; gap: 6px 8px; }
-  }
   /* [SW:CINEMATIC:LETTERBOX_V1] */
   #cinematicLetterbox {
     position: fixed;
@@ -1536,12 +1430,19 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       <div><b>0</b> at EF-0</div>
       <div><b>3:00</b> left</div>
     </div>
+    <div class="pause-goals" id="objList"></div>
+    <div class="pause-storms" role="group" aria-label="Storm">
+      <button class="tab-btn active" id="tabTornado" onclick="selectStormClass('tornado')">Tornado</button>
+      <button class="tab-btn" id="tabSupercell" onclick="selectStormClass('supercell')">Supercell</button>
+      <button class="tab-btn" id="tabDerecho" onclick="selectStormClass('derecho')">Derecho</button>
+    </div>
     <div class="pause-btns">
       <button class="pause-btn primary" onclick="togglePauseMenu()">Resume</button>
       <button class="pause-btn" id="btnPauseAudio" onclick="toggleAudioMute()">Audio: on</button>
       <button class="pause-btn" onclick="restartCurrentRun()">Start over</button>
       <button class="pause-btn" onclick="quitToMainMenu()">Quit to menu</button>
     </div>
+    <div class="pause-build">SEVERE WEATHER WARNING v5.2.0</div>
   </div>
 </div>
 
@@ -1607,101 +1508,79 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
   </div>
 </div>
 
-<!-- Pinned NOAA EAS Banner -->
+<!-- [SW:UI:HUD] The news line. Up only while publishMediaHeadline has something to say. -->
 <div id="easBanner">
-  <div class="eas-ticker" id="easTicker">NOAA EAS STAGE 1: TORNADO TOUCHDOWN IN LINCOLN COUNTY</div>
-  <div style="font-size: 10px; background: rgba(0,0,0,0.3); padding: 3px 8px; border-radius: 6px;">SEVERE WEATHER WARNING v5.2.0</div>
+  <div class="eas-live">LIVE</div>
+  <div class="eas-ticker" id="easTicker"></div>
 </div>
 
-<!-- Glassmorphism HUD -->
 <div id="hud">
-  <div class="header">
-    <div class="panel title-card" id="titleCardPanel">
-      <h1>
-        <span id="stormIconHead" hidden></span>
-        <span class="grow" id="growMeter" role="img" aria-label="Storm size">
-          <span class="ef-badge" id="efBadge">EF-0</span>
-          <span class="grow-track"><i></i></span>
-          <span class="grow-next" id="growNext">EF-1</span>
-        </span>
-        <button class="hud-btn" onclick="togglePauseMenu()" aria-label="Pause"><i></i><i></i></button>
-        <button class="hud-btn" id="btnTitleCard" onclick="toggleTitleCard()" aria-label="Show or hide goals"><b></b></button>
-      </h1>
-
-      <div class="collapsible-content">
-        <p id="stormDesc">DISTRICT 1: PINE RIDGE - 03:00 REMAINING</p>
-        <div class="campaign-hud-chip" id="campaignHud">HEARTLAND TOUR · LINCOLN COUNTY</div>
-        
-        <div class="storm-tabs">
-          <button class="tab-btn active" id="tabTornado" onclick="selectStormClass('tornado')">TORNADO [1]</button>
-          <button class="tab-btn" id="tabSupercell" onclick="selectStormClass('supercell')">SUPERCELL [2]</button>
-          <button class="tab-btn" id="tabDerecho" onclick="selectStormClass('derecho')">DERECHO [3]</button>
-        </div>
-
-        <div class="objectives-box" id="objList">
-          <div><b>STORM OBJECTIVES:</b></div>
-          <div class="obj-item" id="obj1">Shatter Both Landmarks</div>
-          <div class="obj-item" id="obj2">Reach EF-3 Rating (3,800+ PTS)</div>
-          <div class="obj-item" id="obj3">Score 7,500 Total Points</div>
-        </div>
-      </div>
-      <div class="grow-hint" id="growHint"></div>
-      <div class="district-challenge" id="districtChallenge">BONUS: Loading district challenge...</div>
+  <div class="bug">
+    <div class="bug-station" aria-hidden="true"><span>8</span></div>
+    <div class="grow" id="growMeter" role="img" aria-label="Storm size">
+      <span class="ef-badge" id="efBadge">EF-0</span>
+      <span class="grow-track"><i></i></span>
     </div>
-
-    <div class="radar-wrap">
-      <div class="panel radar-box" id="radarBox" onclick="showRadarKey()" role="button" aria-label="Radar. Tap to see what the marks mean.">
-        <canvas id="radarCanvas" width="232" height="232"></canvas>
-      </div>
-      <ul class="radar-key" id="radarKey" aria-hidden="true">
-        <li><canvas data-mark="open"></canvas>Wreck it now</li>
-        <li><canvas data-mark="need"></canvas>Grow to EF-3 first</li>
-        <li><canvas data-mark="boom"></canvas>Goes boom</li>
-        <li><canvas data-mark="goal"></canvas>Bonus goal</li>
-        <li><canvas data-mark="gift"></canvas>Power-up</li>
-      </ul>
-    </div>
+    <div class="bug-clock" id="bugClock"><span id="timerVal">3:00</span></div>
+    <div class="bug-score"><span id="scoreVal">0</span></div>
   </div>
 
-  <div class="footer">
-    <div class="panel key-guide">
-      <div><b>Move:</b> <span>WASD</span> / <span>Joystick</span></div>
-      <div><b>Verbs:</b> <span id="verbSpace">SPACE: Pull</span> | <span id="verbQ">Q: Gust</span> | <span id="verbE">E: Power Grid Zap</span></div>
-      <div><b>District:</b> <span id="stageStatusTag" style="color:var(--gold);font-weight:900;">PINE RIDGE: NEIGHBORHOOD</span></div>
-    </div>
+  <div class="goal-line">
+    <div class="grow-hint" id="growHint"></div>
+    <div class="district-challenge" id="districtChallenge"></div>
+  </div>
 
-    <div class="panel telemetry">
-      <div class="district-telemetry">DISTRICT: <b id="districtVal">1/3</b></div>
-      <div>TIME: <b id="timerVal" style="color:var(--gold);font-weight:900;">03:00</b></div>
-      <div>COMBO: <b class="combo-badge" id="comboVal">1.0x</b></div>
-      <div>SCORE: <b id="scoreVal">0</b></div>
-      <div>FOOTAGE: <b class="footage-badge" id="footageVal">0</b></div>
-      <div>MOO-LAH: <b id="moolahVal" style="color:#fbbf24;font-weight:900;">0</b></div>
-      <div class="inflow-cell" id="inflowCell" title="The funnel starves if it stops destroying things.">INFLOW
-        <span class="inflow-track"><span class="inflow-fill" id="inflowFill"></span></span>
-        <b id="inflowVal">100%</b>
-      </div>
-      <div class="fps-telemetry">FPS: <b id="fpsVal">60</b></div>
-    </div>
+  <div id="sizeExtra" role="status">
+    <small>Extra edition</small>
+    <h2 id="extraHeadline"></h2>
+    <p id="extraLine"></p>
+    <span class="extra-stamp" id="extraStamp">EF-1</span>
+  </div>
 
-    <div class="touch-controls">
-      <button class="action-btn" id="btnAbility1" onclick="triggerAbility('primary')">
-        <span class="btn-name" id="lblBtn1">PULL</span>
-        <div class="cd-overlay" id="cd1"></div>
-      </button>
-      <button class="action-btn" id="btnAbility2" onclick="triggerAbility('secondary')">
-        <span class="btn-name" id="lblBtn2">GUST</span>
-        <div class="cd-overlay" id="cd2"></div>
-      </button>
-      <button class="action-btn" id="btnAbility3" onclick="triggerAbility('tertiary')">
-        <span class="btn-name" id="lblBtn3">ZAP</span>
-        <div class="cd-overlay" id="cd3"></div>
-      </button>
+  <div class="combo-tag" id="comboTag"><b id="comboVal">1.0x</b></div>
+
+  <button class="hud-pause" onclick="togglePauseMenu()" aria-label="Pause"><i></i><i></i></button>
+
+  <div class="radar-wrap">
+    <div class="radar-box" id="radarBox" onclick="showRadarKey()" role="button" aria-label="Radar. Tap to see what the marks mean.">
+      <canvas id="radarCanvas" width="232" height="232"></canvas>
+      <span>Doppler 8</span>
     </div>
+    <ul class="radar-key" id="radarKey" aria-hidden="true">
+      <li><canvas data-mark="open"></canvas>Wreck it now</li>
+      <li><canvas data-mark="need"></canvas>Grow to EF-3 first</li>
+      <li><canvas data-mark="boom"></canvas>Goes boom</li>
+      <li><canvas data-mark="goal"></canvas>Bonus goal</li>
+      <li><canvas data-mark="gift"></canvas>Power-up</li>
+    </ul>
+  </div>
+
+  <div class="touch-controls">
+    <button class="action-btn" id="btnAbility1" onclick="triggerAbility('primary')">
+      <svg class="for-tornado" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.5a1.6 1.6 0 1 1 1.6-1.7c0 2.6-2 4-4 3.8-2.800-.2-4.300-2.400-4-5C6 6.200 9 4.300 12.200 4.500c4.200.3 6.900 3.700 6.600 7.700-.3 4.200-3.700 7.300-8 7.300"/></svg>
+      <svg class="for-supercell" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="m7 11 3 2v4l-3 2-3-2v-4zM16 12l2.600 1.700v3.300L16 18.700 13.400 17v-3.300zM12 3l2.500 1.600v3L12 9.200 9.500 7.600v-3z"/></svg>
+      <svg class="for-derecho" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4c4 5 4 11 0 16M12 4c4 5 4 11 0 16M17 4c4 5 4 11 0 16"/></svg>
+      <span class="btn-name" id="lblBtn1">PULL</span><span class="btn-key">Space</span>
+      <div class="cd-overlay" id="cd1"></div>
+    </button>
+    <button class="action-btn" id="btnAbility2" onclick="triggerAbility('secondary')">
+      <svg class="for-tornado" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11.500a2.700 2.700 0 1 0-2.600-3.500M3 13h16a2.600 2.600 0 1 1-2.500 3.400M3 17h7.500a2 2 0 1 1-1.900 2.700"/></svg>
+      <svg class="for-supercell for-derecho" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.500 10l4.500 4.500L16.500 10M3 19c2-2.500 4.500-2.500 6-.5M21 19c-2-2.500-4.500-2.500-6-.5"/></svg>
+      <span class="btn-name" id="lblBtn2">GUST</span><span class="btn-key">Q</span>
+      <div class="cd-overlay" id="cd2"></div>
+    </button>
+    <button class="action-btn" id="btnAbility3" onclick="triggerAbility('tertiary')">
+      <svg class="for-tornado for-supercell" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M13.500 2.500 5 13.500h6l-1.500 8L19 10h-6.200z"/></svg>
+      <svg class="for-derecho" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7M12 5l7 7-7 7"/></svg>
+      <span class="btn-name" id="lblBtn3">ZAP</span><span class="btn-key">E</span>
+      <div class="cd-overlay" id="cd3"></div>
+    </button>
   </div>
 </div>
 
 <div id="joystickZone">
+  <svg class="fuel" viewBox="0 0 116 116" aria-hidden="true"><circle cx="58" cy="58" r="52"/><circle id="fuelRing" cx="58" cy="58" r="52" pathLength="100"/></svg>
+  <span class="fuel-cry">Wreck something!</span>
   <div id="joystickThumb"></div>
 </div>
 
@@ -1718,7 +1597,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
   <div class="chopper-cam-crt">
     <div class="chopper-cam-header">
       <span class="rec-dot">REC</span>
-      <span class="chopper-callsign">ACTION CHOPPER 8 · SKY-CAM</span>
+      <span class="chopper-callsign">CHOPPER 8</span>
       <span class="chopper-alt" id="chopperAltDisplay">ALT: 52M</span>
     </div>
     <div class="chopper-reticle">
@@ -1726,7 +1605,6 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       <div class="chopper-subject" id="chopperSubject">TRACKING: AIRBORNE SPECTACLE</div>
     </div>
     <div class="chopper-cam-footer">
-      <span>LIVE SATELLITE FEED</span>
       <span class="chopper-bonus" id="chopperBonus">+350 PTS AERIAL SCOOP</span>
     </div>
   </div>
@@ -1865,7 +1743,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
 //
 //   QA:BOT_HARNESS        headless playtest driver (?bot=true)
 //   UI:ELEMENT_CACHE      getCachedEl / setUI helpers
-//   UI:TITLE_CARD         collapsible run header
+//   UI:EXTRA              the clipping that lands when the storm grows a size
 //   AUDIO:ENGINE          buses, ambient loops, storm soundscape
 //   UI:MENU_AND_PAUSE     main menu, pause overlay, run lifecycle
 //   GAMEPLAY:DISTRICTS    district challenges and cosmetics
@@ -1946,42 +1824,6 @@ let botWaypoints = [
   { x: -110, z: 100 }   // Industrial Substation (Stage 3)
 ];
 let currentBotWp = 0;
-
-// [SW:UI:TITLE_CARD] --- COLLAPSIBLE TITLE CARD HUD ---
-let isTitleCardCollapsed = false;
-function toggleTitleCard() {
-  const panel = getCachedEl('titleCardPanel');
-  if (!panel) return;
-  // This used to take the first button it found, which was PAUSE: once a run was
-  // moving, the pause button read "[ + ]" and still paused the game.
-  isTitleCardCollapsed = !isTitleCardCollapsed;
-  panel.classList.toggle('collapsed', isTitleCardCollapsed);
-  getCachedEl('btnTitleCard')?.setAttribute('aria-expanded', String(!isTitleCardCollapsed));
-  if (!isTitleCardCollapsed) rearmTitleCardIfReopenedDuringRun();
-}
-
-// Auto-Collapse Title Card 10 seconds into the run for Android/Mobile view clarity.
-// Armed when a run starts so the countdown cannot burn down while the player is
-// still reading the main menu.
-let titleCardCollapseArmed = false;
-function armTitleCardAutoCollapse() {
-  titleCardCollapseArmed = true;
-}
-// Collapsing on first movement rather than on a clock: the card is worth reading
-// while the player is still stationary, and worth losing the moment they start
-// driving the storm and need the field of view.
-function collapseTitleCardOnFirstMove() {
-  if (!titleCardCollapseArmed || isTitleCardCollapsed) return;
-  titleCardCollapseArmed = false;
-  toggleTitleCard();
-}
-// Re-arm whenever the player opens the card back up during a live run, so it
-// folds away again on their next move. Without this the auto-collapse fired
-// exactly once per run and any mid-run peek at the objectives left the card
-// covering the field of view for the rest of the round.
-function rearmTitleCardIfReopenedDuringRun() {
-  if (!isTitleCardCollapsed && runActive && gameStarted) titleCardCollapseArmed = true;
-}
 
 // [SW:AUDIO:ENGINE] --- HEARTLAND CAMPAIGN AUDIO ENGINE ---
 let audioCtx = null;
@@ -3696,7 +3538,6 @@ if (isBotMode) {
   const menu = getCachedEl('mainMenu');
   if (menu) menu.classList.add('hidden');
   gameStarted = true;
-  armTitleCardAutoCollapse();
 }
 
 // [SW:CAMPAIGN:HEARTLAND]
@@ -4914,8 +4755,6 @@ function applyCampaignWorldIdentity(level) {
     scene.remove(animal.mesh);
   }
 
-  const regionPrefix = campaignRegion().label;
-  setUI('campaignHud', regionPrefix + ' | ' + level.name + ' | ' + world.broadcast + ' | SCORE x' + level.scoreMultiplier.toFixed(2));
 }
 
 function updateCampaignScenery(dt) {
@@ -4963,8 +4802,6 @@ function applyCampaignPresentation() {
   if (countyApron && countyApron.material) countyApron.material.color.set(level.terrainTint);
   if (dirLight) dirLight.color.set(level.sunColor);
   storm.pos.set(level.spawn.x, terrainHeightAt(level.spawn.x, level.spawn.z), level.spawn.z);
-  const regionPrefix = campaignRegion().label;
-  setUI('campaignHud', regionPrefix + ' · ' + level.name + ' · SCORE x' + level.scoreMultiplier.toFixed(2));
   applyCampaignWorldIdentity(level);
   const firstDist = districtList[0] || ['PINE RIDGE', 'Neighborhood touchdown'];
   setUI('districtTitle', typeof pressTitle === 'function' ? pressTitle(firstDist[0]) : firstDist[0]);
@@ -5245,7 +5082,6 @@ function showDistrictTransition(stage) {
   setUI('districtTitle', title(district.name));
   setUI('districtSubtitle', district.subtitle);
   setUI('districtChallengeCard', challenge ? `${rest.length ? title(goal) : 'Bonus'}: ${rest.join(': ') || goal}` : '');
-  setUI('districtVal', `${stage}/3`);
   overlay.classList.add('active');
   const token = ++districtOverlayToken;
   setTimeout(() => {
@@ -8267,10 +8103,10 @@ function airTick(dt){
  const c=animals.find(a=>a.id===17),el=document.getElementById('airDesk');
  let msg='';
  if(c?.airborne){
-  msg='17  •  '+Math.round(c.flightDisplacement*1.09361)+' yd  /  '+Math.round(c.altitude*3.28084)+' ft';
+  msg='COW 17  •  '+Math.round(c.flightDisplacement*1.09361)+' yd  /  '+Math.round(c.altitude*3.28084)+' ft';
   if(!c.jet&&currentStorm==='tornado'&&cooldowns.secondary.current<=0)msg+='  •  GUST TO LAUNCH';
  }else if(air.last&&efRunClock<air.until)msg=(air.last.pb?'NEW BEST':'FLIGHT 17')+'  •  '+air.last.yd+' yd  /  '+air.last.ft+' ft';
- if(el&&el.textContent!==msg)el.textContent=msg
+ if(el&&el.textContent!==msg){el.textContent=msg;el.classList.toggle('flying',Boolean(msg)&&(!c?.airborne||Boolean(c.jet)))}
 }
 const airAxis=new THREE.Vector3(0,0,1);
 function airRadar(ctx,at){
@@ -14591,6 +14427,7 @@ window.addEventListener('resize', () => {
 currentStorm = 'tornado';
 let currentStage = 1; // 1: Neighborhood, 2: Landmarks, 3: Finale
 let destructionScore = 0;
+let shownScore = -1; // what the bug says, so it is only written out when it changes
 let baseScore = 0;
 let efRating = 'EF-0';
 // [SW:GAMEPLAY:PEAK_EF] The worst the storm ever got, tracked like
@@ -14630,7 +14467,6 @@ let mediaHeadlineTimer = 0;
 let mediaMoments = 0;
 let footageBonus = 0;
 let mediaCaptureCooldown = 0;
-let easNewsText = 'NOAA EAS STAGE 1: TORNADO TOUCHDOWN IN LINCOLN COUNTY (EF-0/EF-2 CAP)';
 
 // Stage Telemetry Tracking
 let stage1Score = 0;
@@ -16567,10 +16403,13 @@ function projectRampagePoint(x, y, z) {
     if (Math.hypot(rawX - stormX, rawY - stormY) < 105) rawY -= 92;
   }
   const marginX = Math.max(104, width * 0.19);
-  const topMargin = Math.max(92, height * 0.21);
-  const bottomMargin = Math.max(108, height * 0.25);
+  // Under the banner, and above the stick and the line of news.
+  const topMargin = height * 0.34;
+  const bottomMargin = height * 0.42;
   rawX = THREE.MathUtils.clamp(rawX, marginX, width - marginX);
   rawY = THREE.MathUtils.clamp(rawY, topMargin, height - bottomMargin);
+  // The combo tag has the space to the right of the storm, the clipping the space to the left.
+  rawX = THREE.MathUtils.clamp(rawX, width * 0.44, width * 0.48);
   return { x: rawX, y: rawY };
 }
 
@@ -16643,13 +16482,6 @@ function renderRampageHudPopup(x, y, z, message, color) {
     score.textContent = message.score;
     popup.appendChild(score);
   }
-  if (comboMultiplier > 1.05) {
-    const combo = document.createElement('span');
-    combo.className = 'rampage-combo';
-    combo.textContent = comboMultiplier.toFixed(1) + 'x';
-    popup.appendChild(combo);
-  }
-
   layer.appendChild(popup);
   setTimeout(() => popup.remove(), 1020);
 }
@@ -16688,6 +16520,19 @@ function spawnScorePopup(x, y, z, text, color = '#fbbf24') {
     spawnRampageBanner(tier);
   }
 }
+
+// The combo sits beside the storm, so the callouts no longer each carry a copy.
+// It jumps when it climbs; Element.animate starts that without a layout.
+function updateComboTag() {
+  const said = comboMultiplier.toFixed(1), tag = getCachedEl('comboTag');
+  if (updateComboTag.said === said) return;
+  const climbed = Number(said) > Number(updateComboTag.said || 1);
+  updateComboTag.said = said;
+  setUI('comboVal', `${said}x`);
+  if (Number(said) <= 1) delete tag.dataset.heat; else tag.dataset.heat = rampageTierFromCombo();
+  if (climbed && !hudStill.matches) tag.animate([{ scale: 1.18 }, { scale: 1 }], { duration: 160, easing: 'ease-out' });
+}
+const hudStill = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function updateRampageFeedbackTier() {
   const currentTier = rampageTierFromCombo();
@@ -18881,7 +18726,8 @@ function publishMediaHeadline(text, duration = 3.2) {
   // This used to turn every other sound down by half for as long as the caption was up,
   // and there is nearly always a caption up. The caption does not make a noise.
   mediaHeadlineTimer = duration;
-  setUI('easTicker', `LIVE CAMERA: ${text}`);
+  setUI('easTicker', text);
+  getCachedEl('easBanner').classList.add('on');
 }
 
 // [SW:PRESS:DESK] What the evening paper will say, and the picture on its front.
@@ -19906,8 +19752,9 @@ function init3DWorld() {
   footageBonus = 0;
   mediaHeadlineText = '';
   mediaHeadlineTimer = 0;
+  getCachedEl('easBanner').classList.remove('on');
+  getCachedEl('sizeExtra').classList.remove('on');
   mediaCaptureCooldown = 0;
-  setUI('footageVal', '0');
 
   while(ruinsGroup.children.length > 0) ruinsGroup.remove(ruinsGroup.children[0]);
   swathCtx.clearRect(0, 0, swathCanvas.width, swathCanvas.height);
@@ -20018,6 +19865,7 @@ function init3DWorld() {
 
 function selectStormClass(type) {
   currentStorm = type;
+  document.body.dataset.storm = type;
   if (typeof setStormCard === 'function') setStormCard();
   document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
 
@@ -20028,30 +19876,18 @@ function selectStormClass(type) {
   if (type === 'tornado') {
     const tab = getCachedEl('tabTornado');
     if (tab) tab.classList.add('active');
-    setUI('stormIconHead', '');
     if (typeof tornadoGroup !== 'undefined' && tornadoGroup) tornadoGroup.visible = true;
     setUI('lblBtn1', 'PULL'); setUI('lblBtn2', 'GUST'); setUI('lblBtn3', 'ZAP');
-    setUI('verbSpace', 'SPACE: Pull (Inward Gravitational Vortex)');
-    setUI('verbQ', 'Q: Gust (360° Explosive Shockwave)');
-    setUI('verbE', 'E: Power Grid Chain Zap');
   } else if (type === 'supercell') {
     const tab = getCachedEl('tabSupercell');
     if (tab) tab.classList.add('active');
-    setUI('stormIconHead', '');
     if (typeof supercellGroup !== 'undefined' && supercellGroup) supercellGroup.visible = true;
     setUI('lblBtn1', 'HAIL'); setUI('lblBtn2', 'BLAST'); setUI('lblBtn3', 'BOLT');
-    setUI('verbSpace', 'SPACE: Hail (Big Stones, Aimed at Roofs)');
-    setUI('verbQ', 'Q: Blast (A Downburst Under the Storm)');
-    setUI('verbE', 'E: Bolt (Strikes the Nearest Few)');
   } else if (type === 'derecho') {
     const tab = getCachedEl('tabDerecho');
     if (tab) tab.classList.add('active');
-    setUI('stormIconHead', '');
     if (typeof derechoGroup !== 'undefined' && derechoGroup) derechoGroup.visible = true;
     setUI('lblBtn1', 'SWEEP'); setUI('lblBtn2', 'BURST'); setUI('lblBtn3', 'GALE');
-    setUI('verbSpace', 'SPACE: Sweep (A Wall of Wind, Straight Ahead)');
-    setUI('verbQ', 'Q: Burst (A Microburst Under the Storm)');
-    setUI('verbE', 'E: Gale (Faster and Harder for Three Seconds)');
   }
   storm.speed = STORM_BODY[type].speed; storm.radius = STORM_BODY[type].radius;
   dressStormForm();
@@ -20195,17 +20031,14 @@ function integrityDrainScale() {
 }
 
 function updateIntegrityHud() {
-  const fill = document.getElementById('inflowFill');
-  const val = document.getElementById('inflowVal');
-  const cell = document.getElementById('inflowCell');
-  if (!fill || !val || !cell) return;
+  const ring = getCachedEl('fuelRing'), stick = getCachedEl('joystickZone');
+  if (!ring || !stick) return;
   const economy = globalThis.__SW_ECONOMY__;
   const max = (economy && economy.INTEGRITY_MAX) || 100;
   const pct = Math.max(0, Math.min(100, Math.round((funnelIntegrity.value / max) * 100)));
-  fill.style.width = `${pct}%`;
-  val.textContent = `${pct}%`;
+  if (updateIntegrityHud.said !== pct) { updateIntegrityHud.said = pct; ring.style.strokeDashoffset = 100 - pct; }
   const critical = Boolean(economy && typeof economy.isCritical === 'function' && economy.isCritical(funnelIntegrity));
-  cell.classList.toggle('critical', critical);
+  stick.classList.toggle('critical', critical && runActive);
 }
 
 // The run ends, but not the way the clock ends it: the funnel thins, lifts and
@@ -20252,16 +20085,6 @@ function updateEFRating() {
   supercellGroup.scale.set(funnelScale, funnelScale, funnelScale);
   derechoGroup.scale.set(funnelScale, funnelScale, funnelScale);
 
-  if (currentStorm === 'tornado') {
-    easNewsText = `NOAA EAS STAGE ${currentStage} WARNING: 3D ${badgeText} TORNADO TOUCHDOWN (MULT: ${mult}x)`;
-  } else if (currentStorm === 'supercell') {
-    const hailLabel = badgeText === 'EF-5' ? '4.5"' : (badgeText === 'EF-4' ? '4.0"' : (badgeText === 'EF-3' ? '3.25"' : '2.5"'));
-    easNewsText = `NOAA EAS STAGE ${currentStage} SEVERE T-STORM: HAIL ${hailLabel} & DOWNBURSTS (MULT: ${mult}x)`;
-  } else if (currentStorm === 'derecho') {
-    const windLabel = badgeText === 'EF-5' ? '130+ MPH' : (badgeText === 'EF-4' ? '120 MPH' : (badgeText === 'EF-3' ? '105 MPH' : '90 MPH'));
-    easNewsText = `NOAA EAS STAGE ${currentStage} HIGH WIND WARNING: ${windLabel} WINDS (MULT: ${mult}x)`;
-  }
-
   const grew = efRatingRank(badgeText) > efRatingRank(peakEfRating);
   if (badgeText !== efRating) efBadgeChangedAt = efRunClock;
   efRating = badgeText;
@@ -20274,7 +20097,6 @@ function updateEFRating() {
   efMultiplier = mult;
   setUI('efBadge', badgeText);
   updateGrowthHud();
-  if (mediaHeadlineTimer <= 0) setUI('easTicker', easNewsText);
 }
 
 function updateObjectives() {
@@ -20308,10 +20130,9 @@ function updateObjectives() {
 
 function renderObjectives() {
   const objs = missionObjectives[currentStorm];
-  let html = '<div><b>STORM OBJECTIVES:</b></div>';
+  let html = '';
   objs.forEach(o => {
     const isDone = o.done;
-    const mark = isDone ? '[✓]' : '[ ]';
     const cls = isDone ? 'obj-item done' : 'obj-item';
     // Objective wording reads its own threshold at render time. Baked-in numbers
     // are how these drifted six-fold out of scale without anyone noticing.
@@ -20319,31 +20140,8 @@ function renderObjectives() {
     if (typeof o.detail === 'function') {
       try { label += ` (${o.detail()})`; } catch { /* level not ready yet */ }
     }
-    html += `<div class="${cls}">${mark} ${label}</div>`;
+    html += `<div class="${cls}">${label}</div>`;
   });
-
-  // Dynamic Landmark Wording (Removes "(Unlocks in Stage 2)" when Stage 2 begins or when done!)
-  landmarks.forEach(lm => {
-    if (!lm.destroyed) {
-      const dist = Math.round(Math.hypot(lm.x - storm.pos.x, lm.z - storm.pos.z));
-      const inRange = dist < (storm.radius * 3.2);
-      let rangeTag = inRange ? '<b style="color:var(--gold)">[IN RANGE!]</b>' : `${dist}m`;
-      if (stormSize() < bigNeeds(lm)) rangeTag = `<b style="color:var(--red)">[NEEDS EF-${bigNeeds(lm)}]</b>`;
-      const pct = Math.ceil((lm.health / lm.maxHealth) * 100);
-      html += `<div style="font-size:9px;color:var(--cyan);margin-top:2px;">[TARGET] ${lm.name}: ${pct}% HP (${rangeTag})</div>`;
-    }
-  });
-
-  const liveSetpieces = chainSetpieces.filter(setpiece => !setpiece.destroyed).length;
-  html += `<div style="font-size:9px;color:#f472b6;margin-top:4px;font-weight:900;">CHAIN SITES: ${chainReactionsCount}/4 DETONATED | ${liveSetpieces} LIVE</div>`;
-
-  // Stage 3 Substation Finale Counter
-  if (currentStage === 3) {
-    const stage3Elapsed = stage3ElapsedSeconds();
-    const nextLocked = substations.find(sub => !sub.destroyed && stage3Elapsed < sub.activeAfter);
-    const nextText = nextLocked ? ` | NEXT GRID NODE: ${Math.ceil(nextLocked.activeAfter - stage3Elapsed)}s` : '';
-    html += `<div style="font-size:10px;color:var(--gold);margin-top:4px;font-weight:900;">SUBSTATIONS SHATTERED: ${destroyedSubstationsCount}/3${nextText}</div>`;
-  }
 
   const el = getCachedEl('objList');
   if (el && renderObjectives.said !== html) { renderObjectives.said = html; el.innerHTML = html; }
@@ -20483,7 +20281,6 @@ function resetWarningRun() {
   runClockLastTimestamp = performance.now();
   globalThis.__SW_PHASE2_CLOCK_BRIDGE__?.reset(runTimeRemaining, runClockLastTimestamp);
   maxStage3Elapsed = 0;
-  armTitleCardAutoCollapse();
   destructionScore = 0;
   baseScore = 0;
   comboMultiplier = 1.0;
@@ -20808,8 +20605,8 @@ function animate(now) {
     stepFunnelIntegrity(runClockDelta);
     const mins = Math.floor(runTimeRemaining / 60);
     const secs = Math.floor(runTimeRemaining % 60);
-    const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    setUI('timerVal', timeStr);
+    setUI('timerVal', `${mins}:${secs.toString().padStart(2, '0')}`);
+    getCachedEl('bugClock').classList.toggle('late', runTimeRemaining <= 30);
 
     const timeStage = runTimeRemaining > 120 ? 1 : (runTimeRemaining > 60 ? 2 : 3);
     const nextStage = Math.max(currentStage, timeStage);
@@ -20819,8 +20616,6 @@ function animate(now) {
         playSound('siren');
         updateEFRating();
       }
-      setUI('stormDesc', `DISTRICT 1: PINE RIDGE - ${timeStr} REMAINING`);
-      setUI('stageStatusTag', 'PINE RIDGE: NEIGHBORHOOD');
     } else if (nextStage === 2) {
       if (currentStage !== 2) {
         currentStage = 2;
@@ -20831,8 +20626,6 @@ function animate(now) {
         showDistrictTransition(2);
         updateDistrictChallengeHud();
       }
-      setUI('stormDesc', `DISTRICT 2: MAIN STREET - ${timeStr} REMAINING`);
-      setUI('stageStatusTag', 'MAIN STREET: SHOPS AND SIGNS');
     } else {
       if (currentStage !== 3) {
         currentStage = 3;
@@ -20843,8 +20636,6 @@ function animate(now) {
         showDistrictTransition(3);
         updateDistrictChallengeHud();
       }
-      setUI('stormDesc', `DISTRICT 3: COUNTY FAIR BLACKOUT - ${timeStr} REMAINING`);
-      setUI('stageStatusTag', 'COUNTY FAIR: BLACKOUT FINALE!');
     }
 
     if (runTimeRemaining <= 0) {
@@ -20856,7 +20647,7 @@ function animate(now) {
 
   if (mediaHeadlineTimer > 0) {
     mediaHeadlineTimer = Math.max(0, mediaHeadlineTimer - dt);
-    if (mediaHeadlineTimer <= 0) setUI('easTicker', easNewsText);
+    if (mediaHeadlineTimer <= 0) getCachedEl('easBanner').classList.remove('on');
   }
 
   // Cooldown Timers
@@ -20883,7 +20674,7 @@ function animate(now) {
       comboMultiplier = Math.max(1.0, comboMultiplier - 0.2);
     }
   }
-  setUI('comboVal', `${comboMultiplier.toFixed(1)}x`);
+  updateComboTag();
   updateRampageFeedbackTier();
 
   let moveX = 0, moveZ = 0;
@@ -20921,7 +20712,6 @@ function animate(now) {
   }
 
   const isMoving = (moveX !== 0 || moveZ !== 0 || joystickActive || isBotMode);
-  if (isMoving && runActive && gameStarted) collapseTitleCardOnFirstMove();
 
   // Tornado PULL Vortex Physics
   if (activePullVortex && pullVortexTimer > 0 && runActive) {
@@ -21414,9 +21204,7 @@ function animate(now) {
     const label = 'LINCOLN COUNTY   /   ' + (ridgeWedge?'EF-5':'EF-0') + '   /   ' + fps + ' FPS';
     if (document.getElementById('ridgeLabel').textContent !== label) document.getElementById('ridgeLabel').textContent=label;
   }
-  setUI('fpsVal', fps || 60);
-  setUI('scoreVal', destructionScore);
-  setUI('footageVal', mediaMoments);
+  if (shownScore !== destructionScore) { shownScore = destructionScore; setUI('scoreVal', shownScore.toLocaleString('en-US')); }
 
   if(stormShowroom)showroomCamera(now);
   if(openingCinematicState.active)drawFarm();else {if(!stormShowroom)airCam();if(runActive)pressFrame();stormCloudFirst(camera);renderer.render(scene,camera)}
@@ -21484,16 +21272,36 @@ function tooSmallFor(item) {
 
 function announceSize(rank) {
   if (!runActive || !gameStarted || rank < 1) return;
-  const meter = getCachedEl('growMeter');
-  if (meter) { meter.classList.remove('up'); void meter.offsetWidth; meter.classList.add('up'); }
   const fresh = bigThings().filter(item => !item.destroyed && bigNeeds(item) === rank);
-  if (!fresh.length) return;
   fresh.forEach(item => { item.openedAt = sizeTags.clock; });
   // The wheel first: it is the one everybody asked for.
   const names = fresh.sort((a, b) => (b.kind === 'ferris') - (a.kind === 'ferris')).map(bigName);
-  showGagToast(`EF-${rank}! Now you can take ${names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`}.`, 3400);
+  printExtra(rank, names.length ? `Now you can take ${names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`}.` : '');
+  if (!names.length) return;
   playSound('siren');
   addCameraShake(1.1);
+}
+
+// [SW:UI:EXTRA] The paper's own words for it. The second line is only used when
+// growing did not open anything up.
+const EXTRAS = [null,
+  ['Breeze Becomes a Problem', 'Lawn chairs advised to leave.'],
+  ['Storm Gets Bigger', 'Nobody asked it to.'],
+  ['Storm Is Huge Now', 'Officials looked up, then left.'],
+  ['County Has Regrets', 'Insurance phone lines are down.'],
+  ['Biggest One There Is', 'We have run out of numbers.']];
+
+function printExtra(rank, line) {
+  const [headline, quip] = EXTRAS[rank] || EXTRAS[5], slip = getCachedEl('sizeExtra'), token = printExtra.token = (printExtra.token || 0) + 1;
+  // A new stop's clipping is bigger and gets to finish first.
+  const wait = getCachedEl('districtOverlay').classList.contains('active') ? 1300 : 0;
+  slip.classList.remove('on');
+  setTimeout(() => {
+    if (token !== printExtra.token || !runActive) return;
+    setUI('extraHeadline', headline); setUI('extraLine', line || quip); setUI('extraStamp', `EF-${rank}`);
+    slip.classList.add('on');
+    setTimeout(() => { if (token === printExtra.token) slip.classList.remove('on'); }, isBotMode ? 500 : 3400);
+  }, wait);
 }
 
 function updateGrowthHud() {
@@ -21503,7 +21311,6 @@ function updateGrowthHud() {
   if (S.fill !== fill) { S.fill = fill; meter.style.setProperty('--fill', fill); meter.classList.toggle('near', growth.next !== null && fill > 0.8); }
   if (S.next !== growth.next) {
     S.next = growth.next;
-    setUI('growNext', growth.next === null ? '' : `EF-${growth.next}`);
     meter.classList.toggle('top', growth.next === null);
     meter.setAttribute('aria-label', growth.next === null ? 'Storm size EF-5, as big as they come' : `Storm size EF-${growth.rank}, growing toward EF-${growth.next}`);
   }
@@ -24533,8 +24340,6 @@ function equipSwRpgSkin(skinKey) {
 
 function updateHudMoolah() {
   const mVal = typeof swRpgStore !== 'undefined' ? swRpgStore.moolah : 0;
-  const hudEl = document.getElementById('moolahVal');
-  if (hudEl) hudEl.textContent = mVal.toLocaleString();
   const shopBal = document.querySelector('.sw-shop-balance');
   if (shopBal) shopBal.textContent = `${mVal.toLocaleString()} MOO-LAH`;
   // [SW:GAMEPLAY:MOOLAH_PAYOUT] This element did not exist until 2026-08-29, so
@@ -25063,7 +24868,7 @@ function closeFrontPage(instant = false, skipOpening = false) {
   }
   // Lincoln goes on to its opening. Everywhere else the storm is already there.
   if (typeof openingCinematicState !== 'undefined' && openingCinematicState.active) { if (skipOpening) skipOpeningCinematic(); }
-  else if (gameStarted) { showDistrictTransition(1); armTitleCardAutoCollapse(); }
+  else if (gameStarted) { showDistrictTransition(1); }
 }
 
 // Paper, by ear: a few short bursts of filtered noise.
@@ -27117,6 +26922,6 @@ globalThis.cycleTimeOfDay = cycleTimeOfDay;
 globalThis.triggerDistrictBlackout = triggerDistrictBlackout;
 globalThis.triggerNewsChopperLiveFeed = triggerNewsChopperLiveFeed;
 </script>
-<style>#brewRun{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:6px 13px;font:900 clamp(10px,2.8vh,16px) system-ui;color:#ffe3a3;background:#381b11e8;border:1px solid #da9b52;border-radius:16px;pointer-events:none;z-index:220;white-space:nowrap}#brewRun:empty{display:none}</style><style>#airDesk{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);font:800 clamp(10px,2.8vh,17px) system-ui;letter-spacing:.03em;color:#ffda72;background:#101923ed;border-left:3px solid #ffbd31;padding:5px 10px;pointer-events:none;z-index:225;white-space:nowrap}body:has(#airDesk:not(:empty)) #chopperCamOverlay,body:has(#airDesk:not(:empty)) #cowCamOverlay{display:none!important}body.cow-cam-active:has(#airDesk:not(:empty)) #titleCardPanel .collapsible-content{display:none!important}#airDesk:empty,body:not(.production-run) #airDesk{display:none}#brewRun:not(:empty)+#airDesk{bottom:35%}</style><div id="brewRun"></div><div id="airDesk"></div>
+<div id="brewRun"></div><div id="airDesk"></div>
 </body>
 </html>

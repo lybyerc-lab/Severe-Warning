@@ -8,6 +8,7 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 
 ## Where things stand
 
+- **The HUD has been redone on `claude/hud-tv-newspaper`**, branched from here and not merged. It waits on the owner's yes. `Docs/BACKLOG.md`, first entry under Landed.
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
 - **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.
 - **Skyline Plaza is a city now.** Towers that lean, go dark and come down in halves, an elevated train, and the storm always in view. The tower code is shared, so Grand Central and Broadcast Heights can use it.
