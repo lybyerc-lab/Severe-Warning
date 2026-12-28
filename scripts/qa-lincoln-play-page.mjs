@@ -155,6 +155,7 @@ try {
     // The herd goes up too, one storm's width at a time. Everybody has to come down on her hooves, in one piece.
     const upright = cow => new THREE.Vector3(0, 1, 0).applyQuaternion(cow.mesh.quaternion).y > 0.98;
     const herd = animals.slice(0, 8), hero = herd[0];
+    if (!herd.every(cow => cow.mesh.material.map?.image?.width === 1536)) throw new Error('a cow has no paint on');
     for (const cow of herd) {
       storm.pos.set(cow.x, cow.groundY, cow.z);
       for (let i = 0; i < 100; i++) updateBovineSignature(0.02);

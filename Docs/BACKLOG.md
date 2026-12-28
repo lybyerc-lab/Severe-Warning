@@ -570,11 +570,16 @@ Newest first. Kept for the reasoning, not the changelog.
   whatever angle they hit the ground at, sometimes upside down, and being picked up was a jump cut to
   the far side of the funnel. The play page check now makes eight cows fly and land on their feet.
 
-  *The blocky cows are gone.* His words, the same day: "The artwork for the cows make them look like they are from
-  minecraft. We have really good models for them in the first level." The herd, the ride and train passengers, the
-  fountain, the market bull and the terminal's winged cow were boxes and flat facets. The herd is now Lincoln's
-  good cow with fewer facets (1,632 triangles, 454 past 165 paces, one draw each) and the passengers match (960).
-  Busiest views moved by no more than 30,000 triangles; Lincoln is 521,000 and Grand Central 538,000.
+  *A new cow.* The director's words on the first two redraws: "like they are from minecraft", then "Alot of it is the cows
+  looking cheap." The cows were shapes pushed together in code, and it showed at every seam. She is now one sculpted body
+  with a painted sheet: approved by picture on 2026-12-28. `tools/asset-pipeline/sculpt-cow.py` sculpts, thins, unwraps,
+  paints and weights her, and writes `assets/art/cow-*.webp` and the block at `[SW:COWS:SHAPE]`. Triangles: 5,232 up close
+  (Cow 17 always, in the air), 2,432 for the herd, 500 past 165 paces, 700 sitting down for the rides and trains. The
+  fountain and the terminal's winged cow are cast from the same shape. One draw each, as before.
+
+  *Faces.* Panicked when picked up, smug in the pose, dizzy on landing; sunglasses for the sunbathers, goggles for the
+  swimmers. Airborne cows are drawn larger and a little further out than they are counted, so the game camera can see them.
+  The Cow-Cam swings round for the touchdown when an oak or a roof would be in the way (`airSwing`).
 
 - **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the
   round between them was dark glass panels with labels of 8 to 9.5px. The director chose a

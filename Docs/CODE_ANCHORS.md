@@ -77,6 +77,7 @@ End marker:
 - `[SW:STORM:FORMS]` — the supercell and the derecho: the cloud renderer, both shapes and their six buttons
 - `[SW:WORLD:ANIMALS]`
 - `[SW:WORLD:BOVINE_SIGNATURE]`
+- `[SW:COWS:SHAPE]` — the cow herself: generated mesh parts, painted sheets, which cow wears what (`sculpt-cow.py`)
 - `[SW:COWS:FLYING]` — flying cows: joints, poses by cow, Cow 17's cape, landings
 - `[SW:WORLD:POWER_GRID]`
 - `[SW:WORLD:TAKE_DOWN]` — gives the old county's shapes back when a new run is built

@@ -41,6 +41,7 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:LINCOLN:CREEK]` | Water, banks, bridges |
 | `[SW:LINCOLN:MOO_BREW_COMBO]` | Three shops in time for an order |
 | `[SW:LINCOLN:FLIGHT_17]` | Launching Cow 17 with GUST |
+| `[SW:COWS:SHAPE]` | The cow: one sculpted mesh in four sizes and four coats, made by `tools/asset-pipeline/sculpt-cow.py`. All counties |
 | `[SW:COWS:FLYING]` | What every cow does in the air: the flail, the pose, the landing. All counties |
 | `[SW:LINCOLN:LIFECYCLE]` | Reset for a new run, then one tick a frame |
 | `[SW:LINCOLN:LANDSCAPE]` | Trees, fences, fields, bank details |
