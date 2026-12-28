@@ -5550,9 +5550,10 @@ const LC_HERD=[
 function lcRound(){
  const p=[],n=[],uv=[],c=[],ix=[],joints=[],v=new THREE.Vector3(),nm=new THREE.Matrix3(),col=new THREE.Color();
  // uvAt places a part on the paint sheet; tint is for shapes that are painted by the corner instead.
- const add=(g,m,joint,uvAt,tint)=>{
+ // skin(x,y,z), if given, says where on the sheet and which way out a point lies: for parts that should melt into the body.
+ const add=(g,m,joint,uvAt,tint,skin)=>{
   const a=g.attributes,base=p.length/3;nm.getNormalMatrix(m);if(tint!==undefined)col.set(tint);
-  for(let k=0;k<a.position.count;k++){v.fromBufferAttribute(a.position,k).applyMatrix4(m);p.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,k).applyMatrix3(nm).normalize();n.push(v.x,v.y,v.z);if(uvAt)uv.push(...uvAt(a.uv.getX(k),a.uv.getY(k)));else c.push(col.r,col.g,col.b)}
+  for(let k=0;k<a.position.count;k++){v.fromBufferAttribute(a.position,k).applyMatrix4(m);p.push(v.x,v.y,v.z);const on=skin?.(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,k).applyMatrix3(nm).normalize();if(on)v.lerp(on.out,on.melt).normalize();n.push(v.x,v.y,v.z);if(on)uv.push(on.u,on.v);else if(uvAt)uv.push(...uvAt(a.uv.getX(k),a.uv.getY(k)));else c.push(col.r,col.g,col.b)}
   for(let k=0;k<g.index.count;k++)ix.push(base+g.index.getX(k));joints.push([base,a.position.count,joint])
  };
  const done=()=>{const g=new THREE.BufferGeometry(),set=(k,d,s)=>d.length&&g.setAttribute(k,new THREE.Float32BufferAttribute(d,s));set('position',p,3);set('normal',n,3);set('uv',uv,2);set('color',c,3);g.setIndex(ix);g.computeBoundingSphere();return g};
@@ -5566,16 +5567,18 @@ function lcHerdCow(look,far){
  // From across the county she is a dozen pixels: half the facets, and no small features.
  const ball=(a,b)=>far?a<6?null:lcOrb(Math.max(4,a*.55|0),Math.max(3,b*.55|0)):lcOrb(a,b);
  const orb=(j,i,a,b,...at)=>ball(a,b)&&K.add(ball(a,b),lcAt(...at),j,flat(i));
- K.add(ball(15,10),lcAt(0,.624,-.095,.884,.844,1.57),0,coat(0));orb(0,W,8,6,0,.73,1.126,.56,.62,.67);
+ // Shoulders, haunches and neck wear the coat they grow out of, and are lit as part of it higher up.
+ const out=new THREE.Vector3(),hide=coat(0),melt=(X,Y,Z)=>{const a=X/.884,b=(Y-.624)/.844,c=(Z+.095)/1.57,l=Math.hypot(a,b,c)||1,[u,v]=hide((Math.atan2(c,-a)/6.28318+1)%1,1-Math.acos(b/l)/Math.PI);return {u,v,out:out.set(a/.884,b/.844,c/1.57).normalize(),melt:THREE.MathUtils.clamp((Y+.05)/.6,0,.85)}},limb=(j,a,b,...at)=>K.add(ball(a,b),lcAt(...at),j,null,undefined,melt);
+ K.add(ball(24,16),lcAt(0,.624,-.095,.884,.844,1.57),0,hide);limb(0,14,10,0,.72,1.08,.6,.62,.72);
  const H=lcAt(0,.55,1.69,.844,.844,.844,.15),h=(g,i,...at)=>g&&K.add(g,H.clone().multiply(lcAt(...at)),9,typeof i==='number'?flat(i):i);
- h(ball(13,9),coat(1),0,.18,0,.782,.756,.664);h(ball(10,7),ROSE,0,-.104,.661,.622,.335,.438);
+ h(ball(20,14),coat(1),0,.18,0,.782,.756,.664);h(ball(16,10),ROSE,0,-.104,.661,.622,.335,.438);
  for(const d of [-1,1]){
-  h(ball(6,5),INK,d*.965,.46,.01,.46,.208,.133,0,0,d*.27);h(ball(5,3),EAR,d*.99,.465,.086,.35,.141,.082,0,0,d*.27);
-  h(ball(7,5),EYE,d*.307,.268,.586,.188,.24,.127);h(ball(6,4),DARK,d*.285,.272,.69,.12,.155,.05);h(ball(4,3),EYE,d*.285-.04,.33,.735,.036,.04,.02);
+  h(ball(9,6),INK,d*.965,.46,.01,.46,.208,.133,0,0,d*.27);h(ball(5,3),EAR,d*.99,.465,.086,.35,.141,.082,0,0,d*.27);
+  h(ball(10,7),EYE,d*.307,.268,.586,.188,.24,.127);h(ball(8,6),DARK,d*.285,.272,.69,.12,.155,.05);h(ball(4,3),EYE,d*.285-.04,.33,.735,.036,.04,.02);
   h(ball(5,3),RIM,d*.25,-.05,1.05,.1,.068,.035,0,0,d*.36);h(lcConeLow,HORN,d*.63,.83,.03,.15,.52,.15,.08,0,d*-.42);
   for(const f of [-1,1]){
    const j=(f>0?1:3)+(d>0?1:0),X=.477*d,Z=.912*f;
-   orb(j,f===d?W:INK,7,5,X,.297,Z,.313,.596,.37);orb(j+4,W,6,4,X,-.286,Z,.166,.493,.17);orb(j+4,INK,6,3,X,-.695,Z+.034,.17,.124,.204)
+   limb(j,11,9,X*.96,.27,Z,.3,.57,.36);orb(j+4,W,9,6,X,-.286,Z,.166,.493,.17);orb(j+4,INK,9,5,X,-.76,Z+.034,.17,.124,.204)
   }
  }
  h(ball(5,4),INK,0,.888,.28,.24,.2,.15);
@@ -5637,8 +5640,9 @@ function flyCape(){
 function flyCapeWave(mesh,t,out){
  const a=mesh.geometry.attributes.position;
  for(let j=0,k=0;j<=9;j++)for(let i=0;i<=6;i++,k++){
-  const v=j/9,u=i/3-1,w=.5+.75*Math.sqrt(v);
-  a.setXYZ(k,u*w+.16*v*Math.sin(t*7-v*4),1.36+.62*Math.sin(v*1.7)*out-.16*u*u*(1-v*.5)+.26*v*Math.sin(t*13-v*6+u*.7),.98-3.5*v*out)
+  // Wide, and hanging down past her sides, so that it is a cape from the side too and not a ribbon.
+  const v=j/9,u=i/3-1,w=.62+.95*Math.sqrt(v),fill=.3*Math.sin(v*Math.PI)*(1+.35*Math.sin(t*5));
+  a.setXYZ(k,u*(w+fill)+.24*v*Math.sin(t*7-v*4),1.42+(1.05*Math.sin(v*1.55)+fill)*out-(.34+.75*v)*u*u+.34*v*Math.sin(t*11-v*6+u*.9),1.02-3.9*v*out+.2*u*u*v)
  }
  a.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.visible=out>.04
 }
@@ -5660,7 +5664,7 @@ function flyRig(cow){
   }
   r={kept,skin,bones,v:new Float32Array(16),a:new Float32Array(16)}
  }
- r.v.fill(0);r.a.fill(0);
+ r.v.fill(0);r.a.fill(0);flyFace(r,'panic');
  if(cow.id===17){r.cape??=r.skin.add(flyCape()).children.slice(-1)[0];flyCapeWave(r.cape,0,0)}
  return r
 }
@@ -5683,6 +5687,44 @@ function flyStars(rig){
   const g=new THREE.ShapeGeometry(s);flyStarShape=lcFuse([0,1,2].map(i=>[g,lcAt(Math.sin(i*2.094)*1.15,0,Math.cos(i*2.094)*1.15,1,1,1,0,i*2.094)]))}
  const m=new THREE.Mesh(flyStarShape,new THREE.MeshBasicMaterial({color:0xffd23a,side:THREE.DoubleSide}));m.position.set(0,2.15,1.7);m.visible=false;rig.skin.add(m);return rig.stars=m
 }
+// Faces. A cow in the air wears one of these over her own: eyes left and right, and a mouth.
+const FLY_FACES={panic:0,smug:1,dizzy:2,shades:3,goggles:4},flyFaceShapes=[];
+let flyFaceMat=null;
+const flyFaceSheet=()=>lcPaint(1280,512,x=>{
+ const O=(c,X,Y,a,b=a)=>{x.fillStyle=c;x.beginPath();x.ellipse(X,Y,a,b,0,0,7);x.fill()},L=(c,w,f)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();f();x.stroke()},ink='#241d24',white='#fffaf0';
+ for(const f of [0,1,2,3,4])for(const e of [0,1]){
+  const X=f*256+64+e*128,Y=64,d=e?1:-1;x.save();x.beginPath();x.rect(X-64,0,128,128);x.clip();
+  if(f<3)O(ink,X,Y,61),O(white,X,Y,55);
+  if(f===0){O('#743819',X-d*4,Y+3,17);O(ink,X-d*4,Y+3,11);O('#fff',X-d*4-5,Y-3,5)}
+  if(f===1){O('#743819',X-14,Y+16,31);O(ink,X-14,Y+16,22);O('#fff',X-24,Y+6,8);x.save();x.beginPath();x.ellipse(X,Y,61,61,0,0,7);x.clip();x.translate(X,Y-6);x.rotate(d*.2);x.fillStyle='#4a3b42';x.fillRect(-80,-80,160,74);x.fillStyle=ink;x.fillRect(-80,-10,160,10);x.restore()}
+  if(f===2)L(ink,9,()=>{for(let k=0;k<=60;k++){const a=k*.27*d,r=3+k*.76;x.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r)}});
+  if(f===3){O('#14121a',X,Y,63,54);O('#2f3e63',X,Y+8,50,38);x.save();x.translate(X-12,Y-6);x.rotate(-.7);x.fillStyle='#ffffffd0';x.fillRect(-34,-7,52,10);x.fillRect(-20,10,28,6);x.restore();x.fillStyle='#14121a';x.fillRect(e?X-64:X+20,Y-16,44,18)}
+  if(f===4){O('#ffb21f',X,Y,63);O('#bfeef7',X,Y,48);O('#743819',X-8,Y+4,20);O(ink,X-8,Y+4,14);O('#fff',X-22,Y-16,9);x.fillStyle='#ffb21f';x.fillRect(e?X-64:X+40,Y-9,24,18)}
+  x.restore()
+ }
+ // Mouths, 256 by 160 each.
+ const M=(f,g)=>{x.save();x.translate(f*256+128,336);g();x.restore()};
+ M(0,()=>{O('#4a1218',0,4,74,66);O('#ff7d86',0,38,46,30);x.fillStyle=white;x.fillRect(-34,-58,68,17)});
+ for(const f of [1,3])M(f,()=>{L('#67282c',13,()=>{x.moveTo(-72,8);x.quadraticCurveTo(10,44,86,-34)});L('#67282c',10,()=>{x.moveTo(74,-46);x.quadraticCurveTo(94,-38,97,-20)})});
+ M(2,()=>{L('#67282c',12,()=>{x.moveTo(-84,0);for(let k=0;k<=28;k++)x.lineTo(-84+k*6,13*Math.sin(k*.9))});O('#67282c',40,36,31,38);O('#ff7d86',40,34,25,33)});
+ M(4,()=>{O('#67282c',0,0,30,27);O('#4a1218',0,0,20,17)})
+},false);
+function flyFaceShape(f){
+ if(flyFaceShapes[f])return flyFaceShapes[f];
+ const p=[],n=[],uv=[],ix=[],N=8,big=[1.32,1.12,1.2,1.42,1.36][f];
+ const patch=(at,u0,v0,uw,vh)=>{const b=p.length/3;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const X=i/N*2-1,Y=j/N*2-1,q=at(X,Y);p.push(q[0],q[1],q[2]);n.push(X*.5,Y*.5,.75);uv.push(u0+uw*i/N,v0+vh*j/N);if(i<N&&j<N){const k=b+j*(N+1)+i;ix.push(k,k+1,k+N+1,k+1,k+N+2,k+N+1)}}};
+ for(const e of [0,1])patch((X,Y)=>[(e?1:-1)*.307*(f>2?1.06:1)+X*.19*big,.28+Y*.225*big,.6+.24*Math.sqrt(Math.max(0,1-(X*X+Y*Y)*.8))],(f*256+e*128)/1280,.75,.1,.25);
+ patch((X,Y)=>{const x=X*.42,y=-.225+Y*.19;return [x,y,.661+.485*Math.sqrt(Math.max(.02,1-(x/.68)**2-((y+.104)/.4)**2))]},f*.2,1-416/512,.2,160/512);
+ const g=new THREE.BufferGeometry();for(const [k,d,s] of [['position',p,3],['normal',n,3],['uv',uv,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(d,s));g.setIndex(ix);return flyFaceShapes[f]=g
+}
+function flyFace(r,name){
+ if(r.look===name)return;r.look=name;
+ if(!r.face){
+  r.face=new THREE.Mesh(flyFaceShape(0),flyFaceMat??=new THREE.MeshLambertMaterial({map:flyFaceSheet(),alphaTest:.5,emissive:0x161214}));
+  r.face.frustumCulled=false;r.face.matrixAutoUpdate=false;r.face.matrix.copy(lcAt(0,.55,1.69,.844,.844,.844,.15)).premultiply(new THREE.Matrix4().makeTranslation(0,-.62,-1.25));r.bones[9].add(r.face)
+ }
+ r.face.geometry=flyFaceShape(FLY_FACES[name])
+}
 const flyE=new THREE.Euler(0,0,0,'YXZ'),flyQ=new THREE.Quaternion(),flyR=new THREE.Quaternion(),flyV=new THREE.Vector3(),flyTurn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function flyBegin(cow){
  if(!cow.fly)flyDress(cow,true);
@@ -5702,12 +5744,20 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
  const h=f.hero,loose=1-h;
  if(mode!=='land'){
   // A cow is small from up here, so everybody going round the storm puffs out a little.
-  f.big+=((mode!=='up'?0:star?.3:.6)-f.big)*(1-Math.exp(-dt*7));m.scale.setScalar(productionBaseOf(m)*(1+f.big));
+  f.big+=((mode==='jet'?.12:mode==='down'?0:star?1.1:1.75)-f.big)*(1-Math.exp(-dt*7));m.scale.setScalar(productionBaseOf(m)*(1+f.big));
   const was=f.yaw;if(vx||vz)f.yaw=Math.atan2(vx,vz);
+  // The funnel hides whoever flies close to it, so she is drawn a little further out than she is counted.
+  const wide=Math.max(0,f.big)*(mode==='jet'?0:4+2*Math.min(3,funnelScale));f.away=mode==='up'?[Math.cos(cow.orbitAngle),Math.sin(cow.orbitAngle)]:f.away||[0,0];
+  m.position.x=cow.x+f.away[0]*wide;m.position.z=cow.z+f.away[1]*wide;m.position.y+=Math.max(0,f.big)*(mode==='jet'?0:(id*3%5-1)*1.6);
   if(f.fresh){f.slip.sub(m.position);f.fresh=false}
   if(f.slip.lengthSq()>.01){m.position.add(f.slip);f.slip.multiplyScalar(Math.exp(-dt*6))}
   if(mode==='down')flyR.setFromEuler(flyE.set(.12*Math.sin(t*9),f.yaw,.16*Math.sin(t*7+swing)));
-  else flyR.setFromEuler(flyE.set(mode==='jet'?-Math.atan2(vy,Math.hypot(vx,vz))*(left>.42?.85:0):-.16+.07*Math.sin(t*2.1+swing),f.yaw,mode==='jet'?.12*Math.sin(t*3):style===2?Math.PI+.22*Math.sin(t*1.9):(style?.12:.42)+.1*Math.sin(t*1.7+swing)));
+  else flyR.setFromEuler(flyE.set(mode==='jet'?-Math.atan2(vy,Math.hypot(vx,vz))*(left>.42?.85:0):-.24+.07*Math.sin(t*2.1+swing),f.yaw,mode==='jet'?.12*Math.sin(t*3):style===2?Math.PI+.22*Math.sin(t*1.9):(style?.12:.42)+.1*Math.sin(t*1.7+swing)));
+  // Nobody flies through anybody else: whoever is too close behind or in front drifts away round the circle.
+  if(mode==='up'){
+   let n=0;for(const o of animals)if(o.airborne&&!o.jet)n++;const room=Math.min(.75,5/n);
+   for(const o of animals){if(o===cow||!o.airborne||o.jet)continue;const d=flyTurn(cow.orbitAngle-o.orbitAngle),gap=room-Math.abs(d);if(gap>0)cow.orbitAngle+=(d||id-o.id>0?Math.sign(d||1):-1)*gap*dt*1.8}
+  }
   if(mode==='up'||mode==='jet'&&left>.42){
    // Carry the turn along, so she flies the circle instead of chasing it.
    m.quaternion.premultiply(flyQ.setFromAxisAngle(flyV.set(0,1,0),flyTurn(f.yaw-was)*h));
@@ -5733,16 +5783,20 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
   return r.a[k]
  };
  FLY_LEGS.forEach(([s,front],k)=>{
-  const p=swing+k*1.9,tuck=front>0&&s===(id%2?1:-1);// one hoof out in front, the other on the hip
+  const p=swing+k*1.9,tuck=front>0&&s===(id%2?-1:1);// one hoof out in front, the other on the hip
   const beat=S(t*9.5+k*Math.PI*(k===1||k===2?1:0)),
-   swingTo=style===1?-.35*front+1.05*beat:style===2?(front>0?-1.75:tuckBack(k)?.75:1.05):front>0?(tuck?-.55:-1.72):1.5+.09*S(t*8+p),kneeTo=style===1?.6-.55*beat:style===2?(front>0?0:tuckBack(k)?1.5:.15+.15*S(t*4)):front>0?(tuck?1.5:0):.06,
+   swingTo=style===1?-.35*front+1.05*beat:style===2?(front>0?-1.75:tuckBack(k)?.75:1.05):front>0?(tuck?-.55:-1.8):1.5+.09*S(t*8+p),kneeTo=style===1?.6-.55*beat:style===2?(front>0?0:tuckBack(k)?1.5:.15+.15*S(t*4)):front>0?(tuck?1.5:0):.06,
    out=style===2&&front>0?.55:-.06;
   const flopSwing=run?1.25*S(t*17+k*Math.PI*(k===1||k===2?1:0)):flat?0:1.15*S(t*8.3+p)-.25*front,flopKnee=run?.6+.6*S(t*17+p):flat?0:.65+.6*S(t*9.7+p*1.3);
   const a=want(k*3,flopSwing*loose+swingTo*h,-1.9,1.75),b=want(k*3+1,s*((flat?.5*Math.exp(-f.land*7):run?.2:.5+.3*S(t*6.1+p))*loose+out*h),-.95,.95),c=want(k*3+2,flopKnee*loose+kneeTo*h,0,1.6);
   r.bones[1+k].rotation.set(a,0,b);r.bones[5+k].rotation.x=c;
-  const long=1+.32*h*(tuck&&!style?0:1);r.bones[1+k].scale.set(1,long,1)
+  // In the pose the legs come forward out of the shoulder and stretch, or the hoof never clears her nose.
+  const lead=front>0&&!style&&!tuck,long=1+h*(lead?1.05:front>0&&!style?0:.45),b0=r.bones[1+k];b0.scale.set(1-.12*h,long,1-.12*h);b0.position.set(s*(.46+(lead?.2:0)*h),.42+(lead?.12:0)*h,front*.91+(lead?.5:front<0?-.18:0)*h)
  });
- r.bones[9].rotation.set(want(12,(flat?.3*Math.exp(-f.land*6):.42*S(t*7.1+swing))*loose-.16*h,-.6,.6),want(13,.5*S(t*5.3+swing)*loose,-.7,.7),0);
+ r.bones[9].rotation.set(want(12,(flat?.3*Math.exp(-f.land*6):.42*S(t*7.1+swing))*loose-(style?.2:.42)*h,-.6,.6),want(13,.5*S(t*5.3+swing)*loose-(star?.55:.2)*h,-.7,.7),0);
+ // Chest out, waist in.
+ if(!style)r.bones[0].scale.set(1-.1*h,1-.1*h,1+.12*h);
+ flyFace(r,flat?(star?'smug':'dizzy'):run||h<.5?'panic':style===2?'shades':style===1?'goggles':'smug');
  r.bones[10].rotation.set(want(14,(flat?0:.9+.5*S(t*8+swing))*loose+(1.35+.12*S(t*12))*h,-.2,1.9),0,want(15,.7*S(t*10+swing)*(flat?.3:1)*(1-.6*h),-1,1));
  if(r.cape)flyCapeWave(r.cape,t,flat?.55*Math.min(1,Math.max(0,(1.5-f.land)*4)):run?Math.max(h,.55):h);
  if(flat&&star){const d=flyCrouch(f.land);// hip, shoulder, hip: one hoof planted, one thrown back
@@ -5751,9 +5805,21 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
  }
  const dizzy=flat&&!star&&f.land>.15;if(dizzy||r.stars){const s=flyStars(r);s.visible=dizzy;s.rotation.y=t*6.5;s.scale.setScalar(Math.min(1,(1.9-f.land)*4))}
 }
+// The sun's shadow starts a hoof's width away from her (see dirLight.shadow.normalBias), which made every cow seem to hover.
+// This is the dark patch right underneath. One draw for the whole herd.
+let flyGround=null;
+function flyPatches(){
+ if(!flyGround){
+  flyGround=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.62,depthWrite:false,map:lcPaint(64,64,x=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'#ffff');g.addColorStop(.55,'#fff8');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)},false)}),38);
+  flyGround.frustumCulled=false;scene.add(flyGround)
+ }
+ let n=0;for(const c of animals){if(c.airborne||n>=38||!c.mesh.visible)continue;const k=productionBaseOf(c.mesh);flyMatrix.makeRotationY(c.mesh.rotation.y).scale(flyV.set(2.5*k,1,4.4*k)).setPosition(c.x,c.groundY+.09,c.z);flyGround.setMatrixAt(n++,flyMatrix)}
+ flyGround.count=n;flyGround.visible=n>0;flyGround.instanceMatrix.needsUpdate=true
+}
+const flyMatrix=new THREE.Matrix4();
 const productionBaseOf=m=>m.userData.productionBaseScale||1;
 // A new county: hand back whatever is still in the air. Then draw one cow where nobody can see her, so the first launch does not stutter.
-function flyReset(){for(const cow of animals)if(cow.fly){flyDress(cow,false);cow.fly=null}}
+function flyReset(){if(flyGround)flyGround.count=0;for(const cow of animals)if(cow.fly){flyDress(cow,false);cow.fly=null}}
 let flyWarm=null;
 function flyRehearse(){
  const cow=animals[0];if(flyWarm||!cow||!cow.mesh.userData.herd)return;
@@ -8318,10 +8384,10 @@ function airCam(){
  const j=c?.jet||c?.fly?.land>0&&c.touch;
  if(!bovineCowCam.active||!j||!runActive)return;
  const n=Math.hypot(j.vx,j.vz),x=j.vx/n,z=j.vz/n;
- const side=9.4+2.5*j.time/j.duration;
+ const side=10.8+2.5*j.time/j.duration;
  const y=c.groundY+c.altitude;
  camera.position.set(c.x+3.6*x-side*z,y+2.2,c.z+3.6*z+side*x);
- camera.lookAt(airFocus.copy(c.mesh.position).setY(c.mesh.position.y+.6));
+ camera.lookAt(airFocus.set(c.mesh.position.x+1.5*x,c.mesh.position.y+.6,c.mesh.position.z+1.5*z));
  skyDome.position.copy(camera.position)
 }
 const airFocus=new THREE.Vector3();
@@ -17477,7 +17543,7 @@ function landBovineFlight(cow) {
 }
 
 function updateBovineSignature(dt) {
-  flyCurtain();
+  flyCurtain();if(artOn())flyPatches();
   if (bovineCowCam.active) {
     bovineCowCam.timer -= dt;
     if (bovineCowCam.timer <= 0) finishCowCam();
@@ -20106,8 +20172,8 @@ function pressFrame() {
   if (yards <= press.cowYards) return;
   press.cowYards = yards; press.hasCow = true;
   press.cow = press.cow || pressSheet(420, 300);
-  const side = jet.vx > 0 ? -1 : 1, y = cow.groundY + cow.altitude;
-  pressShoot(press.cow, cam => { cam.position.set(cow.x + side * 5.4, y - 1.9, cow.z + 9.2); cam.lookAt(cow.x, y + 0.35, cow.z); }, 34);
+  const y = cow.groundY + cow.altitude, n = Math.hypot(jet.vx, jet.vz) || 1, x = jet.vx / n, z = jet.vz / n;
+  pressShoot(press.cow, cam => { cam.position.set(cow.x + 6 * x - 8 * z, y - 0.6, cow.z + 6 * z + 8 * x); cam.lookAt(cow.x + 1.3 * x, y + 0.9, cow.z + 1.3 * z); }, 42);
 }
 
 // A run where nothing worth printing happened still needs a picture: what was
