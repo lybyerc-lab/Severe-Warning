@@ -41,6 +41,7 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:COUNTY:KEY]` | Pelican Key |
 | `[SW:COUNTY:PORT]` | Port Delta |
 | `[SW:COUNTY:SKYLINE]` | Skyline Plaza: `skyTower`, which builds a high-rise from a description, and the city itself |
+| `[SW:VISUAL:SHRED]` | How the wind eats a building away. See Torn to shreds, below |
 | `[SW:RIDES]` | Every fairground ride, in Lincoln too: who is on it, how it moves, how they get off, the organ |
 | `[SW:VISUAL:BREAKUP]` | How anything built with the kit comes apart, in Lincoln too. See Coming apart, below |
 | `[SW:GAMEPLAY:OVERTIME]` | What happens when a county is finished with time on the clock |
@@ -87,8 +88,8 @@ for all three Metro counties. Nothing in it runs anywhere else. It does five thi
   reflection is another. When a substation goes, its quarters go dark: `grid` in the plan
   lists them, substation by substation.
 - **The shade.** Plain boxes throw the shadows of the whole city in one draw.
-- **The fall.** A tower loses its top half first, in one piece, into the emptiest street
-  that is roughly downwind, and toward the camera if it can.
+- **The fall.** A tower loses its top half first and then the rest, both torn to shreds where they
+  stand. See Torn to shreds, below.
 
 A shape has to say a few things about itself while it is being built. `tallRec(kind,num,stage)`
 hands it a record to write them in:
@@ -143,7 +144,7 @@ thumb next to the rest of the artwork." What that takes:
 - Pieces lie down flat, on the ground, and a little crooked.
 
 One building coming apart is one draw, and one more if it had a sign. Shapes with a line in `CTY_KINDS`
-come apart into a dozen pieces or so, and the pieces go after a few seconds. Landmarks and roadside stops get
+come apart into a dozen pieces or so, and the pieces break into scraps in the air or where they land. Landmarks and roadside stops get
 eighteen, which is the most there can be (`BREAK_MOST`), and theirs stay where they land. A shape is worked out ahead of time, one a frame, while the
 morning paper is up; that takes two or three thousandths of a second each.
 
@@ -153,6 +154,27 @@ A landmark that sets `runaway` on its data has a wheel that will leave it and ro
 a propeller that will take off.
 
 **Look at it before calling it done**, standing, going and gone, with its neighbours in the picture.
+
+## Torn to shreds
+
+The director, 2026-12-28: "when the skyscraper it torn apart, they break in large chunks then disappear. The
+buildings should fragment like they're being ripped apart by the wind." So nothing comes off as a block and
+nothing fades away. `[SW:VISUAL:SHRED]` needs nothing drawn for it either: it takes the same missing parts as
+Coming apart does.
+
+- **The skin.** The missing part is drawn once more and eaten away in the shader, from the top and from the side the
+  storm is on. `shredWhen` says when each spot goes. It is written twice, in the shader and in the script, and the
+  two have to agree, or scraps leave from one place and holes open in another.
+- **The bones.** Towers have floors and columns inside, made from `rec.shade`, that outlast the walls by a moment.
+- **The scraps.** One leaves from each hole as it opens, in the colour of the wall that was there. They circle
+  the storm; three in ten go up into the cloud and the rest come down and stay in the street until the storm passes over again.
+- **The pieces** of Coming apart wait until the wall round them has gone, and end as scraps. A landmark's
+  last pieces still stay where they land. Towers have none: any piece of one is too big.
+- Cars and everything marked `small` are left out.
+
+At most 900 scraps, 560 on BALANCED and 260 on LOW, in one draw; one more draw for each building while it is
+going. Over the same destruction in Grand Central that is no more draws than before, up to 8,000 more triangles and
+about half a millisecond of script a frame on a desktop.
 
 ## Rides
 
@@ -218,8 +240,8 @@ the south edge, looking north over everything.
 - **Windows that flicker.** They lie flat on their walls, and a phone cannot tell which is in
   front from 280 away. A tall county moves the camera's near limit out to .8, and windows
   stand at least .07 proud.
-- **A falling tower nobody can see.** The hole is in the towers' own material, and the best fall is
-  right beside the storm. The half that comes off gets a plain material so you can watch it land.
+- **A falling tower nobody can see.** The hole is in the towers' own material, and the best of it is
+  right beside the storm. The part that is being torn off has a material without one.
 
 ## Checking a county
 

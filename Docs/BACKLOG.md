@@ -60,6 +60,10 @@ his phone. What is queued:
   plain board. Not yet played on a phone. Grand Central is the heaviest county there
   is, at 555,000 triangles in its busiest view against a limit of 560,000: take
   something out before putting anything in.
+- [ ] **Buildings torn to shreds.** Built on `claude/buildings-shred`, 2026-12-28, waiting for the director to see
+  the clip. No building comes off in blocks or fades away any more; see "Torn to shreds" in `Docs/COUNTY_ART_KIT.md`.
+  All nine counties pass in all three storms. Not yet played on a phone: Grand Central is the one to watch,
+  with up to 8,000 more triangles while wreckage is in the air.
 - [ ] **`qa-counties` fails about one run in ten at Bayou Bend**, "the contractors gave up".
   Counted 2 of 26 before the new HUD and 3 of 27 with it, so it is a coin flip and not
   a regression. Where they build is random; the check waits five seconds for one more.

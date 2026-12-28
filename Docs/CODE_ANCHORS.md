@@ -91,6 +91,7 @@ All of these are described in `Docs/COUNTY_ART_KIT.md`.
 - `[SW:COUNTY:TALL]` — towers: the hole around the storm, the lean, the lit windows, the shadows, the fall
 - `[SW:COUNTY:SKYLINE]` — Skyline Plaza
 - `[SW:RIDES]` — fairground rides: passengers, moving parts, umbrellas, which ride has the organ
+- `[SW:VISUAL:SHRED]` — how the wind eats a building away, scrap by scrap
 - `[SW:VISUAL:BREAKUP]` — how things come apart into their own pieces, and what else each landmark and roadside stop does
 
 ### Lincoln County
