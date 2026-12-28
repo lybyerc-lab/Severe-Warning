@@ -138,7 +138,8 @@ try {
     if (measureRoadGroundAgreement().maxLiftError > 0.001 || townCars.some(car => !Number.isFinite(car.x + car.z))) throw new Error('roads');
     const barn = targets.find(t => t.meshData.lc?.[0] === 'BARN' && !t.destroyed);
     for (let stage = 1; stage <= 3; stage++) {
-      damageTarget(barn, barn.maxHealth * 0.35);
+      // A true 35% of it each time: a small storm's hits count for more, see [SW:GAMEPLAY:TOWN_STRENGTH].
+      damageTarget(barn, barn.maxHealth * 0.35 / townHit(barn));
       if (barn.meshData.base.geometry !== lcGeo(...barn.meshData.lc, stage)) throw new Error(`barn stage ${stage}`);
     }
   });

@@ -567,7 +567,8 @@ Newest first. Kept for the reasoning, not the changelog.
   who paid: EF-3 at 84 seconds in Lincoln instead of 60, and a fifth off the score, when "I can't destroy the Ferris
   wheel" was already the first thing everybody said. Seven runs each by a bot that plays like one, live against now:
   Lincoln, EF-3 at 60 seconds and 58, 54,200 points and 54,900, 285 MOO-LAH and 284; Prairie Junction, 56 and 55,
-  56,800 and 63,200, 303 and 302.
+  56,800 and 63,200, 303 and 302. It works by making a small storm's hits count for more, so a check that hits a
+  building for a share of its `maxHealth` has to divide by `townHit(target)`.
 
   *Found on the way and fixed.* A goal that asks for five vehicles can no longer come up when there
   are fewer than five left. The HUD made the browser lay out the whole page a dozen times a frame
