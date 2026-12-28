@@ -99,7 +99,7 @@ jobs:
             if(roads.maxLiftError>.001||townCars.some(c=>!Number.isFinite(c.x+c.z)))throw Error('roads');
             const t=targets.find(t=>t.meshData.lc?.[0]==='BARN'&&!t.destroyed);
             for(let i=1;i<=3;i++){
-              damageTarget(t,t.maxHealth*.35);
+              damageTarget(t,t.maxHealth*.35/townHit(t));
               if(t.meshData.base.geometry!==lcGeo(...t.meshData.lc,i))throw Error('destruction '+i)
             }
             return JSON.stringify({roads,bits:lcBits.length,destroyed:t.destroyed})
