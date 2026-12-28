@@ -6,7 +6,7 @@ jobs:
   sim:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    strategy: {fail-fast: false, matrix: {os: [macos-27, macos-26]}}
+    strategy: {fail-fast: false, matrix: {os: [xcode-27, macos-26]}}
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
