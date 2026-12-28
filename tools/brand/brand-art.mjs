@@ -76,8 +76,11 @@ export function iconForegroundSvg() {
 // The legacy icon is its own full-bleed composition: no adaptive background sits
 // behind it, so it carries the storm sky itself, and nothing crops it -- which
 // is why the mark can run larger here than in the foreground above.
-export function iconLegacySvg({ round = false } = {}) {
-  const clip = round
+// square: iPhone rounds the corners itself and paints anything transparent black.
+export function iconLegacySvg({ round = false, square = false } = {}) {
+  const clip = square
+    ? `<clipPath id="mask"><rect x="0" y="0" width="108" height="108"/></clipPath>`
+    : round
     ? `<clipPath id="mask"><circle cx="54" cy="54" r="54"/></clipPath>`
     : `<clipPath id="mask"><rect x="0" y="0" width="108" height="108" rx="16"/></clipPath>`;
   const inset = round ? 0.9 : 1;

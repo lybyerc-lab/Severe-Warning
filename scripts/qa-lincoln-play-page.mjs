@@ -1,7 +1,7 @@
 // [SW:QA:LINCOLN_PLAY_PAGE]
 // Opens the packed play page the way a phone does and plays through it: start
 // screen, morning paper, opening, skip, damage, the cow launch, evening paper, the
-// Moo-Lah shop, the next county, reload, and the #look art viewer. Moved here from the
+// Moo-Lah shop, the next county, reload, the #look art viewer, and the iPhone's Home Screen card. Moved here from the
 // lincoln-check workflow on playtest/lincoln-ef5, so the check now follows the
 // source instead of a hand-made copy.
 //
@@ -18,10 +18,12 @@ const page = await readFile(path.join(dir, 'index.html'));
 const shots = path.join(dir, 'shots');
 await mkdir(shots, { recursive: true });
 
-// Only the page itself is served. Anything else it asks for is a packing mistake.
+const icon = await readFile(path.join(dir, 'apple-touch-icon.png'));
+// Only the page and its iPhone icon are served. Anything else it asks for is a packing mistake.
 const asked = [];
 const server = http.createServer((request, response) => {
   if (request.url === '/') { response.writeHead(200, { 'Content-Type': 'text/html' }); response.end(page); return; }
+  if (request.url === '/apple-touch-icon.png') { response.writeHead(200, { 'Content-Type': 'image/png' }); response.end(icon); return; }
   asked.push(request.url); response.writeHead(404); response.end();
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -283,6 +285,37 @@ try {
   await p.reload();
   await p.waitForFunction(() => document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));
   check(!asked.filter(url => !url.includes('favicon')).length, 'the art viewer still opens at #look, and the page needs nothing beside it');
+
+  // [SW:UI:IPHONE] Chromium wearing an iPhone's name: the button, the card, and a save that makes it to the Home Screen.
+  step = 'iPhone';
+  check(await p.evaluate(() => swPhone === null && getComputedStyle(document.querySelector('.home-ask')).display === 'none'), 'nobody but an iPhone sees the iPhone button');
+  const phone = async (home, address) => {
+    const context = await browser.newContext({ viewport: { width: 874, height: home ? 402 : 334 }, screen: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' });
+    const tab = await context.newPage();
+    tab.setDefaultTimeout(120000);
+    tab.on('pageerror', error => errors.push(error.message));
+    await tab.addInitScript(home => { Object.defineProperty(navigator, 'standalone', { value: home }); delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen; }, home);
+    await tab.goto(address);
+    await tab.waitForFunction(() => document.getElementById('tvPaperHeadline')?.textContent && document.getElementById('tvStormPhoto')?.naturalWidth > 0);
+    return tab;
+  };
+  const best = 'ridge_demo_campaign_v1', tab = await phone(false, `http://127.0.0.1:${server.address().port}/`);
+  await tab.evaluate(best => localStorage.setItem(best, JSON.stringify({ schema: 1, selectedLevel: 1, unlockedLevel: 3, levels: { 'lincoln-county': { bestScore: 51234, stars: 2 } } })), best);
+  await tab.locator('.tv-broadcast-header .home-ask').tap();
+  check(await tab.evaluate(() => { const r = document.querySelector('.home-card').getBoundingClientRect(), c = document.querySelector('.home-card'); return r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight; }), 'the iPhone card fits the screen');
+  const address = tab.url();
+  await tab.context().close();
+  const friend = await phone(false, address);
+  check(await friend.evaluate(best => !location.hash && !(localStorage.getItem(best) || '').includes('51234'), best), 'a link passed to a friend does not hand over the save');
+  await friend.context().close();
+  const app = await phone(true, address);
+  check(await app.evaluate(best => !location.hash && localStorage.getItem(best).includes('51234') && !document.documentElement.classList.contains('sw-short'), best), 'the Home Screen copy starts with the save from the browser');
+  await app.evaluate(best => localStorage.setItem(best, localStorage.getItem(best).replace('51234', '61234')), best);
+  await app.goto('about:blank');
+  await app.goto(address);
+  await app.waitForFunction(() => document.getElementById('tvPaperHeadline')?.textContent);
+  check(await app.evaluate(best => localStorage.getItem(best).includes('61234'), best), 'the old save does not come back over a newer one');
+  await app.context().close();
   if (errors.length) throw new Error(errors.join(' | '));
   console.log('Lincoln play page: all good');
 } catch (error) {

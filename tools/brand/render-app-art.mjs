@@ -58,6 +58,13 @@ function sized(svg, width, height) {
 
 const written = [];
 
+// The iPhone Home Screen icon, for the web page.
+{
+  const out = 'assets/brand/apple-touch-icon.png';
+  written.push([out, 180, await render(sized(iconLegacySvg({ square: true }), 180, 180), 180, 180, out)]);
+}
+if (process.argv.includes('--iphone-only')) { await browser.close(); console.log(`Rendered ${written.at(-1)[0]}`); process.exit(0); }
+
 // Adaptive-icon foreground: 108dp canvas at each density.
 for (const [density, size] of [['mdpi', 108], ['hdpi', 162], ['xhdpi', 216], ['xxhdpi', 324], ['xxxhdpi', 432]]) {
   const out = `${RES}/mipmap-${density}/ic_launcher_foreground.png`;

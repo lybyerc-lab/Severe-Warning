@@ -9,6 +9,50 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
 <title>Severe Weather Warning v5.2.0 - Three.js Production Slice</title>
 <link rel="icon" href="data:,">
+<!-- [SW:UI:IPHONE] No iPhone browser lets a page go full screen. A page opened from the
+     Home Screen is the one thing that does, and these three lines are what it reads. No web
+     manifest on purpose: iPhone does not need one, and one would change what Android installs. -->
+<meta name="apple-mobile-web-app-title" content="Severe Weather">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<script>
+// [SW:UI:IPHONE] Runs before anything reads a save. Everywhere but an iPhone it does nothing.
+// The Home Screen copy gets storage of its own and starts empty, so the page packs the save
+// into its own address when someone asks how to add it, and the icon remembers the address.
+globalThis.swPhone = (() => {
+  const app = navigator.standalone === true, page = document.documentElement;
+  if (!/iPhone|iPod/.test(navigator.userAgent) || globalThis.Capacitor) return null;
+  page.classList.add('sw-iphone', app ? 'sw-home' : 'sw-tab');
+  const ours = /^(severe_weather_(?!qa4)|sw\.|severeWeatherHiScores$)/, done = 'severe_weather_moved_in_v1', tag = '#save=';
+  const bare = location.pathname + location.search;
+  if (location.hash.startsWith(tag)) {
+    const sent = location.hash.slice(tag.length);
+    // A browser tab throws it away: a link passed to a friend must not hand over a save.
+    try {
+      if (app && !localStorage.getItem(done)) {
+        const save = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(sent.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+        for (const [key, value] of Object.entries(save)) if (ours.test(key) && typeof value === 'string' && localStorage.getItem(key) === null) localStorage.setItem(key, value);
+        localStorage.setItem(done, '1');
+      }
+    } catch (_) {}
+    history.replaceState(null, '', bare);
+  }
+  return {
+    app,
+    // Safari says so, and so do Chrome, Firefox and Edge. The browser inside another app does not.
+    canAdd: /Safari\//.test(navigator.userAgent) && !/FBAN|FBAV|Instagram|GSA\//.test(navigator.userAgent),
+    pack() {
+      const save = {};
+      try { for (const key of Object.keys(localStorage)) if (ours.test(key)) save[key] = localStorage.getItem(key); } catch (_) {}
+      if (!Object.keys(save).length) return false;
+      const text = btoa(Array.from(new TextEncoder().encode(JSON.stringify(save)), b => String.fromCharCode(b)).join(''));
+      history.replaceState(null, '', bare + tag + text.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+      return true;
+    },
+    unpack() { if (location.hash.startsWith(tag)) history.replaceState(null, '', bare); },
+  };
+})();
+</script>
 <script>
 /* INLINED THREE.JS R128 */
 /**
@@ -1127,6 +1171,25 @@
   /* The bot harness and the QA labs drive the page directly and must never be
      answering a stand-by card instead of the game. */
   html.sw-orientation-ungated #rotateGate { display: none !important; }
+
+  /* [SW:UI:IPHONE] The button takes the coffee advert's place, and the card says how. */
+  .home-ask { display: none; min-height: 32px; padding: 0 14px; border: 0; border-radius: 5px; background: #ffcf4a; color: #14294d; font: 800 13px/1 Outfit, sans-serif; cursor: pointer; touch-action: manipulation; }
+  html.sw-tab .home-ask, html.sw-short .home-ask { display: inline-block; }
+  html.sw-tab .tv-sponsor-bug, html.sw-short .tv-sponsor-bug { display: none; }
+  html.sw-iphone .tv-screen-glass { padding-bottom: 3px; }
+  html.sw-iphone .tv-chassis-bezel { padding-bottom: max(5px, calc(env(safe-area-inset-bottom) * .6)); }
+  .rotate-gate-card .home-ask { min-height: 44px; margin-top: 14px; font-size: 15px; }
+  #homeCard { position: fixed; inset: 0; z-index: 100001; display: none; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(3, 7, 18, .9); color: #fff6e4; }
+  #homeCard.on { display: flex; }
+  .home-card { box-sizing: border-box; width: min(560px, 100%); max-height: 100%; overflow-y: auto; padding: 14px 20px 14px; border: 3px solid #ffcf4a; border-radius: 10px; background: #14294d; font: 700 15px/1.35 Outfit, sans-serif; }
+  .home-card h2 { margin: 0 0 4px; font: 400 25px/1.1 'Alfa Slab One', Outfit, serif; color: #fff; }
+  .home-card p { margin: 0; color: #b9c8e6; font-size: 14px; }
+  .home-card ol { margin: 10px 0; padding-left: 1.5em; }
+  .home-card li + li { margin-top: 5px; }
+  .home-card b { color: #ffcf4a; }
+  .home-card svg { width: 15px; height: 18px; vertical-align: -3px; fill: none; stroke: #ffcf4a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .home-card button { display: block; width: 100%; min-height: 44px; margin-top: 11px; border: 0; border-radius: 6px; background: #ffcf4a; color: #14294d; font: 800 17px/1 Outfit, sans-serif; touch-action: manipulation; }
+  html.sw-tab .home-card .for-app, html.sw-home .home-card .for-tab { display: none; }
 </style>
 <style>
 body:has(#cinematicLetterbox.active) :is(#hud,#joystickZone,.touch-controls,#districtOverlay,#easBanner){visibility:hidden!important}
@@ -1338,6 +1401,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
           <div class="tv-live-bug">
             <span class="live-dot">[LIVE]</span> LIVE ON AIR · KSWX ACTION WEATHER 8
           </div>
+          <button type="button" class="home-ask" onclick="openHomeCard()">Fill the screen</button>
           <div class="tv-sponsor-bug">
             MOO BREW COFFEE · "PROUDLY RELOCATING LIVESTOCK SINCE 1978"
           </div>
@@ -1749,7 +1813,28 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       Turn your device sideways to rejoin the storm.
     </div>
     <div class="rotate-gate-tap">TAP ANYWHERE FOR FULLSCREEN</div>
+    <button type="button" class="home-ask" onclick="openHomeCard()">Fill the screen</button>
     <div class="rotate-gate-sig">KSWX 8 &nbsp;&bull;&nbsp; SEVERE WEATHER DESK</div>
+  </div>
+</div>
+
+<!-- [SW:UI:IPHONE] -->
+<div id="homeCard" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+  <div class="home-card">
+    <h2 id="homeTitle">Fill the screen</h2>
+    <div class="for-tab">
+      <p>iPhone only does that for games opened from the Home Screen. It takes a minute, once.</p>
+      <ol>
+        <li id="homeSafari" hidden>Open this page in <b>Safari</b>. This app can’t do the rest.</li>
+        <li>Open your browser’s menu and tap <b>Share</b> <svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 13V2M4.5 5 8 1.5 11.5 5M5 8H2v10h12V8h-3"/></svg></li>
+        <li>Tap <b>Add to Home Screen</b>. If you don’t see it, tap <b>View More</b> first.</li>
+        <li>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</li>
+        <li>Play from the new <b>Severe Weather</b> icon.</li>
+      </ol>
+      <p id="homeSave"></p>
+    </div>
+    <p class="for-app">Your iPhone left a strip of the screen empty. Turn the phone upright, then sideways again, and the picture fills it.</p>
+    <button type="button" onclick="closeHomeCard()">Got it</button>
   </div>
 </div>
 
@@ -21936,6 +22021,38 @@ if (typeof rotateGateQuery.addEventListener === 'function') {
 window.addEventListener('resize', syncOrientationGate);
 syncOrientationGate();
 // [SW:UI:ORIENTATION_LOCK:END]
+
+// [SW:UI:IPHONE] --- FULL SCREEN BY WAY OF THE HOME SCREEN ---
+// The save travels in the page's address, so it is packed while the card is up and
+// stays packed afterwards: people close the card first and then go looking for Share.
+function openHomeCard() {
+  if (!swPhone) return;
+  const packed = !swPhone.app && swPhone.pack();
+  document.getElementById('homeSafari').hidden = swPhone.canAdd;
+  document.getElementById('homeSave').textContent = packed && swPhone.canAdd
+    ? 'What you have earned so far goes with it. After that the two keep separate saves, so stick with the icon.'
+    : 'The icon keeps its own save, so do this before you play.';
+  document.getElementById('homeCard').classList.add('on');
+}
+function closeHomeCard() { document.getElementById('homeCard').classList.remove('on'); }
+globalThis.openHomeCard = openHomeCard;
+globalThis.closeHomeCard = closeHomeCard;
+if (swPhone) {
+  // iPhone reports the new size late after a turn, sometimes without a resize event. iOS 27
+  // also starts a Home Screen page 59 px short when the phone is already sideways, which
+  // only turning the phone cures (WebKit bugs 336512 and 313800).
+  const settle = () => {
+    if (viewSize.w !== window.innerWidth || viewSize.h !== window.innerHeight) window.dispatchEvent(new Event('resize'));
+    const missing = Math.min(screen.width, screen.height) - window.innerHeight;
+    document.documentElement.classList.toggle('sw-short', swPhone.app && window.innerWidth > window.innerHeight && missing > 20);
+  };
+  const soon = () => { for (const wait of [0, 350, 1200]) setTimeout(settle, wait); };
+  window.addEventListener('orientationchange', soon);
+  document.addEventListener('visibilitychange', soon);
+  window.addEventListener('pageshow', soon);
+  soon();
+}
+// [SW:UI:IPHONE:END]
 
 function animate(now) {
   const minInterval=ridgePreview||isPaused||!runActive?31:(isMobileDevice?(productionQuality==='LOW'?31:15.5):0);

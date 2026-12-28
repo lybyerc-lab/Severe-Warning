@@ -244,6 +244,7 @@ assets/art/sky-prairie.webp
 assets/art/sky-rail.webp
 assets/art/storm-derecho.webp
 assets/art/storm-supercell.webp
+assets/brand/apple-touch-icon.png
 assets/models/README.md
 assets/models/bbq-grill-wreck.glb
 assets/models/bbq-grill.glb

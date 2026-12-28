@@ -163,6 +163,8 @@ for (const [packagePath, outputName] of fontFiles) {
 for (const audioFile of await readdir(sourceAudioDir)) {
   await copyFile(path.join(sourceAudioDir, audioFile), path.join(outputAudio, audioFile));
 }
+// [SW:UI:IPHONE] The Home Screen icon. iPhone only takes it from a file, never from inside the page.
+await copyFile(path.join(projectRoot, 'assets', 'brand', 'apple-touch-icon.png'), path.join(outputDir, 'apple-touch-icon.png'));
 await cp(modernDistDir, outputModern, { recursive: true });
 
 // [SW:BUILD:MODELS]
