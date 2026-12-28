@@ -453,6 +453,59 @@ add('sip_1', shape(highpass(take('coffee', { to: 1.6, speed: 0.86 }), 120), [[0,
   add('click_1', tick, 0.13);
 }
 
+// ---- the fair ----
+// The band organ on the carousel, worked out pipe by pipe. The waltz was written for this game: nobody
+// recorded it and nobody else has it. It is kept to one tune because one tune is what a fairground has.
+// The game plays it faster as a ride speeds up, so it goes sharp too, the way the real ones do.
+{
+  const beat = 60 / 168, bars = 24, size = samples(bars * 3 * beat), out = new Float64Array(size), chiff = new Float64Array(samples(0.03));
+  for (let i = 0; i < chiff.length; i++) chiff[i] = (random() * 2 - 1) * Math.exp(-i / rate / 0.007);
+  const steps = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const hz = note => 440 * 2 ** ((steps[note[0]] + (note.includes('b') ? -1 : note.includes('#') ? 1 : 0) + 12 * Number(note.slice(-1)) - 57) / 12);
+  // One pipe, blown for a while. Whatever is still sounding at the end of the loop goes round to the start of it.
+  const pipe = (pitch, at, beats, amount, stops, { attack = 0.012, release = 0.045, breath = 0.05, shake = 0.004 } = {}) => {
+    const start = Math.round(at * beat * rate), held = samples(beats * beat), tail = samples(release);
+    for (let i = 0; i < held + tail; i++) {
+      const t = i / rate, open = Math.min(1, t / attack) * (i > held ? 1 - (i - held) / tail : 1), turn = 2 * Math.PI * pitch * (t + shake / 35 * Math.sin(2 * Math.PI * 5.6 * t));
+      let v = 0; for (const [of, much] of stops) v += much * Math.sin(of * turn);
+      out[(start + i) % size] += amount * (v * open + (i < chiff.length ? chiff[i] * breath : 0));
+    }
+  };
+  const bell = (pitch, at, amount) => {
+    const start = Math.round(at * beat * rate);
+    for (let i = 0; i < samples(0.9); i++) { const t = i / rate; out[(start + i) % size] += amount * (Math.sin(2 * Math.PI * pitch * t) * Math.exp(-t * 5) + 0.45 * Math.sin(2 * Math.PI * pitch * 2.76 * t) * Math.exp(-t * 11) + 0.2 * Math.sin(2 * Math.PI * pitch * 5.4 * t) * Math.exp(-t * 24)); }
+  };
+  const drum = (signal, at, amount) => { const start = Math.round(at * beat * rate); for (let i = 0; i < signal.length; i++) out[(start + i) % size] += signal[i] * amount; };
+  const flute = [[1, 1], [2, 0.44], [3, 0.24], [4, 0.12], [5, 0.06]], reed = [[1, 0.55], [2, 0.8], [3, 0.7], [4, 0.5], [5, 0.32], [6, 0.2], [7, 0.12]], stopped = [[1, 1], [2, 0.12], [3, 0.42], [5, 0.16]], chord = [[1, 1], [2, 0.36], [3, 0.2], [4, 0.07]];
+  // Written out by the bar. A tilde is a note the player cannot leave alone.
+  const tune = `C6 1 B5 .5 C6 .5 A5 1|F5 1.5 G5 .5 A5 1|Bb5 1 A5 .5 Bb5 .5 G5 1|E5~ 2 C5 1|D5 .5 E5 .5 F5 .5 G5 .5 A5 .5 B5 .5|C6 1 E6 1 D6 1|C6 1 A5 .5 C6 .5 F6 1|C6~ 2 - 1
+    |C6 1 B5 .5 C6 .5 A5 1|Eb6 1.5 D6 .5 C6 1|D6 1 C#6 .5 D6 .5 Bb5 1|Db6 1.5 C6 .5 Bb5 1|A5 1 C6 1 F6 1|E6 .5 D6 .5 C6 .5 Bb5 .5 G5 .5 E5 .5|F5 1 A5 .5 C6 .5 F6 1|F5 1 - 1 A5 .5 C6 .5
+    |D6~ 2 F6 1|D6 1 C6 1 Bb5 1|C6~ 2 A5 1|F5 2 - 1|Bb5 1 D6 1 G6 1|F6 .5 E6 .5 D6 .5 C6 .5 Bb5 .5 G5 .5|A5 1 C6 1 A5 1|G5 1 E5 .5 G5 .5 Bb5 1`;
+  const under = '-|-|-|-|-|-|-|-|A4 3|C5 3|Bb4 2 D5 1|Db5 3|C5 3|Bb4 1 C5 1 Bb4 1|A4 3|A4 1|F4 1 Bb4 1 D5 1|F5 3|A4 1 C5 1 F5 1|A4 2|G4 2 Bb4 1|Bb4 3|C5 3|E4 1 G4 1 Bb4 1';
+  const chords = { F: ['C4', 'F4', 'A4'], C: ['Bb3', 'E4', 'G4'], S: ['C4', 'Eb4', 'A4'], B: ['Bb3', 'D4', 'F4'], M: ['Bb3', 'Db4', 'F4'], G: ['Bb3', 'D4', 'G4'] };
+  const roots = { F: ['F2', 'C3'], C: ['C3', 'G2'], S: ['F2', 'C3'], B: ['Bb2', 'F2'], M: ['Bb2', 'F2'], G: ['G2', 'D3'] };
+  const each = (part, play) => part.split('|').forEach((bar, n) => { let at = n * 3; const words = bar.trim().split(/\s+/); for (let i = 0; i + 1 < words.length; i += 2) { const long = Number(words[i + 1]); if (words[i] !== '-') play(words[i], at, long, n); at += long; } });
+  each(tune, (word, at, long, bar) => {
+    const note = word.replace('~', ''), pitch = hz(note), notes = [];
+    if (word.includes('~')) for (let k = 0; k < long * 4; k++) notes.push([k % 2 ? pitch * 2 ** ((note[0] === 'E' ? 1 : 2) / 12) : pitch, at + k / 4, 0.25]); else notes.push([pitch, at, long * 0.9]);
+    for (const [f, when, held] of notes) { pipe(f, when, held, 0.5, flute); pipe(f * 2 ** (8 / 1200), when, held, 0.3, flute, { breath: 0 }); pipe(f * 2, when, held, 0.13, chord, { breath: 0.1 }); }
+    if (at % 3 === 0 || bar > 15) bell(pitch * 2, at, 0.3);
+  });
+  each(under, (note, at, long) => pipe(hz(note), at, long * 0.94, 0.17, reed, { attack: 0.03, release: 0.07 }));
+  const boom = thump(0.2, 92, 52, 15), hiss = highpass(Float64Array.from({ length: samples(0.26) }, () => random() * 2 - 1), 5200), rattle = bandpass(Float64Array.from({ length: samples(0.11) }, () => random() * 2 - 1), 2100, 0.6);
+  const cymbal = gainBy(hiss, t => Math.exp(-t * 19)), snare = gainBy(rattle, t => Math.exp(-t * 42));
+  [...'FFCCCCFFFSBMFCFFBBFFGCFC'].forEach((name, bar) => {
+    const at = bar * 3, low = hz(roots[name][bar % 2]);
+    pipe(low, at, 0.8, 0.34, stopped, { attack: 0.02 }); pipe(low * 2, at, 0.7, 0.24, stopped);
+    for (const when of [1, 2]) { for (const note of chords[name]) pipe(hz(note), at + when, 0.36, 0.17, chord, { attack: 0.008, release: 0.03 }); drum(snare, at + when, 0.24); }
+    drum(boom, at, 0.4); drum(cymbal, at, bar % 8 ? 0.1 : 0.2);
+    if (bar % 8 === 7) for (let k = 0; k < 8; k++) drum(snare, at + 1 + k / 4, 0.1 + k * 0.03);
+  });
+  // A wooden front with a tent behind it.
+  const front = round(out, s => { const near = lowpass(highpass(s, 170), 7400); return mix([[near, 1], [bandpass(near, 1900, 0.6), 0.45], [near, 0.2, 0.031], [lowpass(near, 3200), 0.16, 0.052], [lowpass(near, 2400), 0.1, 0.089]], s.length / rate); });
+  addLoop('music_fairground', round(front, s => press(s, { over: 0.2, ratio: 2 })), 0.17);
+}
+
 // -------------------------------------------------------------- one long file
 // It opens with a tick at a known time. The play page carries this as an MP3, decoders
 // disagree about how much silence they leave in front of one, and the game measures
@@ -496,6 +549,7 @@ layers and levels them into the game's one sound file.
 
 ${catalogue.recordings.map(credit).join('\n')}
 
-The low thumps, the button click and the till bell are worked out by the same script.
+The low thumps, the button click, the till bell and the fairground waltz
+(\`music_fairground\`) are worked out by the same script. The waltz is an original tune.
 `, 'utf8');
 console.log(`Built ${clips.size} storm sounds from ${files.size} recordings: ${(sprite.length / rate).toFixed(1)} s, ${(wav.length / 1048576).toFixed(2)} MiB.`);

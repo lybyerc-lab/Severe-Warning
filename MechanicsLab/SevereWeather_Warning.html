@@ -3077,11 +3077,30 @@ function playStormLoop(name, initialGain = 0, bus = 'ambience') {
     return side;
   });
   const source = { stop: at => heard.forEach(side => side.stop(at)) };
-  const voice = { name, bus, trigger: 'loop-start', source, gainNode, priority: 9, gain: initialGain, pan: 0, targetGain: initialGain, startedAt: audioCtx.currentTime, endTime: Infinity, loop: true, ended: false };
+  const voice = { name, bus, trigger: 'loop-start', source, sides: heard, gainNode, priority: 9, gain: initialGain, pan: 0, targetGain: initialGain, startedAt: audioCtx.currentTime, endTime: Infinity, loop: true, ended: false };
   ambientAudioLoops.set(name, voice);
   activeAudioVoices.push(voice);
   recordAudioEvent({ clip: name, trigger: 'loop-start', gain: initialGain, pan: 0, bus, status: 'played' });
   return voice;
+}
+
+// [SW:AUDIO:RIDE_ORGAN] The band organ at the fair, wherever the nearest ride still standing is. It runs
+// at the speed the ride does, so a storm close by makes it faster and sharper, and when the ride goes it
+// does what they all do when somebody trips over the plug. ridesTune() in [SW:RIDES] decides; this plays it.
+const RIDE_ORGAN = 'music_fairground';
+function playRideOrgan(gain, speed, pan, slow) {
+  let voice = ambientAudioLoops.get(RIDE_ORGAN);
+  if (!voice) {
+    if (gain < 0.004 || !(voice = playStormLoop(RIDE_ORGAN, 0, 'music'))) return;
+    if (typeof audioCtx.createStereoPanner === 'function') {
+      voice.panNode = audioCtx.createStereoPanner();
+      voice.gainNode.disconnect(); voice.gainNode.connect(voice.panNode); voice.panNode.connect(resolveAudioOutputBus('music'));
+    }
+  }
+  const now = audioCtx.currentTime;
+  if (Math.abs(speed - (voice.speed ?? 1)) > 0.004) { voice.speed = speed; voice.sides.forEach(side => { side.playbackRate.cancelScheduledValues(now); side.playbackRate.setTargetAtTime(speed, now, slow); }); }
+  if (voice.panNode && Math.abs(pan - voice.pan) > 0.02) { voice.pan = pan; voice.panNode.pan.setTargetAtTime(pan, now, 0.15); }
+  setAmbientLoopGain(RIDE_ORGAN, gain, slow);
 }
 
 // Only this storm's layers run. Picking another one lets the old ones die away.
@@ -3135,8 +3154,11 @@ function updateStormSoundscape(speed, efMultiplier) {
   });
   if (currentStorm === 'tornado') setAmbientLoopGain('loop_pull_suction', pullActive ? 0.34 + intensity * 0.12 : 0);
   const comboHeat = audible ? THREE.MathUtils.clamp((comboMultiplier - 1) / 2.5, 0, 1) : 0;
-  setAmbientLoopGain('music_drive_low', audible ? 0.22 + intensity * 0.06 : 0, 0.24);
-  setAmbientLoopGain('music_drive_high', audible ? Math.max(0, comboHeat - 0.18) * 0.24 + intensity * 0.04 : 0, 0.20);
+  // Two tunes at once is a mistake even at a fair, so the storm's own steps back from the organ's.
+  const organ = ridesTune(), room = 1 - Math.min(0.8, organ.gain * 2.2);
+  playRideOrgan(audible ? organ.gain : 0, organ.speed, organ.pan, organ.slow);
+  setAmbientLoopGain('music_drive_low', audible ? (0.22 + intensity * 0.06) * room : 0, 0.24);
+  setAmbientLoopGain('music_drive_high', audible ? (Math.max(0, comboHeat - 0.18) * 0.24 + intensity * 0.04) * room : 0, 0.20);
   const effectActivity = activeVoiceCount('effects');
   if (!qaSoloBus && effectsGain) {
     const effectsTarget = effectActivity >= 5 ? 0.54 : (effectActivity >= 3 ? 0.61 : AUDIO_BUS_BASE_GAINS.effects);
@@ -7623,7 +7645,7 @@ LC_SIGNS.FOODCART=()=>[{w:4.9,h:1.05,x:0,y:4.5,z:1.05,draw:lcBoard('#c8392a','#f
 LC_SIGNS.COFFEE=()=>[{w:2.9,h:1.02,x:0,y:5.3,z:1.71,draw:lcBoard('#8c2f1b','#fff0d2',[['MOO BREW',52,60]])},{w:4.9,h:.62,x:0,y:3.8,z:2.18,draw:lcBoard('#3a2a22','#ffd25a',[['EXPRESS  •  NO LID, NO REFUND',54,58]])}];
 const LC_PROPS={trampoline:['TRAMPOLINE','#2f7fb5',3.2],flamingo:['FLAMINGO','#f27a9b',3.6],mailbox:['MAILDROP','#2f64a3',2],grill:['COOKOUT','#c8402f',4.4],billboard:['BILLBOARD','#7c4d28',5.6],coffee:['COFFEE','#8c2f1b',3.6],mascot:['MASCOT','#2f4f8a',2.6],carts:['CARTS','#b9c3c4',3.8],ferris:['FERRIS','#d8402c',7],carousel:['CAROUSEL','#c8402f',7],foodcart:['FOODCART','#c8402f',3.4],corndog:['CORNDOG','#cf8f34',2.4],porta:['PORTA','#2f8d8b',3.8]};
 function lcProp(kind){
- const [id,color,footprint,board=id]=LC_PROPS[kind],group=new THREE.Group(),q=Math.PI/2;group.add(lcKitMesh(id));
+ const [id,color,footprint,board=id,more]=LC_PROPS[kind],group=new THREE.Group(),q=Math.PI/2;group.add(lcKitMesh(id));if(more)more(group);
  if(LC_SIGNS[board])group.add(lcSignMesh(board));
  const words={mailbox:[['OUTGOING MAIL',1.5,.34,0,2.26,.82]],mascot:[['RE-ELECT THE MAYOR',3.8,.62,0,1.62,2],['FULL OF HOT AIR',3.8,.5,0,1.02,2]],carts:[['CART RETURN',3.2,.8,-3.29,3.5,0,q],['CART RETURN',3.2,.8,-3.51,3.5,0,-q]],ferris:[['TICKETS',1.6,.4,4.2,2.75,3.36],['NO COWS ON RIDE',3,.5,-1.4,1.9,3.4]],corndog:[["WORLD'S LARGEST CORN DOG",3.2,.62,0,1.12,2,0,-.2]],foodcart:[['MENU',1.1,.4,2.2,3.3,1.5],['HOT',.8,.3,-2.5,2.9,1.49]],porta:[['OCCUPIED',.8,.2,0,2.7,1.09,.05]],coffee:[['MENU',1.2,.36,-2.76,3,.3,-q]]}[kind];
  if(words)group.add(lcDecals(words));
@@ -7691,7 +7713,6 @@ function lcLifeTick(dt){
  for(const p of comedyProps){
   if(p.destroyed)continue;const u=p.meshData.group.userData;
   if(u.sway){const g=p.meshData.group,near=Math.max(0,1-Math.hypot(p.x-storm.pos.x,p.z-storm.pos.z)/90);g.rotation.z=Math.sin(L.t*2.1)*(.05+.16*near);g.rotation.x=Math.cos(L.t*1.7)*(.03+.1*near)}
-  if(u.cars){const a=u.wheelRotor.rotation.z;for(let k=0;k<10;k++){const b=a+k*Math.PI/5;q.position.set(Math.cos(b)*6.3,8.2+Math.sin(b)*6.3,0);q.rotation.set(0,0,Math.sin(L.t*1.6+k)*.06);q.scale.setScalar(1);q.updateMatrix();u.cars.setMatrixAt(k,q.matrix)}u.cars.instanceMatrix.needsUpdate=true}
  }
  // Lamps go out when the storm takes them.
  const set=streetPropSets.find(s=>s.name==='street-lamp');let dirty=false;
@@ -9179,8 +9200,10 @@ Object.assign(LC_MORE,{
   for(const z of [-.99,.99]){B(s,-.7,5.6,z,1.5,.16,.06,0,0,.5);B(s,-.7,4.9,z,1.5,.16,.06,0,0,-.5);B(s,-.7,4.2,z,1.5,.16,.06,0,0,.5);B(s,1.6,2.4,z*1.02,1.6,.14,.06,0,0,-.3)}P(new THREE.TorusGeometry(.62,.1,4,10),0xe0b04a,-2.1,2.3,0,1,1,1,0,0,0);B(0xc23a2b,-.7,9.6,0,6,1.7,.3);for(const e of [-1,1])D(d,-.7+e*2,8.4,0,.1,.1,1.4,6)
  },
  PJSCORE({B,D}){B(0x5d4030,-4.6,3,0,.5,6,.5);B(0x5d4030,4.6,3,0,.5,6,.5);B(0x1f4a3a,0,6.2,0,12,5.4,.6);B(0xffebbb,0,8.98,0,12.6,.34,.9);B(0xffebbb,0,3.44,0,12.6,.34,.9);for(let k=0;k<7;k++)D(0xffd98a,-5.4+k*1.8,9.4,0,.24,.24,.4,8);for(const e of [-1,1])B(0xc23a2b,e*6.3,6.2,0,.4,5.4,.9)},
- PJBULL({B,D,P,R}){
-  const c=0x3a2620,h=0xf0e2c2;D(0xb9b09c,0,.4,0,2.6,2.8,.8,14);D(0xc23a2b,0,1.3,0,.5,.7,1.2,10);R(c,0,3.6,0,2.4,1.4,1.25);R(c,1.5,4.2,0,1.5,1.5,1.3);R(c,2.9,3.5,0,1,.9,.8);R(0x6b4a3a,3.7,3.2,0,.5,.5,.56);for(const z of [-1,1]){B(h,2.9,4.5,z*1.2,.24,.24,1.5,z*-.3);B(h,2.9,5,z*1.9,.2,.9,.2);for(const x of [-1.6,1.5])B(c,x,1.9,z*.7,.5,2.2,.5)}B(c,-2.6,4.2,0,.2,2,.2,0,0,.7);R(c,-3.3,5,0,.35,.4,.35);B(0xe0b04a,1.4,4.9,0,1.7,.5,2.7)
+ PJBULL({D,P}){D(0xb9b09c,0,.4,0,2.6,2.8,.8,14);D(0xc23a2b,0,1.5,0,.5,.8,1.6,10);for(let k=0;k<10;k++){const a=k*.628;P(new THREE.SphereGeometry(1,7,5),k%2?0xc23a2b:0xf0e2c2,Math.cos(a)*3.5,.5,Math.sin(a)*3.5,1.2,.62,.9,0,-a+1.57,0)}},
+ // The half that moves. It turns about its own middle, as does the rider.
+ PJBULLB({B,R}){
+  const c=0x3a2620,h=0xf0e2c2;R(c,0,1.2,0,2.4,1.4,1.25);R(c,1.5,1.8,0,1.5,1.5,1.3);R(c,2.9,1.1,0,1,.9,.8);R(0x6b4a3a,3.7,.8,0,.5,.5,.56);for(const z of [-1,1]){B(h,2.9,2.1,z*1.2,.24,.24,1.5,z*-.3);B(h,2.9,2.6,z*1.9,.2,.9,.2);for(const x of [-1.6,1.5])B(c,x,-.2,z*.7,.5,1.7,.5)}B(c,-2.6,1.8,0,.2,2,.2,0,0,.7);R(c,-3.3,2.6,0,.35,.4,.35);B(0xe0b04a,-.2,2.5,0,1.5,.3,1.7);B(0xe0b04a,1.1,2.9,0,.24,.9,.7)
  },
  PJWAGON({B,D,P}){
   const w=0x99643b,wh=(x,z)=>{P(new THREE.TorusGeometry(.95,.12,5,16),0x5d3a22,x,1.05,z,1,1,1);for(let k=0;k<4;k++)B(0x7a4c2c,x,1.05,z,1.8,.1,.1,0,0,k*.785)};for(const z of [-1.2,1.2]){wh(-1.7,z);wh(1.7,z)}
@@ -9202,7 +9225,7 @@ Object.assign(LC_SIGNS,{
  PJSCORE:()=>[{w:11.4,h:5,x:0,y:6.2,z:.33,draw:lcBoard('#173a2d','#ffd98a',[['JUNCTION RODEO',17,17,'#fff0d2'],['RIDERS 0',45,24],['WIND 1',74,24]],null,'#fff0d2')},{w:11.4,h:5,x:0,y:6.2,z:-.33,ry:Math.PI,draw:lcBoard('#173a2d','#ffd98a',[['JUNCTION RODEO',50,20]])}],
  PJGATE:()=>[{w:9.2,h:1.4,x:0,y:5.2,z:.17,draw:lcBoard('#9c4a22','#fff0d2',[['RODEO GROUNDS',54,66]],'#3f1a08')}]
 });
-Object.assign(LC_PROPS,{pjboard:['BILLBOARD','#7c4d28',5.6,'PJBOARD'],boot:['PJBOOT','#9c4a22',4],scoreboard:['PJSCORE','#1f4a3a',7],bull:['PJBULL','#3a2620',4.4],wagon:['PJWAGON','#99643b',4]});
+Object.assign(LC_PROPS,{pjboard:['BILLBOARD','#7c4d28',5.6,'PJBOARD'],boot:['PJBOOT','#9c4a22',4],scoreboard:['PJSCORE','#1f4a3a',7],bull:['PJBULL','#3a2620',4.4,,g=>{g.userData.buck=lcKitMesh('PJBULLB');g.add(g.userData.buck)}],wagon:['PJWAGON','#99643b',4]});
 const PJ_NAMES=[['THE LAST SPIKE','SALOON'],['FEED & SEED','MOSTLY FEED'],['JUNCTION HOTEL','TRAINS INCLUDED'],['BOOTS & HATS','BOTH KINDS'],['BARBER & DENTIST','ONE VISIT DOES IT'],['LAND OFFICE','NOW WITH LESS LAND'],['DRY GOODS','STILL DRY'],['CHUCKWAGON CAFE','PIE UNTIL IT GOES'],['PRAIRIE BANK','FAIRLY SECURE'],['TELEGRAPH','AND WI-FI'],['HARDWARE','AND HARDER WARE'],['DAILY CROSSWIND','ALL THE NEWS BY AIR']];
 LC_SIGNS.PJSHOP=(s,num)=>{const q=PJ_SHOPS[num%5],[a,b]=PJ_NAMES[num],y=q.h+.3+q.q*.5+(q.top==='step'?.25:0);return [{w:10.4,h:1.95,x:0,y,z:6.52,draw:lcBoard(q.sign[1],q.sign[2],[[a,40,a.length>13?50:58],[b,82,22]],null,q.sign[2])}]};
 const PJ_RAIL=-94,PJ_SIDING=-100.5,PJ_FIELDS=[[-280,-200],[-280,40],[-280,200],[-200,-280],[40,-280],[200,-280],[280,-200],[280,40],[280,200],[-120,280],[40,280],[200,280]];
@@ -9842,6 +9865,7 @@ COUNTY_KITS[2]={
  boxes:[[94,-165.4,0],[176,-165.4,0],[32,-87.2,0],[192,-87.2,0],[30,-8,0],[110,-8,0],[192,-8,0],[-50,8.8,0],[-29,8.8,0],[-49,88.8,0],[-179,165.4,0],[-182,73.6,Math.PI]],
  poles:[...[-300,-260,-220,-180,-140,-100,-60,-20,20,60,100,140,180,220,260,300].flatMap(x=>[[x,-166.6],[x,166.6]]),...[-300,-260,-220,-180,-140,-60,-20,20,60,100,140,180,220,260,300].map(x=>[x,-72.2]),...[-300,-260,-220,-180,-140,-60,-20,20,60,100,140,180,220,260,300].map(x=>[x,87.9])],
  herd(i){if(i===0)return [-84+2,62];const a=i*2.4;if(i<7)return [204+17*Math.cos(a),-31+5*Math.sin(a)];if(i<11)return [58+6*Math.cos(a),137+6*Math.sin(a*1.3)];return [[-50,206],[-34,207],[-60,204],[-262,60],[-284,40],[268,60],[286,-30]][i%7]},
+ aboard(add){const a=this.live&&this.live.air;if(a)add({name:'BALLOON',seats:()=>[{on:a,m:rideAt(0,-.3,.1,0,.8)}]},a.position,()=>a.visible)},
  landmark(kind){
   if(kind==='silo-bank')return lcBigModel('GBSILO',0,'#d9cdb4');
   const d=lcBigModel('GBFOUNDRY',0,'#b25a3c'),m=new THREE.Points(gbGlow.g,gbGlow.m);m.frustumCulled=false;d.group.add(m);d.spin=[{mesh:m,axis:'y',speed:0}];return d
@@ -9934,7 +9958,7 @@ Object.assign(CTY_KINDS,{
  SFSWING:{hp:190,pts:155,foot:15,made:'carnival',shop:true,color:'#2fa89e',bits:[0x2fa89e,0xfff2dc,0xffc53a],extra(d){const m=lcKitMesh('SFSWINGR');d.group.add(m);d.spin=[{mesh:m,axis:'y',speed:.75,near:2.2,until:1}]}},
  SFCHURN:{hp:175,pts:140,foot:14,made:'carnival',shop:true,color:'#4a98dd',bits:[0x4a98dd,0xfff2dc,0xb3bac8],extra(d){const m=lcKitMesh('SFPAILS');d.group.add(m);d.spin=[{mesh:m,axis:'y',speed:-.6,near:2.4,until:1}]}},
  SFBOAT:{name:'THE GRAVY BOAT',news:[64,'Gravy Boat Finally Leaves Table','The Gravy Boat, which had only ever gone back and forth.','the Gravy Boat'],hp:195,pts:155,foot:16,made:'metal',shop:true,color:'#f6f0f8',bits:[0xf6f0f8,0x4a78c8,0xffc53a],extra(d){const m=lcKitMesh('SFHULL');m.position.y=13.4;d.group.add(m);d.spin=[{mesh:m,axis:'z',sway:.62,speed:1.25,until:2}]}},
- SFBUMP:{hp:185,pts:140,foot:20,made:'metal',shop:true,color:'#f58a32',bits:[0xf58a32,0x4a98dd,0xfff2dc]},
+ SFBUMP:{hp:185,pts:140,foot:20,made:'metal',shop:true,color:'#f58a32',bits:[0xf58a32,0x4a98dd,0xfff2dc],extra(d){const m=new THREE.InstancedMesh(lcGeo('FTRACTOR',0),lcManyTinted,7);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(21),3);[SF.red,SF.lime,SF.blue,SF.pink,SF.gold,SF.teal,SF.violet].forEach((c,k)=>m.setColorAt(k,new THREE.Color(c)));m.frustumCulled=false;m.castShadow=true;d.group.add(m);d.tractors=m;d.spin=[{mesh:m,axis:'y',speed:0,until:1}]}},
  SFSLIDE:{hp:165,pts:130,foot:14,made:'wood',color:'#ffc53a',bits:[0xffc53a,0xe2432f,0x4a98dd]},
  SFFUN:{name:'THE WOBBLE HOUSE',news:[60,'Wobble House Stops Pretending','The Wobble House, no longer an illusion.','the Wobble House'],hp:205,pts:155,foot:17,made:'wood',shop:true,color:'#f0588e',bits:[0xf0588e,0xffc53a,0x2fa89e],extra(d){const m=lcKitMesh('SFSPIRAL');m.position.set(5.2,8.9,5.86);d.group.add(m);d.spin=[{mesh:m,axis:'z',speed:-1.1,until:1}]}},
  SFSPOOK:{name:'THE HAUNTED BARN',news:[60,'Haunted Barn Vacated by Ghosts','The Haunted Barn. Something in there is finally scared.','the Haunted Barn'],hp:205,pts:155,foot:16,made:'wood',shop:true,color:'#5b4384',bits:[0x5b4384,0x3a2c56,0x9acb4a]},
@@ -9988,7 +10012,7 @@ LC_SIGNS.SFDROP=()=>[{w:6,h:1.6,x:0,y:3.5,z:4.5,draw:lcBoard('#3c2380','#ffe27a'
 LC_SIGNS.SFSWING=()=>[{w:6.4,h:1.4,x:0,y:2.7,z:7.66,draw:lcBoard('#0f5a54','#fff2dc',[['CROSSWIND SWINGS',54,50]],null,'#ffc53a')}];
 LC_SIGNS.SFCHURN=()=>[{w:6.4,h:1.5,x:0,y:2.8,z:8.2,draw:lcBoard('#17406e','#fff2dc',[['THE CHURN',42,62],['KEEP LID ON',84,24,'#ffe27a']],null,'#ffc53a')}];
 LC_SIGNS.SFBOAT=()=>[{w:8,h:1.7,x:0,y:3.2,z:4.7,draw:lcBoard('#24407e','#ffffff',[['THE GRAVY BOAT',40,54],['PASS TO THE LEFT. THEN RIGHT.',82,22,'#ffe27a']],null,'#ffc53a')}];
-LC_SIGNS.SFBUMP=()=>[{w:15,h:1.9,x:0,y:6.7,z:7.3,draw:lcBoard('#9c3c0c','#fff2dc',[['BUMPER TRACTORS',38,58],['PLEASE BUMP RESPONSIBLY',82,25,'#ffe27a']],null,'#ffc53a')}];
+LC_SIGNS.SFBUMP=()=>[{w:14.6,h:1.6,x:0,y:5.66,z:7.62,draw:lcBoard('#9c3c0c','#fff2dc',[['BUMPER TRACTORS',38,58],['PLEASE BUMP RESPONSIBLY',82,25,'#ffe27a']],null,'#ffc53a')}];
 LC_SIGNS.SFFUN=()=>[{w:9,h:2,x:-2.4,y:7.1,z:5.95,draw:lcBoard('#2b1a4e','#ffd25a',[['WOBBLE HOUSE',40,60],['LEVEL FLOORS SOLD SEPARATELY',82,22,'#ff9ac0']],null,'#ff9ac0')}];
 LC_SIGNS.SFSPOOK=()=>[{w:8.4,h:1.9,x:0,y:7,z:6.6,draw:lcBoard('#1a1030','#a8f06a',[['HAUNTED BARN',40,60],['MOO-AHAHAHA',82,28,'#e0b0ff']],null,'#a8f06a')}];
 const SF_HALLS=[['HALL OF AGRICULTURE','IT ALL GROWS BACK','#1f4f3a'],['HOME ARTS','QUILTS, JAMS, GRUDGES','#7a2450'],['GRAND CHAMPION HALL','RIBBONS HELD ON BY HOPE','#1f3a78'],['MACHINERY HALL','STARTS EVERY TIME','#7a3a12'],['HALL OF TOMORROW','OPENS YESTERDAY','#3c2380']];
@@ -10104,7 +10128,7 @@ Object.assign(LC_MORE,{
   B(0x0c3a36,0,2.7,7.5,6.8,1.7,.24);if(stage===1){const q=.5;for(let k=0;k<9;k++)B(SF.steel,Math.cos(k*.7)*3.6,12.6,Math.sin(k*.7)*3.6,7,.16,.16,0,-k*.7,-.1);lcTent(P,1.2,13.6,.6,5.4,1.8,12,SF.teal,SF.cream)}if(stage===2){lcTent(P,3.4,2.6,2.6,6,2.2,14,SF.teal,SF.cream);B(SF.steel,-3,4,0,9,.2,.2,0,.4,.5)}
  },
  // The top that turns, chairs flung wide.
- SFSWINGR({B,D,F,P}){lcTent(P,0,14.6,0,7,2.6,16,SF.teal,SF.cream);sfSkirt(B,0,13,0,6.9,16,SF.cream,SF.teal,.9);D(SF.gold,0,16.2,0,.3,.7,1,10);F(SF.pink,0,17.1,0,.6,.6,.6);D(SF.gold,0,12.6,0,6.6,2.4,.8,16);for(let k=0;k<16;k++){const q=k*Math.PI/8,r0=6.2,r1=9.7,y0=12.7,y1=6.6,c=Math.cos(q),s=Math.sin(q),len=Math.hypot(r1-r0,y0-y1);for(const e of [-.32,.32])B(0xd8dbe6,c*(r0+r1)/2-s*e,(y0+y1)/2,s*(r0+r1)/2+c*e,.07,len,.07,0,-q,Math.atan2(r1-r0,y0-y1));B([SF.pink,SF.gold,SF.blue,SF.orange][k%4],c*r1,y1-.2,s*r1,.9,.2,.9,0,-q,.4);B([SF.pink,SF.gold,SF.blue,SF.orange][k%4],c*(r1+.42),y1+.3,s*(r1+.42),.16,.9,.9,0,-q,.4)}},
+ SFSWINGR({B,D,F,P}){lcTent(P,0,14.6,0,7,2.6,16,SF.teal,SF.cream);sfSkirt(B,0,13,0,6.9,16,SF.cream,SF.teal,.9);D(SF.gold,0,16.2,0,.3,.7,1,10);F(SF.pink,0,17.1,0,.6,.6,.6);D(SF.gold,0,12.6,0,6.6,2.4,.8,16);for(let k=0;k<16;k++){const q=k*Math.PI/8,r0=6.2,r1=9.7,y0=12.7,y1=6.6,c=Math.cos(q),s=Math.sin(q),len=Math.hypot(r1-r0,y0-y1);for(const e of [-.32,.32])B(0xd8dbe6,c*(r0+r1)/2-s*e,(y0+y1)/2,s*(r0+r1)/2+c*e,.07,len,.07,0,-q,Math.atan2(r1-r0,y0-y1));B([SF.pink,SF.gold,SF.blue,SF.orange][k%4],c*r1,y1-.2,s*r1,.9,.2,.9,0,-q,.4);B([SF.pink,SF.gold,SF.blue,SF.orange][k%4],c*r1-s*.42,y1+.3,s*r1+c*.42,.9,.9,.16,0,-q,.4)}},
  SFCHURN(K,i,stage){
   const {B,D,F,P}=K;if(stage===3){sfFallen(K,14,14,SF.blue,SF.cream,3,12);for(let k=0;k<4;k++)D([SF.steel,SF.pink,SF.gold,SF.teal][k],(k-1.5)*3,1,(k%2)*4-2,1.5,1.2,1.6,12);return}
   D(0x6d6478,0,.24,0,8,8.2,.48,22);D(SF.blue,0,.5,0,7.8,7.9,.24,22);for(let k=0;k<20;k++){const q=k*Math.PI/10;if(k===5||k===4)continue;B(k%2?SF.cream:SF.blue,Math.cos(q)*7.8,1.3,Math.sin(q)*7.8,.16,1,2.3,0,-q,0)}B(0x0f2c50,0,2.8,8.06,6.8,1.8,.24);for(const s of [-1,1])D(SF.gold,s*3.5,2,8.06,.2,.24,3.4,8);
@@ -10124,10 +10148,10 @@ Object.assign(LC_MORE,{
  SFBUMP(K,i,stage){
   const {B,D,P,F}=K,o=SF.orange;if(stage===3){sfFallen(K,19,13,o,SF.blue,9,18);for(let k=0;k<3;k++)B([SF.red,SF.lime,SF.blue][k],k*5-5,.9,k%2*4-2,2.2,1,1.5,.2,k,.1);return}
   B(0x4c4660,0,.3,0,20,.6,14);B(0x35304a,0,.66,0,19,.14,13);for(let k=0;k<10;k++)for(const z of [-6.9,6.9])B(k%2?SF.gold:0x2a2030,-9+k*2,.9,z,2,.7,.3);for(let k=0;k<7;k++)for(const x of [-9.9,9.9])B(k%2?SF.gold:0x2a2030,x,.9,-6+k*2,.3,.7,2);
-  const cars=[[-6,3.6,.5,SF.red],[-2,5,2.2,SF.lime],[3,4,-.4,SF.blue],[7,4.8,1.1,SF.pink],[-7,-3,1,SF.gold],[5,-3,.2,SF.teal],[0,-1,2.6,SF.violet]];for(const [x,z,q,c] of cars){B(0x23202c,x,.94,z,2.6,.4,1.8,0,q);B(c,x,1.3,z,2.1,.7,1.3,0,q);B(c,x-Math.cos(q)*.6,1.9,z+Math.sin(q)*.6,.5,.9,1.2,0,q);D(0xd8dbe6,x-Math.cos(q)*.8,2.6,z+Math.sin(q)*.8,.05,.05,2.2,4)}
+  if(stage){const cars=[[-6,3.6,.5,SF.red],[-2,5,2.2,SF.lime],[3,4,-.4,SF.blue],[7,4.8,1.1,SF.pink],[-7,-3,1,SF.gold],[5,-3,.2,SF.teal],[0,-1,2.6,SF.violet]];for(const [x,z,q,c] of cars){B(0x23202c,x,.94,z,2.6,.4,1.8,0,q);B(c,x,1.3,z,2.1,.7,1.3,0,q);B(c,x-Math.cos(q)*.6,1.9,z+Math.sin(q)*.6,.5,.9,1.2,0,q);D(0xd8dbe6,x-Math.cos(q)*.8,2.6,z+Math.sin(q)*.8,.05,.05,2.2,4)}}
   for(let k=0;k<4;k++)for(const z of [-6.4,6.4])B(SF.cream,-9.2+k*6.13,3,z,.44,stage===2&&k%2?2.6:4.8,.44,0,0,stage===2?.12*(k-1.5):0);
-  if(stage===0){for(let k=0;k<10;k++)for(let j=0;j<3;j++)B((k+j)%2?o:0xffb054,-9.45+k*2.1,5.6,(j-1)*4.9,2.12,.4,4.92);for(const z of [-7.4,7.4])B(SF.blue,0,5.6,z,21.4,.9,.3);for(const x of [-10.6,10.6])B(SF.blue,x,5.6,0,.3,.9,15);for(let k=0;k<3;k++)B(SF.cream,-6+k*6,6,0,1.8,.5,1.8,0,.785,0);B(0x5a2206,0,6.7,7.14,15.4,2.2,.26)}
-  else{const g=stage===1?.1:.5;for(let k=0;k<10;k++){if(k===6||k===7||stage===2&&k<3)continue;for(let j=0;j<3;j++)B((k+j)%2?o:0xffb054,-9.45+k*2.1,stage===1?5.5:2.6+k*.12,(j-1)*4.9,2.12,.3,4.92,0,0,k>7?g:0)}if(stage===1)B(SF.blue,-3,5.6,7.4,14,.9,.3);B(SF.steel,2,4,0,.2,.2,13,.1)}
+  const pale=0xffb054;if(stage===0){for(let k=0;k<10;k++)for(const z of [-6.2,6.2])B(k%2?o:pale,-9.45+k*2.1,5.6,z,2.12,.4,2.4);for(const x of [-9.45,9.45])for(let j=0;j<5;j++)B(j%2?o:pale,x,5.6,-4+j*2,2.12,.4,2.02);for(let k=1;k<8;k++)B(0xd8dbe6,-8.4+k*2.1,5.66,0,.12,.12,10);for(const z of [-2.5,0,2.5])B(0xd8dbe6,0,5.7,z,16.9,.12,.12);for(const z of [-7.4,7.4])B(SF.blue,0,5.6,z,21.4,.9,.3);for(const x of [-10.6,10.6])B(SF.blue,x,5.6,0,.3,.9,15);B(0x5a2206,0,5.66,7.46,15,1.86,.26)}
+  else{const g=stage===1?.1:.5,Y=k=>stage===1?5.5:2.6+k*.12;for(let k=0;k<10;k++){if(k===6||k===7||stage===2&&k<3)continue;for(const z of k?[-6.2,6.2]:[-6.2,-2,2,6.2])B(k%2?o:pale,-9.45+k*2.1,Y(k),z,2.12,.3,k?2.4:4,0,0,k>7?g:0)}for(let k=1;k<6;k++)B(0xd8dbe6,-8.4+k*2.1,Y(k)-.4*(k%2),0,.12,.12,10,k*.03);if(stage===1)B(SF.blue,-3,5.6,7.4,14,.9,.3);B(SF.steel,2,4,0,.2,.2,13,.1)}
  },
  // Five lanes, all of them down.
  SFSLIDE(K,i,stage){
@@ -10324,8 +10348,8 @@ Object.assign(LC_MORE,{
  SFCROW({B,D,F,P,R}){B(0x8a6240,0,2.2,0,.24,4.4,.24);B(0x8a6240,0,3.4,0,4.2,.2,.2);B(0x4a78d8,0,3,0,1.5,1.7,.8);B(SF.red,0,3.6,.02,1.6,.5,.84);for(const s of [-1,1]){B(SF.red,s*1.4,3.4,0,1.5,.56,.6);for(let k=0;k<3;k++)B(0xffd25a,s*2.3,3.4+(k-1)*.18,(k-1)*.14,.6,.08,.08,0,s*k*.2,s*(k-1)*.3);B(0x4a78d8,s*.4,1.6,0,.6,1.3,.6);B(0xffd25a,s*.4,.9,0,.5,.3,.5)}R(0xf0d9a8,0,4.7,0,.75,.75,.7);D(0xc99a4a,0,5.3,0,1.4,1.5,.14,12);D(0xc99a4a,0,5.8,0,.6,.85,.9,10);for(const s of [-1,1])F(0x2a2030,s*.28,4.8,.66,.1,.14,.08);B(SF.orange,0,4.6,.8,.16,.16,.4);lcStack(B,2.6,0,.4,2,2,1);R(0xf28a2c,-2.2,.7,.6,.8,.66,.8)},
  SFARROW({B,D}){for(const x of [-3.4,3.4])B(0x6a5a8c,x,2.4,0,.36,4.8,.36);B(0x6a5a8c,0,.3,0,8,.3,1.6);B(0x4a1040,0,5.2,0,9.4,3.4,.4);for(const y of [3.4,7])B(SF.gold,0,y,0,9.8,.24,.7);for(const x of [-4.8,4.8])B(SF.gold,x,5.2,0,.24,3.6,.7);B(SF.pink,-1,8.2,0,5.4,1.1,.4);B(SF.pink,2.6,8.7,0,2.6,1,.4,0,0,-.7);B(SF.pink,2.6,7.7,0,2.6,1,.4,0,0,.7)},
  SFSCREEN({B,D}){for(const x of [-4.6,4.6]){B(0x6a6a8c,x,3,-.3,.5,6,.5);B(0x6a6a8c,x,1.6,-1.8,.3,4.4,.3,-.8)}B(0x1c1828,0,7.4,0,12.4,6.6,.8);B(0x6a6a8c,0,3.9,0,12.8,.3,1);B(0x6a6a8c,0,10.9,0,12.8,.3,1);for(let k=0;k<5;k++)B(0xffe9b0,-4.8+k*2.4,11.3,.4,.7,.4,.5,.4)},
- SFROCK({B,D,P,F}){D(0x5a5270,0,.3,0,2.6,2.8,.6,14);D(SF.steel,0,1.4,0,.5,.9,1.8,10);const a=.42;P(new THREE.CylinderGeometry(1.15,1,4.4,14),0xf6f0f8,0,4.4,0,1,1,1,0,0,-a);P(new THREE.ConeGeometry(1.15,2.2,14),SF.red,1.34,7.4,0,1,1,1,0,0,-a);P(new THREE.CylinderGeometry(1.2,1.2,.5,14),SF.red,.6,5.7,0,1,1,1,0,0,-a);for(let k=0;k<3;k++)B(SF.gold,-.9+Math.cos(k*2.1)*.9,2.7,Math.sin(k*2.1)*.9,1.1,1.7,.2,0,-k*2.1,-a);B(0x2b4a6e,.4,5,1.02,.9,.9,.3,0,0,-a);P(new THREE.ConeGeometry(.7,1.6,10),SF.orange,-1.16,1.9,0,1,1,1,0,0,Math.PI-a);B(SF.violet,2.9,.9,0,1.2,1.8,1.6)},
- SFSTRIK({B,D,F,P}){D(0x5a5270,0,.3,0,2.2,2.4,.6,12);B(SF.red,0,6.6,-.4,2.2,12.4,.6);B(SF.cream,0,6.8,-.06,1.2,11,.1);for(let k=0;k<7;k++)B([SF.teal,SF.lime,SF.gold,SF.orange,SF.pink,SF.red,SF.violet][k],0,2.4+k*1.5,.02,1.1,1,.08);P(new THREE.CylinderGeometry(1.3,1.3,.5,16),SF.gold,0,13.6,-.2,1,1,1,sfQ,0,0);D(SF.steel,0,.9,1.4,.9,1,.6,10);B(0xb47b45,1.7,1.5,1.4,.2,2.4,.2,0,0,-.5);B(0x3a3448,2.3,2.7,1.4,1.3,.7,.7,0,0,-.5)},
+ SFROCK({B,D}){D(0x5a5270,0,.3,0,2.6,2.8,.6,14);D(SF.gold,0,.66,0,2.3,2.3,.14,14);D(SF.steel,0,1.6,0,.42,.7,2.4,10);B(SF.violet,2.9,.9,1,1.2,1.8,1.6);B(SF.gold,2.9,1.4,1.84,.8,.5,.08);B(0x23202c,2.9,.8,1.84,.5,.12,.08)},
+ SFSTRIK({B,D,F,P}){D(0x5a5270,0,.3,0,2.2,2.4,.6,12);B(SF.red,0,6.6,-.4,2.2,12.4,.6);B(SF.cream,0,6.8,-.06,1.2,11,.1);for(let k=0;k<7;k++)B([SF.teal,SF.lime,SF.gold,SF.orange,SF.pink,SF.red,SF.violet][k],0,2.4+k*1.5,.02,1.1,1,.08);P(new THREE.CylinderGeometry(1.3,1.3,.5,16),SF.gold,0,13.6,-.2,1,1,1,sfQ,0,0);D(SF.steel,0,.9,1.4,.9,1,.6,10)},
  SFPICNIC({B,D,P},i){B(SF.wood,0,1.1,0,2.8,.18,1.4);for(const s of [-1,1]){B(SF.wood,0,.6,s*1.2,2.8,.14,.5);B(0x8a6240,s*.9,.55,0,.18,1.1,2.4)}if(i<4){B(0xe9e4f6,0,2.6,0,.14,3.6,.14);lcTent(P,0,3.9,0,2.5,1.15,8,[SF.red,SF.teal,SF.gold,SF.pink][i],0xfff6ea)}},
  SFPOLE({D,B}){D(0x7a6a9c,0,5.2,0,.16,.26,10.4,6);B(SF.gold,0,10.6,0,.5,.5,.5,0,.785);B(0x6a5a8c,0,.3,0,.9,.6,.9)},
  // One string: twenty-two units of wire with a sag in it, and flags.
@@ -10340,7 +10364,7 @@ Object.assign(LC_SIGNS,{
  SFSCORE:()=>[{w:11.4,h:4.7,x:0,y:6.6,z:.4,draw:lcBoard('#16202e','#ffe27a',[['TRACTOR PULL',18,17,'#ffffff'],['TODAY: 0 FT',47,27],['WITH WIND: 4 MILES',78,20,'#7ae0ff']],null,'#7ae0ff')}],
  SFPUMP:()=>[{w:3.4,h:.8,x:0,y:.92,z:2.42,draw:lcBoard('#24407e','#ffd25a',[['1ST PRIZE, 1,204 LB',54,58]])}]
 });
-Object.assign(LC_PROPS,{fairboard:['BILLBOARD','#6a4a8c',5.6,'SFBOARD'],pumpkin:['SFPUMP','#f07f22',3.2],plush:['SFPLUSH','#fdf8ff',3.4],scarecrow:['SFCROW','#c99a4a',3.4],midway:['SFARROW','#f0588e',5],bigscreen:['SFSCREEN','#3a3458',7],rocket:['SFROCK','#f6f0f8',3.4],striker:['SFSTRIK','#e2432f',2.6]});
+Object.assign(LC_PROPS,{fairboard:['BILLBOARD','#6a4a8c',5.6,'SFBOARD'],pumpkin:['SFPUMP','#f07f22',3.2],plush:['SFPLUSH','#fdf8ff',3.4],scarecrow:['SFCROW','#c99a4a',3.4],midway:['SFARROW','#f0588e',5],bigscreen:['SFSCREEN','#3a3458',7],rocket:['SFROCK','#f6f0f8',3.4,,g=>{g.userData.rock=lcKitMesh('FROCKET');g.add(g.userData.rock)}],striker:['SFSTRIK','#e2432f',2.6,,g=>rideStriker(g,1.4,.2,12.4)]});
 // ---- Seen from the car park ------------------------------------------------------------------
 // From across the fairground most of a building is too small to see. SFBOOTH_ is SFBOOTH without those parts,
 // and tick() swaps one for the other. Damage always goes back to the full shape.
@@ -10371,7 +10395,7 @@ const SF_BULBS={
  SFSWING:()=>[...sfRound(24,0,12.7,0,7.1,SFB.warm,1.5),...sfRound(14,0,1.9,0,7,SFB.pink,1.3),[0,9,2.4,0xffa85a,9]],
  SFCHURN:()=>[...sfRound(20,0,2,0,7.9,SFB.cool,1.4),[0,8.8,0,0xffe08a,5]],
  SFBOAT:()=>[...sfLine(8,[-7,1.6,3.4],[0,13.6,3.4],SFB.cool,1.5),...sfLine(8,[7,1.6,3.4],[0,13.6,3.4],SFB.cool,1.5),...sfLine(9,[-4.2,4.3,4.8],[4.2,4.3,4.8],SFB.warm,1.4)],
- SFBUMP:()=>[...sfLine(16,[-10.6,6.2,7.6],[10.6,6.2,7.6],SFB.hot,1.6),...sfLine(10,[-10.7,6.2,-7],[-10.7,6.2,7],SFB.hot,1.5),...sfLine(10,[10.7,6.2,-7],[10.7,6.2,7],SFB.hot,1.5),[0,2.6,4,0xff9a4a,11]],
+ SFBUMP:()=>[...sfLine(16,[-10.6,6.7,7.5],[10.6,6.7,7.5],SFB.hot,1.5),...sfLine(10,[-10.7,6.2,-7],[-10.7,6.2,7],SFB.hot,1.5),...sfLine(10,[10.7,6.2,-7],[10.7,6.2,7],SFB.hot,1.5),[0,2.6,4,0xff9a4a,11]],
  SFSLIDE:()=>[...sfLine(12,[-5.2,12.6,-6.4],[-5.2,1.4,9.4],SFB.mix,1.5),...sfLine(12,[5.2,12.6,-6.4],[5.2,1.4,9.4],SFB.mix,1.5)],
  SFFUN:()=>[...Array.from({length:14},(_,k)=>[5.2+Math.cos(k*.449)*3.2,8.9+Math.sin(k*.449)*3.2,6.1,k%2?0xffe08a:0xff7ab8,1.5]),...sfLine(10,[-7,8.3,6.1],[2,8.3,6.1],SFB.warm,1.4),[-5.8,3,7,0xffa85a,6]],
  SFSPOOK:()=>[...sfLine(8,[-4.2,8.1,6.7],[4.2,8.1,6.7],[0xa8f06a],1.5),[0,3,7,0x8af05a,8],[-5,3.6,6.8,0x8af05a,4],[5,3.6,6.8,0x8af05a,4],[6.8,11.4,0,0x8af05a,5]],
@@ -10534,6 +10558,7 @@ COUNTY_KITS[3]={
  boxes:[[-150,96,0],[-94,96,0]],
  poles:[-300,-260,-220,-180,-140,-100,-60,-20,20,60,100,140,180,220,260,300].flatMap(x=>[[x,245.6],[x,-245.6]]),
  herd(i){if(i===0)return [120,38];const a=i*2.1;return [-120+13*Math.cos(a),-104+5*Math.sin(a)]},
+ aboard(add){const L=this.live,F=this.fun;if(L&&F)add({name:'OLD SPLINTER',seats:()=>L.train.flatMap(m=>[-.66,.66].map(x=>({on:m,m:rideAt(x,1.14,0,1.571,.8)})))},{x:SF_COAST[0],z:SF_COAST[1]},()=>F.coast.every(c=>!c.destroyed&&!(c.meshData.stageNow>0)))},
  landmark(kind){
   if(kind==='grandstand'){const d=lcBigModel('SFGRAND',0,'#7c55cf');for(const c of d.group.children)c.position.z+=SF_FRONT;return d}
   const d=lcBigModel('SFWHEEL',0,'#f0588e'),rim=lcKitMesh('SFRIM'),g=new THREE.InstancedMesh(lcGeo('SFGOND',0),lcManyTinted,16);rim.position.y=19.2;d.group.add(rim);
@@ -10972,7 +10997,7 @@ Object.assign(LC_SIGNS,{
  PKCLAW:()=>[{w:4,h:1.1,x:0,y:7.6,z:2.02,draw:lcBoard('#7a2ad0','#ffe35a',[['THE CLAW',54,66]],null,'#ffe35a')}],
  PKBANNER:()=>[{w:22,h:3,x:0,y:0,z:0,draw:lcBoard('#fff6e8','#c8392a',[['EAT AT MOO BREW BEFORE FOUR',54,58]])},{w:22,h:3,x:0,y:0,z:-.02,ry:Math.PI,draw:lcBoard('#fff6e8','#c8392a',[['WEATHER PERMITTING',54,62]])}]
 });
-Object.assign(LC_PROPS,{umbrella:['PKUMB','#ff7a9a',4],castle:['PKCAST','#ecd49a',4.4],surfrack:['PKSURF','#3fb8d8',4],cone:['PKCONE','#ffb4c4',3],shark:['PKSHARK','#6f8fa4',5],claw:['PKCLAW','#7a2ad0',4.4],striker:['PKSTRIKE','#e8503c',3.4],pkboard:['BILLBOARD','#7c4d28',5.6,'PKBOARD']});
+Object.assign(LC_PROPS,{umbrella:['PKUMB','#ff7a9a',4],castle:['PKCAST','#ecd49a',4.4],surfrack:['PKSURF','#3fb8d8',4],cone:['PKCONE','#ffb4c4',3],shark:['PKSHARK','#6f8fa4',5],claw:['PKCLAW','#7a2ad0',4.4,,g=>{const c=lcKitMesh('PKCLAWC'),z=lcKitMesh('PKPRIZE');c.castShadow=z.castShadow=false;c.add(z);g.add(c);g.userData.claw=c;g.userData.prize=z}],striker:['PKSTRIKE','#e8503c',3.4,,g=>rideStriker(g,.8,-.1,10.4)],pkboard:['BILLBOARD','#7c4d28',5.6,'PKBOARD']});
 // Hats for the shops: whatever they sell, larger.
 const pkTopper=(what,{B,D,P,R},y)=>{
  if(what==='CONE'){P(new THREE.ConeGeometry(1.1,3.2,12),0xe0a860,3.6,y+1.5,0,1,1,1,Math.PI,0,0);R(0xffb4c4,3.6,y+3.7,0,1.3,1.2,1.3);R(0xfff6e8,3.7,y+4.9,0,1,.95,1);R(0xe8392c,3.8,y+5.8,0,.34,.34,.34)}
@@ -11083,7 +11108,8 @@ Object.assign(LC_MORE,{
   if(stage===3){for(let k=0;k<9;k++)P(new THREE.CylinderGeometry(1,1,3.4,9,1,true,0,Math.PI),cs[k%3],(lcRand(k)-.5)*15,.9,(lcRand(k+4)-.5)*10,1,1,1,1.57,k,.2);for(let k=0;k<6;k++)B(st,(lcRand(k+1)-.5)*14,.7,(lcRand(k+7)-.5)*9,.3,.3,5,.1,k,0);return}
   const H=stage===2?6:12.6;for(const a of [-1,1])for(const b of [-1,1])B(st,-6+a*1.9,H/2,-3.6+b*1.9,.34,H,.34);for(let y=2;y<H;y+=3)for(let k=0;k<4;k++)B(st,-6+(k%2?0:(k-1)*1.9),y,-3.6+(k%2?(k-2)*1.9:0),k%2?3.8:.16,.16,k%2?.16:3.8);
   for(let f=1;f<=Math.floor(H/4);f++)B(0xc9a468,-6,f*4,-3.6,4.4,.24,4.4);for(let k=0;k<Math.floor(H/.8);k++)B(0xc9d2d2,-8.7,.4+k*.8,-6.4+(k%10)*.58,1.4,.1,.5);if(stage===0){P(new THREE.ConeGeometry(3.6,2.6,4).rotateY(Math.PI/4),0xff5a7a,-6,16.6,-3.6,1,1,1);for(const a of [-1,1])for(const b of [-1,1])B(st,-6+a*1.9,14.2,-3.6+b*1.9,.2,3,.2)}
-  // Three chutes, three bad ideas.
+  // Three chutes, three bad ideas, and somewhere wet for each to end.
+  for(const [x,z,r] of [[1.1,-5.1,1.9],[-2.1,-1.1,1.7],[9.2,-5.6,1.7]]){D(0xfffaf0,x,.44,z,r+.16,r+.16,.3,14);D(0x5ad0e0,x,.5,z,r,r,.3,14)}
   const chute=(col,y0,turns,r,cx,cz,a0)=>{const n=Math.round(turns*14);for(let k=0;k<n;k++){const u=k/n,y=y0*(1-u)+.7;if(stage===2&&y>5)continue;if(stage===1&&k%9===4)continue;const a=a0+u*turns*6.283,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;for(const [o,h,w] of [[0,0,1.5],[-1,.36,.2],[1,.36,.2]])B(o?lcTint(col,.18):col,x+Math.cos(a)*o*.84,y+h,z+Math.sin(a)*o*.84,w,o?.9:.22,turns*6.283*r/n+.2,0,-a,0,);if(k%7===3)B(st,x,y/2,z,.24,y,.24)}};
   chute(cs[0],12,1.35,3.9,-2,-2.6,3.4);chute(cs[1],8,1,3,.6,.2,3.6);for(let k=0;k<11;k++){const u=k/10,y=8*(1-u)**1.5+.8;if(stage===2&&y>4)continue;B(cs[2],-4+u*13.4,y,-5.6,1.7,.24,1.6,0,0,-.62*(1-u));for(const s of [-1,1])B(lcTint(cs[2],.2),-4+u*13.4,y+.4,-5.6+s*.9,1.7,.8,.16,0,0,-.62*(1-u))}
  },
@@ -11119,8 +11145,13 @@ Object.assign(LC_MORE,{
  PKSURF({B,R}){B(0xc9a468,0,1.2,-.4,6.4,.24,.24);B(0xc9a468,0,2.6,-.6,6.4,.24,.24);for(const e of [-1,1])B(0xc9a468,e*3.1,1.5,-.6,.24,3,.24);for(let k=0;k<5;k++){R([0xff6a5a,0x3fb8d8,0xffc22e,0x5ac48a,0xb47ae0][k],-2.4+k*1.2,2.6,0,.5,2.5,.14);B(0xfffaf0,-2.4+k*1.2,2.6,.1,.1,4.4,.1)}},
  PKCONE({D,P,R}){D(0xb9b09c,0,.3,0,1.5,1.7,.6,12);P(new THREE.ConeGeometry(1.7,5,14),0xe0a860,0,3,0,1,1,1,Math.PI,0,0);R(0xffb4c4,0,6.3,0,2,1.7,2);R(0x9fe4d0,.1,8,0,1.6,1.4,1.6);R(0xfffaf0,0,9.4,0,1.2,1,1.2);R(0xe8392c,.1,10.5,0,.45,.45,.45)},
  PKSHARK({B,D,P,R}){const s=0x7a9ab0;R(s,0,4.4,-1.2,3,3.2,3.4);B(0xf0f4f4,0,2.8,.8,4.4,1.4,3);B(0xb8392c,0,4,1.5,3.8,2.4,1.6);for(const y of [3,5.2])for(let k=0;k<7;k++)P(new THREE.ConeGeometry(.3,.9,4),0xfffaf0,-1.8+k*.6,y,2.2,1,1,1,y<4?0:Math.PI,0,0);for(const e of [-1,1]){R(0xfffaf0,e*1.9,6,1,.55,.55,.5);R(0x16181c,e*2,6,1.4,.26,.3,.2)}B(s,0,8,-1.6,.5,3,2.4,-.4);B(0xfffaf0,0,1.3,2.5,6.4,1.7,.3)},
- PKCLAW({B,D,R}){B(0x7a2ad0,0,1.3,0,4.4,2.6,4);B(0xbfeaf2,0,4.6,0,4,4,3.6);for(const a of [-1,1])for(const b of [-1,1])B(0xffe35a,a*2.1,4.6,b*1.9,.26,4.2,.26);B(0x7a2ad0,0,7.4,0,4.6,1.6,4.2);for(let k=0;k<9;k++)R([0xff6a8a,0xffc22e,0x5ac48a,0x3fb8d8][k%4],-1.4+(k%3)*1.4,3.1+(k>5?.6:0),1.5-(k%4)*.3,.62,.6,.6);D(0xe8ecec,.6,5.8,1.2,.08,.08,1.6,5);for(let k=0;k<3;k++)B(0xe8ecec,.6+Math.cos(k*2.1)*.4,4.8,1.2+Math.sin(k*2.1)*.4,.12,.9,.12,0,0,Math.cos(k*2.1)*.5);B(0xffe35a,-1,2.2,2.2,1.2,.8,.4);B(0x23232c,1.2,1.6,2.04,1.2,1.2,.1)},
- PKSTRIKE({B,D,P}){B(0xe8503c,0,.4,0,3,.8,3);B(0xfffaf0,0,5.6,-.6,1.5,10,.5);for(let k=0;k<7;k++)B([0x5ac48a,0xffe35a,0xff8a3c,0xe8392c][Math.min(3,k>>1)],0,1.6+k*1.2,-.3,1,.8,.1);D(0xffd22e,0,11.4,-.6,1.1,.8,1,12);P(new THREE.IcosahedronGeometry(.7,0),0xffe35a,0,12.6,-.6,1,1,1);D(0x23232c,0,1,.7,.7,.7,.4,12);B(0xc9a468,1.8,1.6,.8,.16,2.6,.16,.3,0,.4);B(0x8a5a2c,1.3,2.8,1.1,1.2,.7,.7,.3,0,.4)},
+ PKCLAW({B,R}){B(0x7a2ad0,0,1.3,0,4.4,2.6,4);B(0xffe35a,0,2.64,0,4.5,.12,4.1);B(0x9fd8e4,0,4.6,-1.8,4,4,.2);B(0xc8eef4,1.9,4.6,0,.1,4,3.6);B(0xc8eef4,-1.9,4.6,0,.1,4,3.6);for(const a of [-1,1])for(const b of [-1,1])B(0xffe35a,a*2.1,4.6,b*1.9,.26,4.2,.26);B(0x7a2ad0,0,7.4,0,4.6,1.6,4.2);B(0x23232c,0,6.56,0,4,.1,3.6);
+  for(let k=0;k<14;k++){const x=-1.4+(k%4)*.86,z=-1.1+Math.floor(k/4)*.72,c=[0xff6a8a,0xffc22e,0x5ac48a,0x3fb8d8,0xb47ae0][k%5];if(x>.9&&z>-.1)continue;R(c,x,3.06+(k%3)*.12,z,.5,.46,.46);for(const s of [-1,1])B(c,x+s*.26,3.5+(k%3)*.12,z,.18,.26,.12)}
+  B(0xffe35a,-1,2.2,2.2,1.2,.8,.4);B(0xe8392c,-1.3,2.9,2.2,.1,.6,.1);B(0xe8392c,-1.3,3.2,2.2,.24,.24,.24);B(0x23232c,1.2,1.6,2.04,1.2,1.2,.1)},
+ // Hangs from the roof on more rod than it needs, so there is still rod when it is down.
+ PKCLAWC({B,D}){D(0xe8ecec,0,.1,0,.07,.07,3.2,5);D(0xb0b8c0,0,-1.5,0,.34,.22,.4,8);for(let k=0;k<3;k++){const a=k*2.094;B(0xe8ecec,Math.cos(a)*.42,-1.72,Math.sin(a)*.42,.62,.12,.12,0,-a,-.5);B(0xe8ecec,Math.cos(a)*.62,-2.14,Math.sin(a)*.62,.12,.7,.12,0,-a,.3)}},
+ PKPRIZE({R,B}){R(0xff6a8a,0,-.7,0,.5,.46,.46);for(const s of [-1,1])B(0xff6a8a,s*.26,-.26,0,.18,.26,.12);B(0x17131c,-.14,-.62,.42,.08,.1,.06);B(0x17131c,.14,-.62,.42,.08,.1,.06)},
+ PKSTRIKE({B,D,P}){B(0xe8503c,0,.4,0,3,.8,3);B(0xfffaf0,0,5.6,-.6,1.5,10,.5);for(let k=0;k<7;k++)B([0x5ac48a,0xffe35a,0xff8a3c,0xe8392c][Math.min(3,k>>1)],0,1.6+k*1.2,-.3,1,.8,.1);D(0xffd22e,0,11.4,-.6,1.1,.8,1,12);P(new THREE.IcosahedronGeometry(.7,0),0xffe35a,0,12.6,-.6,1,1,1);D(0x23232c,0,1,.7,.7,.7,.4,12);},
  PKBROL({P,D}){for(let k=0;k<8;k++)P(lcWedge(8,k),k%2?0xffffff:0x707070,0,3,0,1.9,.8,1.9);D(0xe8ecec,0,1.5,0,.06,.06,3,5)},
  PKCHAIR({B}){B(0xffffff,0,.42,.3,.8,.1,1.7);B(0xffffff,0,.85,-.65,.8,1,.1,-.6);B(0xb08a52,0,.2,.3,.7,.34,.12)},
  PKPLANE({B,D,P}){const y=0xffc22e,r=0xe8503c;P(ctyHull(5.6,1.5,1.2,.1),y,0,-.6,0,1,1,1);B(r,.6,1.1,0,1.6,.2,9);B(r,.6,-.5,0,1.5,.2,8);for(const s of [-1,1])for(const x of [.2,1])B(0xfffaf0,x,.3,s*2.8,.1,1.6,.1);B(y,-2.6,1,0,1,1.4,.16);B(y,-2.6,.4,0,1,.14,2.8);D(0x3a3f4a,2.8,0,0,.4,.4,.3,8);B(0x28495a,-.3,.8,0,.7,.4,.7)}
@@ -11586,6 +11617,206 @@ COUNTY_KITS[6]={
   q.rotation.set(0,0,0);q.scale.setScalar(1);L.gulls.instanceMatrix.needsUpdate=true;this.mark.material.opacity=Math.sin(t*2.4)>.2?.95:.12
  }
 };
+// [SW:RIDES] Who is on the rides, how they get off, and what the band organ thinks about it.
+// ---- The fair, open for business -----------------------------------------------------------
+// Every ride the storm has not touched is running, and the passengers are cows. One mesh draws all of them.
+// A seat is bolted to something: on (the mesh it turns with), k (which copy, if that has many) and m (where on it).
+// On a slide there is nothing to bolt to, so a seat there has path(r) instead: where its rider is by now.
+// When the storm hits a ride everybody leaves by umbrella, lands standing, and is counted for the evening paper.
+// [SW:LAW:NO_HARM] Nobody is on a ride when it comes down, and nobody is put down in the sea or on a roof.
+Object.assign(LC_LOW,{RIDER:9,BROLLY:9,FTRACTOR:9,FROCKET:9,FMALLET:9,FPUCK:9,PJBULLB:9,PKCLAWC:9,PKPRIZE:9});
+Object.assign(LC_MORE,{
+ // Sitting down, front hooves up. The white is tinted per cow, so one shape is the whole herd.
+ RIDER({B}){
+  const w=0xffffff,k=0x2b2630,p=0xf5a9a0,hoof=0x2b2630;
+  B(w,0,.55,0,1,1.1,.78);B(k,.3,.72,.36,.42,.5,.1);B(k,-.42,.4,0,.22,.5,.5);B(k,.1,.7,-.38,.6,.6,.08);B(p,0,.2,.4,.4,.24,.08);
+  B(w,0,1.42,.12,.86,.74,.76);B(k,-.26,1.6,.48,.32,.36,.08);B(p,0,1.22,.56,.62,.36,.3);
+  for(const s of [-1,1]){
+   B(0x8a4a48,s*.15,1.24,.72,.1,.1,.03);B(0x17131c,s*.2,1.54,.51,.12,.17,.06);B(0xffffff,s*.22,1.58,.55,.04,.05,.03);B(k,s*.6,1.52,.02,.42,.22,.14,0,0,s*-.3);B(0xf2dfb0,s*.27,1.92,.08,.12,.26,.12,0,0,s*-.3);
+   B(w,s*.66,1.34,.1,.2,.95,.2,0,0,s*-.35);B(hoof,s*.83,1.82,.1,.24,.2,.24,0,0,s*-.35);
+   B(w,s*.27,-.24,.22,.3,.56,.32,-.3);B(hoof,s*.27,-.6,.34,.32,.24,.38)
+  }
+ },
+ // Its handle is where the right front hoof is.
+ BROLLY({B,P,F}){
+  B(0x3a3436,-.24,1.2,0,.08,2.5,.08,0,0,.19);for(let k=0;k<8;k++){const c=k%2?0xffffff:0xb4b4b4;P(lcWedge(8,k),c,-.48,2.75,0,1.95,.7,1.95);P(new THREE.CylinderGeometry(1,1.12,1,1,1,true,k*Math.PI/4,Math.PI/4),c,-.48,2.24,0,1.95,.34,1.95)}
+  P(new THREE.CircleGeometry(1.95,8),0x8a8a8a,-.48,2.4,0,1,1,1,Math.PI/2,0,0);F(0xffffff,-.48,3.2,0,.12,.2,.12)
+ },
+ // One per driver. The rubber goes all the way round, and so does the paperwork.
+ FTRACTOR({B,D,P}){
+  const k=0x23202c,c=0xffffff,wheel=(x,y,z,r,w)=>{P(new THREE.CylinderGeometry(r,r,w,12),k,x,y,z,1,1,1,Math.PI/2,0,0);P(new THREE.CylinderGeometry(r*.5,r*.5,w+.06,8),0xffe9a0,x,y,z,1,1,1,Math.PI/2,0,0)};
+  B(k,0,.36,0,2.9,.4,2);B(c,.62,.92,0,1.3,.74,.92);B(0xd0d0d0,1.3,.86,0,.1,.5,.74);B(c,-.6,.7,0,1.1,.36,1.2);B(c,-1.06,1.3,0,.18,.8,1);
+  for(const s of [-1,1]){wheel(-.72,.72,s*.92,.66,.3);wheel(.92,.5,s*.72,.4,.24);B(0xffe9a0,1.36,1.02,s*.26,.06,.2,.2)}
+  D(k,.7,1.6,.26,.08,.08,.8,6);D(0xd8dbe6,-1.2,3.3,0,.06,.06,4.6,5);B(0xffe9a0,-1.2,5.6,0,.3,.12,.3)
+ },
+ FMALLET({B}){B(0xb47b45,0,1.1,0,.18,2.3,.18);B(0x3a3448,0,2.3,0,1.3,.74,.74);for(const s of [-1,1])B(0xffc53a,s*.5,2.3,0,.12,.8,.8)},
+ FPUCK({B}){B(0x23202c,0,0,0,1.4,.44,.26);B(0xffe9a0,0,0,.14,1,.18,.06)},
+ // Lies along +X and rocks on its middle.
+ FROCKET({B,P,F}){
+  const q=Math.PI/2,part=(g,c,x,r=-q)=>P(g,c,x,0,0,1,1,1,0,0,r);part(new THREE.CylinderGeometry(1,.8,3.4,12),0xf6f0f8,0);part(new THREE.ConeGeometry(1,1.9,12),SF.red,2.65);part(new THREE.CylinderGeometry(1.07,1.07,.4,12),SF.red,1.4);part(new THREE.CylinderGeometry(.92,.88,.4,12),SF.gold,-1.4);
+  part(new THREE.ConeGeometry(.62,1.7,8),SF.orange,-2.5,q);F(0xffe9a0,-2,0,0,.5,.4,.4);for(const s of [-1,1])B(SF.gold,-1.5,-.1,s*1.15,1.4,.14,1.1,0,s*.35);B(SF.gold,-1.7,1.1,0,1.1,1.1,.14,0,0,.4);
+  B(SF.violet,-.1,1,0,1.1,.24,1.1);B(SF.violet,-.7,1.4,0,.2,.7,.9);for(const s of [-1,1])P(new THREE.CylinderGeometry(.36,.36,.1,10),0x2b4a6e,.7,.1,s*.93,1,1,1,q,0,0)
+ }
+});
+const rideStriker=(g,z,front,top)=>{const m=lcKitMesh('FMALLET'),k=lcKitMesh('FPUCK');m.position.set(2,1.9,z);k.position.set(0,1.5,front);g.add(m,k);Object.assign(g.userData,{mallet:m,puck:k,z,top})};
+// Where on the mesh, which way it faces, how big, and any lean.
+const rideAt=(x,y,z,ry=0,s=1,rz=0,rx=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(s,s,s));
+// 1 with the storm on top of it, 0 from 150 away.
+const rideNear=(x,z)=>Math.max(0,1-Math.hypot(x-storm.pos.x,z-storm.pos.z)/150);
+// n seats, less the ones nobody took. f may give back one seat or a list.
+const rideFill=(n,empty,f)=>{const o=[];for(let k=0;k<n;k++)if(!empty.includes(k))o.push(f(k));return o.flat()};
+// Everything there is to ride. u is what the model keeps for itself (a prop's userData, or a building's data).
+//   name  what the caption calls it        tune   how loud its organ is, if it has one
+//   seats u=>list                          run    what moves on it, every frame: (dt,r). r.near is the storm, and r.jig
+//                                                 a clock that runs faster with the storm close. Use it for anything that
+//                                                 swings: speed times the time of day jumps whenever the speed changes.
+const RIDES={
+ ferris:{name:'FERRIS WHEEL',tune:.9,seats:u=>rideFill(10,[3,7],k=>({on:u.cars,k,m:rideAt(0,-1.7,.06,0,.62)})),run(dt,r){
+  const q=lcDummy,a=r.u.wheelRotor.rotation.z,g=r.u.cars;for(let k=0;k<10;k++){const b=a+k*Math.PI/5;q.position.set(Math.cos(b)*6.3,8.2+Math.sin(b)*6.3,0);q.rotation.set(0,0,Math.sin(r.jig*1.6+k)*(.06+.2*r.near*r.near));q.scale.setScalar(1);q.updateMatrix();g.setMatrixAt(k,q.matrix)}q.rotation.set(0,0,0);g.instanceMatrix.needsUpdate=true}},
+ carousel:{name:'CAROUSEL',tune:1,seats:u=>rideFill(8,[5],k=>{const a=k*Math.PI/4;return {on:u.horses[k%2].mesh,m:rideAt(Math.cos(a)*4.25,.62,Math.sin(a)*4.25,-a,.84)}})},
+ cups:{name:'PUMPKIN PATCH',tune:.8,seats:(u,p)=>rideFill(5,[],k=>{const a=k*1.2566;return {on:p.meshData.group.children[0],m:rideAt(Math.cos(a)*3.9,2.4,Math.sin(a)*3.9,.785-a,.96)}})},
+ // Eight seconds is the record. She is on her fourth day.
+ bull:{name:'BULL',seats:u=>[{on:u.buck,m:rideAt(-.2,2.5,0,Math.PI/2,1.02)}],run(dt,r){
+  const g=r.u.buck,p=r.ph=(r.ph||0)+dt*(3.6+7*r.near*r.near);g.rotation.set(.12*Math.sin(p*.71),1.1*Math.sin(p*.31),.26*Math.sin(p),'YXZ');g.position.y=2.4+.4*Math.abs(Math.sin(p*.5))}},
+ rocket:{name:'KIDDIE ROCKET',seats:u=>[{on:u.rock,m:rideAt(-.1,1.12,0,Math.PI/2,.9)}],run(dt,r){
+  const g=r.u.rock,p=r.ph=(r.ph||0)+dt*(2.2+6*r.near*r.near);g.rotation.z=.32+(.2+.12*r.near)*Math.sin(p);g.rotation.y=.16*Math.sin(p*.5);g.position.y=3.1+(.24+.5*r.near)*Math.abs(Math.sin(p*.5))}},
+ // Everybody is stronger than last week. One swing in four rings the bell, or used to.
+ striker:{name:'HIGH STRIKER',seats:(u,p)=>[{on:p.meshData.group,m:rideAt(2.5,.66,u.z,-1.35,.9)}],run(dt,r){
+  const u=r.u,p=r.ph=(r.ph||0)+dt*(1+1.1*r.near),c=p%3.4,k=Math.floor(p/3.4),e=(a,b)=>{const v=THREE.MathUtils.clamp((c-a)/(b-a),0,1);return v*v*(3-2*v)},h=(u.top-1.5)*Math.min(1,.5+.68*lcRand(k)),s=Math.max(0,c-.95)/1.05;
+  u.mallet.rotation.z=.9-1.4*e(.05,.6)+2.25*e(.7,.95)-.85*e(1.5,2.4);u.puck.position.y=1.5+Math.max(0,h*4*s*(1-s))}},
+ // Pay, aim, drop, nothing. One go in three, something; and one of those in two, all the way home.
+ claw:{name:'CLAW',seats:(u,p)=>[{on:p.meshData.group,m:rideAt(-1,.66,3.3,Math.PI-.35,.86)}],run(dt,r){
+  const g=r.u.claw,p=r.ph=(r.ph||0)+dt*(1+1.6*r.near),c=p%9,k=Math.floor(p/9),e=(a,b)=>{const v=THREE.MathUtils.clamp((c-a)/(b-a),0,1);return v*v*(3-2*v)},go=e(.3,2.4)-e(6.2,8);
+  g.position.set(1.3+((lcRand(k)-.5)*2-1.3)*go,6.6-1.75*(e(2.7,3.9)-e(4.5,5.8)),.2+(lcRand(k+4)-.5)*1.5*go);g.rotation.y=.5*Math.sin(p*2.2)*go;
+  const z=r.u.prize,won=k%3===0,slip=won&&k%2&&c>5.6;z.visible=won&&c>4.2&&c<8.3;z.position.y=-1.5-(slip?Math.min(1.9,(c-5.6)**2*7):0)}},
+ SFWHEEL:{name:'CHAMPIONSHIP WHEEL',tune:1,seats:()=>rideFill(16,[4,10],k=>(k%3?[-.62,.62]:[.1]).map(x=>({on:ctyNow().wheel.g,k,m:rideAt(x,-2.75,.15,0,.98)})))},
+ PKWHEEL:{name:'BIG WHEEL',tune:1,seats:()=>rideFill(12,[5,9],k=>(k%3?[-.48,.48]:[0]).map(x=>({on:ctyNow().wheel.cars,k,m:rideAt(x,-1.36,.1,0,.84)})))},
+ // Facing the way they are going, leaning the way they are flung.
+ SFSWING:{name:'CROSSWIND SWINGS',tune:.9,seats:d=>rideFill(16,[2,7,13],k=>{const q=k*Math.PI/8;return {on:d.spin[0].mesh,m:rideAt(Math.cos(q)*9.66,6.6,Math.sin(q)*9.66,Math.PI-q,.92,-.44)}})},
+ SFCHURN:{name:'CHURN',tune:.7,seats:d=>rideFill(6,[],k=>{const q=k*Math.PI/3;return (k%3?[-1,1]:[0]).map(e=>({on:d.spin[0].mesh,m:rideAt(Math.cos(q)*5-Math.sin(q)*.58*e,2.56,Math.sin(q)*5+Math.cos(q)*.55*e,1.57-q+e*.5,.74)}))})},
+ SFBOAT:{name:'GRAVY BOAT',seats:d=>rideFill(10,[3,8],k=>{const x=-3.8+(k>>1)*1.9;return {on:d.spin[0].mesh,m:rideAt(x+(x>0?-.2:.2),-6.1,k%2?1:-1,x>.1?-1.57:1.57,.94)}})},
+ SFDROP:{name:'DROP TOWER',seats:d=>rideFill(12,[2,6,9],k=>{const q=k*Math.PI/6;return {on:d.lift,m:rideAt(Math.cos(q)*3.02,.04,Math.sin(q)*3.02,1.571-q,.8)}})},
+ SFAIR:{name:'BALLOON',seats:(d,t)=>(d.lc[1]%2?[0]:[-.5,.5]).map(x=>({on:d.spin[0].mesh,m:rideAt(x,4.9,.2,x*.5,.8)}))},
+ // Seven drivers, one rink, and nobody looking.
+ SFBUMP:{name:'BUMPER TRACTORS',tune:.7,seats:d=>rideFill(7,[],k=>({on:d.tractors,k,m:rideAt(-.42,.96,0,Math.PI/2,.86)})),run(dt,r){
+  const C=r.cars??=[[-6,3.6,.5],[-2,4.4,2.2],[3,4,-.4],[7,4.2,1.1],[-7,-3,1],[5,-3,.2],[0,-1,2.6]].map(([x,z,q],i)=>({x,z,q,v:3,kx:0,kz:0,w:0,t:i*.2})),go=1+1.7*r.near*r.near,f=Math.exp(-3.2*dt),X=7.9,Z=4.9,q=lcDummy;
+  for(const c of C){
+   if((c.t-=dt)<0){c.t=.4+Math.random()*1.2;c.w=(Math.random()-.5)*3.6;c.v=3.2+Math.random()*2.6}
+   c.q+=c.w*dt*go;c.kx*=f;c.kz*=f;c.x+=(Math.cos(c.q)*c.v*go+c.kx)*dt;c.z+=(c.kz-Math.sin(c.q)*c.v*go)*dt;
+   // The wall wins, and the driver goes looking for somebody softer.
+   if(Math.abs(c.x)>X||Math.abs(c.z)>Z){if(Math.abs(c.x)>X)c.kx=-Math.sign(c.x)*7*go;if(Math.abs(c.z)>Z)c.kz=-Math.sign(c.z)*7*go;c.x=THREE.MathUtils.clamp(c.x,-X,X);c.z=THREE.MathUtils.clamp(c.z,-Z,Z);const to=Math.atan2(c.z,-c.x)-c.q;c.w=Math.sin(to)<0?-3:3;c.v=2;c.t=.8}
+  }
+  for(let i=0;i<7;i++)for(let j=0;j<i;j++){const a=C[i],b=C[j],x=a.x-b.x,z=a.z-b.z,d=Math.hypot(x,z)||.01;if(d>2.55)continue;const nx=x/d,nz=z/d,s=(2.55-d)/2,h=5.5*go;a.x+=nx*s;a.z+=nz*s;b.x-=nx*s;b.z-=nz*s;a.kx=nx*h;a.kz=nz*h;b.kx=-nx*h;b.kz=-nz*h;a.w=2.4;b.w=-2.4;a.t=b.t=.5}
+  C.forEach((c,k)=>{q.position.set(c.x,.72,c.z);q.rotation.set(0,c.q,0);q.scale.setScalar(1);q.updateMatrix();r.u.tractors.setMatrixAt(k,q.matrix)});q.rotation.set(0,0,0);r.u.tractors.instanceMatrix.needsUpdate=true}},
+ // Down in a sack, round the back, up again. Nobody has ever seen the stairs being used.
+ SFSLIDE:{name:'SUPER SLIDE',seats:d=>rideFill(8,[],i=>({on:d.group,path:r=>{
+  const k=[0,3,1,4,2,0,2,4][i],c=(r.jig*(.2+.02*k)+i*.137)%1,u=THREE.MathUtils.clamp((c-.08)/.8,0,1),z=-7.6+17.6*(.25*u+.75*u*u),T=[[-7.6,12.1],[-6.4,12],[-2.6,8.2],[-.4,7.6],[3.4,3.6],[5.4,3.1],[9.4,.7],[10.2,.7]];
+  let j=0;while(j<T.length-2&&z>T[j+1][0])j++;const [a,b]=T[j],[e,f]=T[j+1],hop=c>.88?Math.sin((c-.88)/.12*Math.PI)*1.6:0;
+  return rideAt((k-2)*2,b+(f-b)*(z-a)/(e-a)+.5+hop,z,0,.96*Math.min(1,c*14,(1-c)*14),0,Math.atan2(b-f,e-a)*.3)}}))},
+ // Two bad ideas and a quick one. They all end in the pool.
+ PKSLIDE:{name:'WATER SLIDE',seats:d=>rideFill(7,[],i=>({on:d.group,path:r=>{
+  const w=[0,1,0,2,1,0,2][i],c=(r.jig*[.13,.17,.24][w]+i*.29)%1,u=Math.min(1,c/.9),s=.8*Math.min(1,c*14),down=c>.9?(c-.9)*22:0;
+  if(w===2)return rideAt(-4+u*13.4,8*(1-u)**1.5+1.15-down,-5.6,Math.PI/2,s,0,.62*(1-u));
+  const [y0,n,R,x,z,a0]=w?[8,1,3,.6,.2,3.6]:[12,1.35,3.9,-2,-2.6,3.4],a=a0+u*n*6.283;return rideAt(x+Math.cos(a)*R,y0*(1-u)+1.05-down,z+Math.sin(a)*R,-a,s,0,.24)}}))}
+};
+// ---- Getting on, and getting off ------------------------------------------------------------
+const RIDE_COATS=[0xfffaf0,0xf6ead8,0xd89c66,0xfffaf0,0xf0d3b4],RIDE_BROLLIES=[0xff2f55,0xffae00,0x1fa0dc,0x2fb060,0xa44ae8,0xff6a1a];
+const rideM=new THREE.Matrix4(),rideN=new THREE.Matrix4(),rideE=new THREE.Euler(),rideP=new THREE.Vector3(),rideQ=new THREE.Quaternion(),rideS=new THREE.Vector3(),rideC=new THREE.Color();
+let rideShow=null;
+function ridesUp(){
+ const was=rideShow;rideShow=null;if(!artOn()||!productionSliceRoot)return;
+ const list=[],herd=[],add=(def,at,up,u,own)=>{
+  const r={def,at,up,u,near:0,jig:0,gone:!up(),herd:[],on:new Set()};
+  for(const seat of def.seats(u,own)){const c={seat,coat:RIDE_COATS[herd.length*7%5],brolly:RIDE_BROLLIES[herd.length*5%6],ph:herd.length*1.7,out:0};r.on.add(seat.on);r.herd.push(c);herd.push(c)}
+  list.push(r)};
+ for(const p of comedyProps)if(RIDES[p.kind])add(RIDES[p.kind],p,()=>!p.destroyed,p.meshData.group.userData,p);
+ for(const t of [...targets,...landmarks]){const d=t.meshData,k=d&&(d.kind||d.lc&&d.lc[0]);if(RIDES[k])add(RIDES[k],t,()=>!t.destroyed&&!(d.stageNow>0),d,t)}
+ if(ctyNow()&&ctyNow().aboard)ctyNow().aboard(add);
+ if(!herd.length)return;
+ const many=(kind,shade)=>{const m=new THREE.InstancedMesh(lcGeo(kind,0),lcManyTinted,herd.length);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(herd.length*3).fill(1),3);m.frustumCulled=false;m.castShadow=shade;m.count=0;m.visible=false;m.userData.who=[];productionSliceRoot.add(m);return m};
+ rideShow={list,herd,sit:many('RIDER',false),walk:many('RIDER',true),brolly:many('BROLLY',true),t:0,first:comedyProps[0],said:0};
+ // The picture quality can be changed in the middle of all this. Whoever is out already stays out.
+ if(was&&was.first===rideShow.first&&was.herd.length===herd.length)herd.forEach((c,i)=>{const {seat,...rest}=was.herd[i];Object.assign(c,rest)})
+}
+// Somewhere clear to stand: not in the sea, a building or a road, nor under the storm.
+const rideDry=(x,z)=>{const k=ctyNow();return !ctyWet(x,z)||!!k.deck&&k.deck(x,z)>k.sea};
+function rideSpot(x,z){
+ const away=Math.atan2(camera.position.z-z,camera.position.x-x),wide=storm.radius*Math.max(1.6,1.5*funnelScale)+8;
+ for(let i=0;i<70;i++){
+  // This side of the storm to begin with, where they can be seen; after that, anywhere they can glide to.
+  const a=away+(Math.random()-.5)*Math.min(6.28,2.3+i*.1),d=16+Math.random()*(26+i*1.6),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;
+  if(Math.abs(X)>246||Math.abs(Z)>246&&!(ctyNow()?.deck&&ctyNow().deck(X,Z)>0)||!rideDry(X,Z)||runActive&&Math.hypot(X-storm.pos.x,Z-storm.pos.z)<wide)continue;
+  if(i<50&&[X,Z].some(v=>Math.abs(v-80*Math.round(v/80))<7))continue; // that is a road
+  if(rideShow.herd.some(c=>c.out&&Math.abs(c.gx-X)<3.6&&Math.abs(c.gz-Z)<3.6))continue;
+  const near=t=>!t.destroyed&&Math.hypot(t.x-X,t.z-Z)<(t.meshData.footprint||8)*.58+1.5;if(targets.some(near)||landmarks.some(near)||comedyProps.some(near))continue;
+  return [X,Z]
+ }
+ return [x+Math.cos(away)*30,z+Math.sin(away)*30]
+}
+function rideLeap(c,up){c.out=1;c.t=0;c.look=7;c.open=0;c.vy=up;[c.gx,c.gz]=rideSpot(c.x,c.z)}
+function ridesOut(r){
+ for(const c of r.herd){
+  if(!rideSeat(c,r))rideM.copy(c.seat.on.matrixWorld);rideM.decompose(rideP,rideQ,rideS);
+  c.x=rideP.x;c.y=Math.max(rideP.y,terrainHeightAt(rideP.x,rideP.z)+1);c.z=rideP.z;c.s=.95*THREE.MathUtils.clamp(camera.position.distanceTo(rideP)/88,1,1.9);c.yaw=Math.random()*6.28;c.vx=c.vz=0;const h=c.y-terrainHeightAt(c.x,c.z);rideLeap(c,THREE.MathUtils.clamp(16-h*.5,5,15)+Math.random()*4)
+ }
+ const n=r.herd.length;bovineRound.rideExits+=n;if(!runActive||!n)return;
+ const L=[`${n===1?'ONE COW LEAVES':n+' COWS LEAVE'} THE ${r.def.name} BY UMBRELLA. ${n===1?'SHE WANTS':'ALL OF THEM WANT'} ANOTHER GO.`,`PLEASE REMAIN SEATED UNTIL THE ${r.def.name} HAS COMPLETELY LEFT.`,`${r.def.name} EXIT IS NOW TO YOUR LEFT, YOUR RIGHT AND UP.`];
+ publishMediaHeadline(L[rideShow.said++%3],4);playSound('moo')
+}
+// Puts where a passenger is sitting into rideM. False if she is between goes.
+function rideSeat(c,r){
+ const s=c.seat,on=s.on;rideM.copy(on.matrixWorld);if(s.k!==undefined)rideM.multiply(rideN.fromArray(on.instanceMatrix.array,s.k*16));
+ if(s.path){const p=s.path(r),v=p.elements;rideM.multiply(p);return Math.hypot(v[0],v[1],v[2])>.05}
+ rideM.multiply(s.m);return true
+}
+function ridesTick(dt){
+ const R=rideShow;if(!R||!R.sit.parent)return;const t=R.t+=dt,cam=camera.matrixWorld.elements,low=productionQuality==='LOW',far=Math.max(low?150:235,Math.hypot(cam[12]-storm.pos.x,cam[14]-storm.pos.z)+45),out=low?320:460;let n=0,o=0,h=0;
+ const put=(m,i,color)=>{m.setMatrixAt(i,rideM);if(m.userData.who[i]!==color){m.userData.who[i]=color;m.setColorAt(i,rideC.set(color));m.instanceColor.needsUpdate=true}};
+ for(const r of R.list){
+  if(!r.gone&&!r.up()){r.gone=true;ridesOut(r)}if(r.gone)continue;
+  r.near=rideNear(r.at.x,r.at.z);r.jig+=dt*(1+1.6*r.near*r.near);if(r.def.run)r.def.run(dt,r);
+  // Nobody can see who is on it from there, or from the other side of the camera.
+  const x=r.at.x-cam[12],z=r.at.z-cam[14];if(x*x+z*z>far*far||x*cam[8]+z*cam[10]>24)continue;
+  for(const m of r.on)m.updateWorldMatrix(true,false);
+  const k=r.near*r.near;for(const c of r.herd){if(!rideSeat(c,r))continue;const w=.03+.13*k,j=r.jig;rideM.multiply(rideN.makeRotationFromEuler(rideE.set(w*Math.sin(j*3.4+c.ph),w*Math.sin(j*1.7+c.ph*2),w*Math.sin(j*2.9+c.ph*3))));put(R.sit,n++,c.coat)}
+ }
+ for(const c of R.herd){
+  if(!c.out)continue;c.t+=dt;const X=c.x-storm.pos.x,Z=c.z-storm.pos.z,d=Math.hypot(X,Z)||1,g=terrainHeightAt(c.x,c.z)+.7*c.s;let squash=1,lean=0;
+  if(c.out===1){
+   // Up, pop, and down again slowly. The storm would like to keep them, and does not get to.
+   const pull=Math.max(0,1-d/70)*(runActive?1:0),k=pull*pull;c.open=c.t<.42?0:Math.min(1,(c.t-.42)/.3);
+   if(c.t>c.look){c.look=c.t+3;[c.gx,c.gz]=rideSpot(c.x,c.z)}
+   if(!c.open)c.vy-=17*dt;else{const e=Math.min(1,dt*3.4),gx=c.gx-c.x,gz=c.gz-c.z,l=Math.hypot(gx,gz)||1,v=Math.min(17,l*1.3);c.vy+=((l<3||rideDry(c.x,c.z)||c.y>g+5?-4.6-.14*(c.y-g):0)+9*k-c.vy)*e;c.vx+=(gx/l*v+(X*6-Z*9)/d*k*2-c.vx)*e*.6;c.vz+=(gz/l*v+(Z*6+X*9)/d*k*2-c.vz)*e*.6}
+   for(const b of R.herd){if(b.out!==1||b===c||Math.abs(b.y-c.y)>4*c.s)continue;const x=c.x-b.x,z=c.z-b.z,q=Math.hypot(x,z)||.1;if(q<3.3*c.s){c.vx+=x/q*dt*22;c.vz+=z/q*dt*22}}
+   c.x+=c.vx*dt;c.z+=c.vz*dt;c.y+=c.vy*dt;c.yaw+=dt*(c.open?.9:5);lean=c.open?.2*Math.sin(t*2.3+c.ph):.5*Math.sin(t*9+c.ph);
+   if(c.vy<0&&c.y<=g&&rideDry(c.x,c.z)){c.out=2;c.t=0;c.y=g;c.vx=c.vz=0}
+  }else{
+   // Down, and very pleased about it.
+   const glad=Math.max(0,1-c.t/4),hop=Math.abs(Math.sin(t*6.5+c.ph));c.y=g+hop*(.9*glad+(Math.sin(t*.7+c.ph)>.86?.4:0));squash=1-.24*Math.max(0,1-c.t*5);c.open=Math.max(0,1-Math.max(0,c.t-1.1)*3);
+   let turn=(c.ph%1-.5)*1.1-c.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));c.yaw+=turn*Math.min(1,dt*4);if(runActive&&d<storm.radius*1.35+4)rideLeap(c,13+Math.random()*5)
+  }
+  const x=c.x-cam[12],z=c.z-cam[14];if(x*x+z*z>out*out||x*cam[8]+z*cam[10]>10)continue;
+  rideM.compose(rideP.set(c.x,c.y-(1-squash)*.7*c.s,c.z),rideQ.setFromEuler(rideE.set(0,c.yaw,lean,'YXZ')),rideS.set(c.s*(2-squash),c.s*squash,c.s*(2-squash)));put(R.walk,o++,c.coat);
+  if(c.open){const b=c.open,s=b<1?b*(1+.7*Math.sin(b*Math.PI)):1;rideM.multiply(rideN.makeScale(s,.35+.65*s,s).setPosition(.83,1.8,.1));put(R.brolly,h++,c.brolly)}
+ }
+ rideE.order='XYZ';for(const [m,k] of [[R.sit,n],[R.walk,o],[R.brolly,h]]){m.count=k;m.visible=k>0;if(k)m.instanceMatrix.needsUpdate=true}
+}
+// ---- The organ ------------------------------------------------------------------------------
+// It belongs to the nearest ride that has one and is still up. When that ride goes, it runs down on the spot
+// before anybody else's can be heard. Asked for once a frame by the sound, which knows if the game is paused.
+const rideTune={gain:0,speed:1,pan:0,slow:.3,of:null,cut:-9,held:0};
+function ridesTune(){
+ const O=rideTune,R=rideShow,now=audioCtx?audioCtx.currentTime:0;
+ if(!R||!R.sit.parent){O.gain=0;O.of=null;return O}
+ if(O.of&&O.of.gone&&R.list.includes(O.of)){O.of=null;O.cut=now;O.held=Math.max(.34,O.gain*1.3)}
+ const since=now-O.cut;if(since>=0&&since<3.9){O.gain=since<2.7?O.held:0;if(since>.3)O.speed=.2;O.slow=since<2.7?.8:.3;return O}
+ let best=null,near=130;for(const r of R.list){if(r.gone||!r.def.tune)continue;const d=Math.hypot(r.at.x-storm.pos.x,r.at.z-storm.pos.z);if(d<near){near=d;best=r}}
+ O.of=best;O.slow=.3;O.gain=best?.46*best.def.tune*(1-near/130)**1.4:0;if(best){O.speed=.97+.33*rideNear(best.at.x,best.at.z)**2;O.pan=THREE.MathUtils.clamp((best.at.x-storm.pos.x)/95,-.7,.7)}
+ return O
+}
+globalThis.getRideQaState=()=>{const R=rideShow;return R&&{
+ rides:R.list.map(r=>({name:r.def.name,seats:r.herd.length,running:!r.gone,near:r.near})),passengers:R.herd.length,exits:bovineRound.rideExits,
+ inTheAir:R.herd.filter(c=>c.out===1).length,standing:R.herd.filter(c=>c.out===2).length,wet:R.herd.filter(c=>c.out===2&&!rideDry(c.x,c.z)).length,organ:{gain:rideTune.gain,speed:rideTune.speed,of:rideTune.of&&rideTune.of.def.name}}};
 // [SW:COUNTY:END]
 
 const terrainGeo = new THREE.PlaneGeometry(800, 800, 104, 104);
@@ -14346,6 +14577,8 @@ function createBovineRoundState() {
     cow17Flights: 0,
     cow17MaxAltitude: 0,
     cow17Seen: false,
+    // Passengers who left a ride by umbrella. The herd and its career totals do not include them.
+    rideExits: 0,
     persisted: false
   };
 }
@@ -20831,7 +21064,7 @@ function rebuildProductionSlice() {
   createProductionDressing();
   createProductionBarn();
   createProductionTornadoLayers();
-  lcLightsUp();lcStreetDress();lcChopperDress();
+  lcLightsUp();lcStreetDress();lcChopperDress();ridesUp();
   decorateProductionCow17();
   productionCurrentCampaignId = typeof getActiveCampaignLevel === 'function' ? getActiveCampaignLevel().id : 'lincoln-county';
   // [SW:VISUAL:STORM_FRAMING] honour the framing toggle rather than pinning 42.
@@ -23337,7 +23570,8 @@ function pressStory({ ropedOut, held, score, grade }) {
   const strength = `An ${peakEfRating} ${form}`;
   if (ropedOut) return `The ${pressForm('funnel')} over ${county} thinned out, lifted and was gone after ${held}, with ${score} on the board. The weather desk notes that a storm which stops destroying things stops being a storm.${took.length ? ` It did get ${pressList(took)}.` : ''}`;
   if (grade === 'F' || (grade === 'C' && !took.length)) return `${strength} passed through ${county} this afternoon and was, by most accounts, polite about it. Residents who slept through it are asked to look outside when they get a chance. The score desk counted ${score}.`;
-  const close = [
+  const off = bovineRound.rideExits, close = [
+    off ? `${pressCount(off, 'cow', 'cows').replace(/^./, c => c.toUpperCase())} left the rides by umbrella and got straight back in line.` : '',
     chainReactionsCount ? pressCount(chainReactionsCount, 'chain reaction', 'chain reactions').replace(/^./, c => c.toUpperCase()) + ' did the rest.' : '',
     clearedBlocksCount ? `The planning office lists ${pressCount(clearedBlocksCount, 'whole block', 'whole blocks')} as ‘newly available.’` : '',
     '‘We had just painted,’ said a county official.', 'The insurance office remains closed.'
@@ -23475,6 +23709,7 @@ function refreshNewspaperResults() {
   if (cowPhoto) { cowPhoto.hidden = !(press.hasCow && press.cow); if (!cowPhoto.hidden) pressPrint(press.cow, cowPhoto); }
   setUI('npCowLine', top
     ? `Cow 17: ${top.yd} yards, ${top.ft} feet up. ${top.pb ? 'A record' : `Her best: ${air.best}`}. Injuries: 0.`
+    : bovineRound.rideExits ? `Off the rides by umbrella: ${bovineRound.rideExits}. Injuries: 0.`
     : lcActive() && !bovineRound.cow17Flights ? 'Cow 17 stayed home. Catch her, then hit Gust.' : 'Cow injuries: 0. Cow dignity: under review.');
 
   // [SW:GAMEPLAY:MOOLAH_PAYOUT] The payout line has exactly one writer, and it is
@@ -24143,39 +24378,25 @@ function updateLandmarkAnimations(dt) {
   const clampedDt = Math.max(0, Math.min(0.1, dt));
   landmarkAnimationState.elapsed += clampedDt;
 
-  // 1. Ferris Wheel Continuous Mechanical Rotation & Upright Gondola Suspension
-  landmarkAnimationState.ferrisWheelAngle = (landmarkAnimationState.ferrisWheelAngle + clampedDt * 0.35) % (Math.PI * 2);
+  // 1 and 2. Every wheel and every carousel turns at its own speed, and turns faster with the storm close by.
+  // The horses go the way they are facing, which they did not always.
   if (typeof comedyProps !== 'undefined') {
     comedyProps.forEach(prop => {
-      if (!prop.destroyed && (prop.kind === 'ferris' || prop.kind === 'ferris-wheel') && prop.meshData && prop.meshData.group) {
-        const group = prop.meshData.group;
-        if (group.userData && group.userData.wheelRotor) {
-          group.userData.wheelRotor.rotation.z = landmarkAnimationState.ferrisWheelAngle;
-          if (group.userData.gondolas) {
-            group.userData.gondolas.forEach(gondola => {
-              gondola.rotation.z = -landmarkAnimationState.ferrisWheelAngle;
-            });
-          }
-        } else {
-          group.rotation.z = landmarkAnimationState.ferrisWheelAngle;
-        }
-      }
-
-      // 2. Carousel Continuous Turntable Rotation & Galloping Horses Wave
-      if (!prop.destroyed && prop.kind === 'carousel' && prop.meshData && prop.meshData.group) {
-        const group = prop.meshData.group;
-        if (group.userData && group.userData.deckRotor) {
-          landmarkAnimationState.carouselAngle = (landmarkAnimationState.carouselAngle + clampedDt * 0.65) % (Math.PI * 2);
-          group.userData.deckRotor.rotation.y = landmarkAnimationState.carouselAngle;
-          if (group.userData.horses) {
-            group.userData.horses.forEach(horse => {
-              horse.mesh.position.y = horse.baseHeight + Math.sin(landmarkAnimationState.elapsed * 3.6 + horse.phase) * 0.35;
-            });
-          }
-        } else {
-          landmarkAnimationState.carouselAngle = (landmarkAnimationState.carouselAngle + clampedDt * 0.65) % (Math.PI * 2);
-          group.rotation.y = landmarkAnimationState.carouselAngle;
-        }
+      const wheel = prop.kind === 'ferris' || prop.kind === 'ferris-wheel';
+      if (prop.destroyed || !(wheel || prop.kind === 'carousel') || !prop.meshData || !prop.meshData.group) return;
+      const group = prop.meshData.group, parts = group.userData || {}, near = rideNear(prop.x, prop.z) ** 2;
+      const angle = prop.turned = ((prop.turned || 0) + clampedDt * (wheel ? 0.35 * (1 + 4.5 * near) : 0.65 * (1 + 3.6 * near))) % (Math.PI * 2);
+      if (wheel) {
+        landmarkAnimationState.ferrisWheelAngle = angle;
+        (parts.wheelRotor || group).rotation.z = angle;
+        if (parts.wheelRotor && parts.gondolas) parts.gondolas.forEach(gondola => { gondola.rotation.z = -angle; });
+      } else {
+        landmarkAnimationState.carouselAngle = angle;
+        (parts.deckRotor || group).rotation.y = artOn() ? -angle : angle;
+        prop.gallop = (prop.gallop || 0) + clampedDt * (3.6 + 5 * near);
+        if (parts.deckRotor && parts.horses) parts.horses.forEach(horse => {
+          horse.mesh.position.y = horse.baseHeight + Math.sin(prop.gallop + horse.phase) * 0.35;
+        });
       }
     });
   }
@@ -24219,6 +24440,9 @@ function updateLandmarkAnimations(dt) {
     }
     p.y += p.vy * clampedDt;
   }
+
+  // 6. The passengers, once everything they sit on has moved.
+  ridesTick(clampedDt);
 }
 
 globalThis.getLandmarkAnimationQaState = function getLandmarkAnimationQaState() {

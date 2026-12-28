@@ -33,6 +33,7 @@ End marker:
 - `[SW:AUDIO:EVENT_LOG]`
 - `[SW:AUDIO:QA_PANEL]`
 - `[SW:AUDIO:STORM_BEDS]` — the layers behind each storm; `ABILITY_SOUNDS` beside it is the buttons
+- `[SW:AUDIO:RIDE_ORGAN]` — plays the fairground waltz at the speed and side it is told to
 
 ### Gameplay
 
@@ -83,6 +84,7 @@ All of these are described in `Docs/COUNTY_ART_KIT.md`.
 - `[SW:COUNTY:SHARED]`, `[SW:COUNTY:DRESS]`, `[SW:COUNTY:SEA]` — what every one of them is built from
 - `[SW:COUNTY:PRAIRIE]`, `[SW:COUNTY:GRAIN]`, `[SW:COUNTY:FAIR]` — the Heartland
 - `[SW:COUNTY:BAYOU]`, `[SW:COUNTY:KEY]`, `[SW:COUNTY:PORT]` — the coast
+- `[SW:RIDES]` — fairground rides: passengers, moving parts, umbrellas, which ride has the organ
 
 ### Lincoln County
 

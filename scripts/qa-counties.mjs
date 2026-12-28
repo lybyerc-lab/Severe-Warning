@@ -3,7 +3,7 @@
 // Is everything standing somewhere sensible: off the roads, out of the water, not inside
 // its neighbour, not on top of a pickup? And can everything in it be done: every prop,
 // stop, landmark, substation, building and bonus goal, with the big two holding until the
-// storm has grown? Docs/COUNTY_ART_KIT.md explains the plans.
+// storm has grown? And does everyone get off the rides? Docs/COUNTY_ART_KIT.md explains the plans.
 //
 // Run `pnpm run build:playtest` first, then `node scripts/qa-counties.mjs`. Add storms to
 // play more than the tornado: `node scripts/qa-counties.mjs tornado supercell derecho`.
@@ -100,6 +100,13 @@ function playItAll() {
   for (const t of targets.slice()) wreck(t, 45, t.meshData.kind || t.meshData.label, 9);
   // Counting cars takes luck; everything else has to be possible every time.
   for (const goal of districtChallenges) if (!goal.done && goal.kind !== 'vehicle') missed.push(`bonus goal "${goal.text}" stopped at ${goal.progress}`);
+  // Everybody off, everybody counted, nobody put down in the water.
+  const fair = getRideQaState();
+  if (fair) {
+    const off = fair.rides.filter(r => !r.running).reduce((sum, r) => sum + r.seats, 0);
+    if (fair.exits !== off || fair.inTheAir + fair.standing !== off) missed.push(`${off} passengers lost their ride, ${fair.exits} were counted and ${fair.inTheAir + fair.standing} are about`);
+    if (fair.wet) missed.push(`${fair.wet} passengers were put down in the water`);
+  }
   runTimeRemaining = .05; blind(33, 40);
   if (!document.getElementById('resultsOverlay').classList.contains('active')) missed.push('no evening paper');
   return missed;

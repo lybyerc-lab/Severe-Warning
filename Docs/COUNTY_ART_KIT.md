@@ -39,6 +39,7 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:COUNTY:BAYOU]` | Bayou Bend |
 | `[SW:COUNTY:KEY]` | Pelican Key |
 | `[SW:COUNTY:PORT]` | Port Delta |
+| `[SW:RIDES]` | Every fairground ride, in Lincoln too: who is on it, how it moves, how they get off, the organ |
 
 Pictures are in `assets/art`: one `sky-*.webp` a county and `county-trees.webp`, both
 painted by the scripts in `tools/county-art`, and one `press-*.webp` a county for the
@@ -66,6 +67,27 @@ A building is a line in `CTY_KINDS` (health, points, size, what it is made of) a
 a shape in `LC_MORE`. `ctyShell` builds a whole house with all four damage stages
 from a description of its walls, openings and roof. Fronts face **+Z**, toward the
 play camera; a turn of `Math.PI/2` faces east.
+
+## Rides
+
+`RIDES` in `[SW:RIDES]` has a line for each thing cows can ride. The key is a prop's `kind`
+or a building's, so a `carousel` prop or an `SFSWING` in any plan comes with passengers.
+
+- `seats(u,p)` hands back a list of seats. Each is bolted to a mesh: `{on, k, m}`, where `m`
+  is `rideAt(x,y,z,turn,size,lean)` on that mesh and `k` says which copy if the mesh has many.
+  Leave a few empty. A slide has nothing to bolt to, so its seats have `path(r)` instead.
+- `run(dt,r)` moves the parts that nothing else moves. `r.near` is 1 with the storm on top
+  of the ride and 0 from 150 away. `r.jig` is a clock that runs faster with the storm close.
+- `tune` is how loud its organ is. Leave it out and it has none.
+- A ride that is neither a prop nor one building, like the coaster, is added by the plan
+  itself with `aboard(add)`.
+
+A prop with a moving half keeps it in its `userData`: the fifth entry of its `LC_PROPS` line
+is a function that adds it.
+
+One mesh draws every passenger in the county, and one more the ones who have got off. When a
+ride is first hit they all leave by umbrella. They never land in the sea, in a building or on a
+road, the storm can pick them up again but never keeps them, and the evening paper counts them.
 
 ## The budget
 
@@ -95,6 +117,8 @@ the south edge, looking north over everything.
   It was scaled for a 900-wide map on an 800-wide one and drifted up to 25 units.
 - **A shader that will not compile on a phone.** Every statement needs its `;`,
   including the last one before a `}`.
+- **A roof over the fun.** The play camera looks down. Whatever is meant to be watched, like
+  the bumper tractors, needs a hole in the roof.
 - **A sign nobody can read.** Porch roofs and awnings hide the wall behind them from
   the play camera. Put the sign on the front of the awning or above the roof line.
 
@@ -103,7 +127,7 @@ the south edge, looking north over everything.
 `pnpm run build:playtest`, then `node scripts/qa-counties.mjs`. In about two minutes it
 finds anything in a road, in the water, inside its neighbour or on top of a pickup,
 measures the busiest view, and plays each county to be sure that every single thing in it
-can be wrecked and every bonus goal finished. Name storms to play more than the tornado:
+can be wrecked, every bonus goal finished and every passenger off the rides. Name storms to play more than the tornado:
 `node scripts/qa-counties.mjs tornado supercell derecho`.
 
 What it cannot do is look. So look:

@@ -34,7 +34,7 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:LINCOLN:VEHICLES]` | Traffic, news vans, storm chasers, dealership cars |
 | `[SW:LINCOLN:LETTERING]` | One shared picture for every small sign |
 | `[SW:LINCOLN:PROPS]` | Yard, street and fair shapes, substations, pickups, helicopter |
-| `[SW:LINCOLN:STREET_LIFE]` | Puts those shapes in the world; lamps, headlights, moving rides |
+| `[SW:LINCOLN:STREET_LIFE]` | Puts those shapes in the world; lamps, headlights. The rides are in `[SW:RIDES]` |
 | `[SW:LINCOLN:GROUND]` | Sidewalks, crosswalks, the railroad, wheat, rocks |
 | `[SW:LINCOLN:BUILDINGS]` | `lcGeo(kind, number, stage)`: homes, shops, barns, warehouses, trees |
 | `[SW:LINCOLN:CREEK]` | Water, banks, bridges |

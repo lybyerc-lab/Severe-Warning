@@ -209,7 +209,7 @@ for (const [name, marker] of forbiddenMarkers) record(`absent ${name}`, !html.in
 try {
   const manifest = JSON.parse(await readFile(path.join(wwwDir, 'audio/storm-feel-manifest.json'), 'utf8'));
   const clips = Object.keys(manifest.clips || {});
-  record('audio clip count', clips.length === 65, `found ${clips.length}`);
+  record('audio clip count', clips.length === 66, `found ${clips.length}`);
   // A name with no clip behind it does not fail, it falls through to a crash of rubble.
   // The tornado warning, the till in the shop and the GUST button all did, for months.
   const table = (start, end) => new Function(`return ${html.slice(html.indexOf(start) + start.length, html.indexOf(end, html.indexOf(start))).trim().replace(/;$/, '')}`)();
@@ -220,7 +220,7 @@ try {
   const asked = [...html.matchAll(/playSound\(([^()]*)\)/g)].flatMap(call => [...call[1].matchAll(/'(\w+)'/g)].map(hit => hit[1]));
   const lost = [...new Set(asked.filter(type => !variants[type] && !['moo', 'easAlert'].includes(type)))];
   record('every playSound() asks for a sound that exists', lost.length === 0, lost.join(', '));
-  for (const name of ['music_drive_low', 'music_drive_high', 'music_rampage_stinger']) {
+  for (const name of ['music_drive_low', 'music_drive_high', 'music_rampage_stinger', 'music_fairground']) {
     record(`audio clip ${name}`, clips.includes(name));
   }
 } catch (error) {

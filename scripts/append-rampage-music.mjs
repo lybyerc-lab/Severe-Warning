@@ -344,5 +344,5 @@ await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 await writeFile(licensePath, `${existingLicense.trimEnd()}\n${musicLicenseSection}`, 'utf8');
 
 const clipCount = Object.keys(manifest.clips || {}).length;
-if (clipCount !== 65) throw new Error(`Expected 65 final clips after music append, found ${clipCount}.`);
+if (clipCount !== 66) throw new Error(`Expected 66 final clips after music append, found ${clipCount}.`);
 console.log(`Appended ${musicClips.size} original dynamic music clips. Final manifest: ${clipCount} clips.`);

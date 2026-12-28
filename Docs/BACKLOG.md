@@ -26,6 +26,7 @@ State at last update: Lincoln County is rebuilt and back in source, and growth,
 money, the radar and the other two storms have been redone (2026-12-27).
 The storms have real sounds and the last two old menu screens are gone (2026-12-27).
 Six more counties are drawn the way Lincoln is; only Metro has the old art (2026-12-27).
+The fairground rides run, with cows on them, and there is a band organ (2026-12-27).
 The rest of this paragraph is from September.
 128 models, 2,246,432 bytes of the 4 MB budget (**54%** —
 the cap was re-derived from measurement on 2026-08-28; see Landed).
@@ -51,11 +52,13 @@ his phone. What is queued:
   two publishes on 2026-12-26.
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
+- [ ] **Fix Skyline Plaza.** He asked for it on 2026-12-27, so it is next after the
+  rides. It is one of three Metro counties still in the old art, with Grand Central and
+  Broadcast Heights. They can have a plan like the other six (`Docs/COUNTY_ART_KIT.md`),
+  but need towers, which nothing in the kit has yet. Draw those once, for all three.
 
 Worth asking him about, not started:
 
-- The three Metro counties still have the old art. They can have a plan like the other
-  six (`Docs/COUNTY_ART_KIT.md`), but need towers, which nothing in the kit has yet.
 - Lincoln's 45,000 target is easy: random driving scores 54,000 to 97,000 and earns
   two stars. The third star also needs all three goals, which is what still holds.
 - The Moo-Lah looks dress the tornado only.
@@ -538,6 +541,33 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **The rides are being ridden.** 2026-12-27. The director's words: "what do you think
+  about moveable objects like the Farris wheel and carousels moving like they're actually
+  being used?"
+
+  Cows ride everything there is to ride: 15 in Lincoln, 8 in Prairie Junction, 21 in Grain
+  Belt, 105 at the State Fair and 33 in Pelican Key. The rides that only stood there run
+  now: the bumper tractors, the kiddie rocket, the mechanical bull, the claw machine and
+  both high strikers, and there are cows going down the two slides. Every ride works harder
+  the closer the storm is; Lincoln's wheel and carousel used to turn at one speed whatever
+  was coming. When a ride is hit they all leave by umbrella, land on their feet, and the
+  evening paper counts them. If the storm comes back for one, up she goes again.
+
+  There is a band organ. It is an original waltz, made by `generate-storm-audio.mjs`, and it
+  belongs to the nearest ride still up: louder as you come closer, faster and sharper as the
+  ride speeds up, and when the ride goes it runs down like something somebody unplugged.
+  The storm's own music steps back for it.
+
+  *How it is built.* All of it is in `[SW:RIDES]`, one line a ride; how to add one is in
+  `Docs/COUNTY_ART_KIT.md`. One mesh draws every passenger and two more the ones who got off.
+
+  *Measured.* At the State Fair, the worst case, it adds 5 draws and 3,000 to 13,000
+  triangles to a view; in Lincoln 3 draws and up to 6,000. The page is 0.35 MB bigger, nearly
+  all of it the waltz. **No phone has run it yet.**
+
+  *Found on the way and fixed.* Carousel horses ran backwards. The bumper tractors had a
+  solid roof, so nobody had ever seen one from the play camera.
 
 - **Six more counties, drawn the way Lincoln is.** 2026-12-27. The director's words:
   "expand the new artwork to the other counties" and "we had a costal area as well".
