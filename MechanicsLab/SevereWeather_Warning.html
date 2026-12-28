@@ -5282,20 +5282,25 @@ const herdCache={};
 // Warm sun on one edge, storm light on the other, so the actors lift off the barn.
 const lcRim=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>','float rimK=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.4);gl_FragColor.rgb+=rimK*mix(vec3(1.25,.66,.27),vec3(.13,.5,.52),smoothstep(-.3,.3,normal.x))*.62*smoothstep(-.6,.5,normal.y+.3);\n#include <tonemapping_fragment>')};
 const lcLit=(o,rim=true)=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.8},o));if(rim)m.onBeforeCompile=lcRim;return m};
-// Paint a coat per pixel instead of per vertex: soft fur edges, no saw teeth.
-function lcCoatMap(mask,ink='#231e28',cream='#fff1d7',w=576,h=288){
- const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),im=ctx.createImageData(w,h),d=im.data,M=new Uint8Array(w*h);
- const A=new THREE.Color(ink),C=new THREE.Color(cream),cs=new Float32Array(w),sn=new Float32Array(w),hair=new Float32Array(w);
- for(let i=0;i<w;i++){const ph=(i+.5)/w*Math.PI*2;cs[i]=Math.cos(ph);sn[i]=Math.sin(ph);hair[i]=.012*Math.sin(i*.93)+.009*Math.sin(i*.41+1)}
- for(let j=0,k=0;j<h;j++){const th=(j+.5)/h*Math.PI,y=Math.cos(th),r=Math.sin(th),row=.006*Math.sin(j*.7);for(let i=0;i<w;i++,k++){const f=hair[i]+row;M[k]=mask(-cs[i]*r+f,y+f*1.7,sn[i]*r+f)?1:0}}
- for(let j=0,k=0,q=0;j<h;j++){
-  const up=j?-w:0,dn=j<h-1?w:0;
-  for(let i=0;i<w;i++,k++){
-   const l=i?-1:w-1,r=i<w-1?1:1-w,e=(2*M[k]+M[k+l]+M[k+r]+M[k+up]+M[k+dn]+.5*(M[k+up+l]+M[k+up+r]+M[k+dn+l]+M[k+dn+r]))/8,g=1-e;
+// Paint a coat per pixel instead of per vertex. The patches are blurred and then cut again at twice the size, which leaves
+// one clean curve, as on the sculpted herd: no saw teeth and no fuzz.
+function lcCoatMap(mask,ink='#2a262d',cream='#fff4e0',w=576,h=288){
+ const c=document.createElement('canvas'),W=w*2,H=h*2;c.width=W;c.height=H;const ctx=c.getContext('2d'),im=ctx.createImageData(W,H),d=im.data;let M=new Float32Array(w*h),N=new Float32Array(w*h);
+ const A=new THREE.Color(ink),C=new THREE.Color(cream);
+ for(let j=0,k=0;j<h;j++){const th=(j+.5)/h*Math.PI,y=Math.cos(th),r=Math.sin(th);for(let i=0;i<w;i++,k++){const ph=(i+.5)/w*Math.PI*2;M[k]=mask(-Math.cos(ph)*r,y,Math.sin(ph)*r)?1:0}}
+ const R=4,wide=2*R+1;
+ for(let pass=0;pass<2;pass++){
+  for(let j=0;j<h;j++){let sum=0;const o=j*w;for(let i=-R;i<=R;i++)sum+=M[o+(i+w)%w];for(let i=0;i<w;i++){N[o+i]=sum/wide;sum+=M[o+(i+R+1)%w]-M[o+(i-R+w)%w]}}
+  for(let i=0;i<w;i++){let sum=0;const at=j=>N[Math.min(h-1,Math.max(0,j))*w+i];for(let j=-R;j<=R;j++)sum+=at(j);for(let j=0;j<h;j++){M[j*w+i]=sum/wide;sum+=at(j+R+1)-at(j-R)}}
+ }
+ for(let j=0,q=0;j<H;j++){
+  const v=Math.min(h-1,Math.max(0,(j-.5)/2)),j0=v|0,j1=Math.min(h-1,j0+1),fv=v-j0;
+  for(let i=0;i<W;i++){
+   const u=(i-.5)/2+w,i0=(u|0)%w,i1=(i0+1)%w,fu=u-(u|0),e0=(M[j0*w+i0]*(1-fu)+M[j0*w+i1]*fu)*(1-fv)+(M[j1*w+i0]*(1-fu)+M[j1*w+i1]*fu)*fv,z=Math.min(1,Math.max(0,(e0-.44)/.12)),e=z*z*(3-2*z),g=1-e;
    d[q++]=255*(A.r*e+C.r*g);d[q++]=255*(A.g*e+C.g*g);d[q++]=255*(A.b*e+C.b*g);d[q++]=255
   }
  }
- ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t
+ ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t
 }
 // A tapered limb with rounded ends, centred like the cylinder it replaces.
 function lcLimb(top,bottom,len){
@@ -5524,7 +5529,7 @@ function cowSkin(look){const map=cowSheets[look];map.anisotropy=8;return cowSkin
 const COW_FIT=.68,COW_HOOF=-.885,cowFit=(g,k=COW_FIT,y=COW_HOOF)=>g.translate(0,-y,0).scale(k,k,k).translate(0,y,0);
 const cowSets={};
 function cowSet(look){
- const star=look==='cow17',worn=star?['dress']:[],fit=COW_FIT*(star?1.15:1),same=cowSets[worn.length]??={close:cowFit(cowShape(false,'near',...worn),fit),g:cowFit(cowShape(false,'herd',...worn),fit),far:worn.length?null:cowFit(cowShape(false,'far')),air:cowShape(true,worn.length?'near':'herd',...worn)};
+ const star=look==='cow17',worn=star?['dress']:[],fit=COW_FIT*(star?1.15:1),same=cowSets[worn.length]??={close:cowFit(cowShape(false,'near',...worn),fit),g:cowFit(cowShape(false,'herd',...worn),fit),far:worn.length?null:cowFit(cowShape(false,'far')),air:cowShape(true,worn.length?'near':'herd',...worn),calm:cowShape(false,worn.length?'near':'herd',...worn)};
  same.far??=same.g;return herdCache[look]??={...same,fit,mat:cowSkin(look)}
 }
 // The same cow sitting down, front hooves up, for anything with seats. Each passenger is tinted.
@@ -5538,7 +5543,7 @@ const lcRiderMat=()=>cowSeatMat??=new THREE.MeshLambertMaterial({map:cowSkin('ho
 // Which of her shapes she is wearing. Asked every frame, answered with one comparison or two.
 function lcHerdFar(cow){
  const kept=cow.mesh.userData.herd;if(!kept||cow.fly)return;
- const d=camera.position.distanceToSquared(cow.mesh.position);cow.mesh.geometry=d>165*165?kept.far:d>26*26?kept.g:kept.close
+ if(cow.rig)return;const d=camera.position.distanceToSquared(cow.mesh.position);cow.mesh.geometry=d>165*165?kept.far:d>26*26?kept.g:kept.close
 }
 function pastureCow(m,i){
  // Cow 17, then her two pals by the Moo Brew barn, then everybody else.
@@ -5582,15 +5587,15 @@ function flyRig(cow){
   skin.add(bones[0]);skin.updateMatrixWorld(true);skin.bind(new THREE.Skeleton(bones));
   // Fitted after the bones are, so that everything she wears shrinks with her.
   skin.scale.setScalar(kept.fit);skin.position.y=COW_HOOF*(1-kept.fit);
-  r={kept,skin,bones,v:new Float32Array(16),a:new Float32Array(16)}
+  r={kept,skin,bones,air:kept.air,v:new Float32Array(16),a:new Float32Array(16)}
  }
- r.v.fill(0);r.a.fill(0);flyFace(r,'panic');
+ r.v.fill(0);r.a.fill(0);herdFace(r,'panic');
  if(cow.id===17){r.cape??=r.skin.add(flyCape()).children.slice(-1)[0];flyCapeWave(r.cape,0,0)}
  return r
 }
 function flyDress(cow,on){
  const m=cow.mesh;
- if(on){if(cow.rig=flyRig(cow))m.add(cow.rig.skin)}
+ if(on){if(!cow.rig&&(cow.rig=flyRig(cow)))m.add(cow.rig.skin)}
  else if(cow.rig){const r=cow.rig;m.remove(r.skin);if(!flySpare.has(r.kept))flySpare.set(r.kept,[]);flySpare.get(r.kept).push(r);cow.rig=null}
  // Off its layer the plain mesh is not drawn, and what hangs from it still is.
  if(cow.rig)m.layers.disable(0);else m.layers.enable(0);
@@ -5674,10 +5679,16 @@ function flyFace(r,name){
 }
 const flyE=new THREE.Euler(0,0,0,'YXZ'),flyQ=new THREE.Quaternion(),flyR=new THREE.Quaternion(),flyV=new THREE.Vector3(),flyTurn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function flyBegin(cow){
- if(!cow.fly)flyDress(cow,true);
+ if(!cow.fly){flyDress(cow,true);if(cow.rig){herdFace(cow.rig,'panic');cow.rig.bones[0].rotation.set(0,0,0);cow.rig.skin.position.y=COW_HOOF*(1-cow.rig.kept.fit)}cow.live=null}
  const p=cow.mesh.position;
  // Being picked up used to be a jump cut to the far side of the storm. Now she gets there.
  cow.fly={t:0,hero:0,yaw:cow.mesh.rotation.y,slip:new THREE.Vector3(p.x,p.y,p.z),fresh:true,land:0,big:0,out:0}
+}
+function flySpring(r,dt,k,v,lo,hi){
+ const n=Math.min(4,Math.ceil(dt/.017)),d=Math.min(dt,.068)/n;
+ for(let i=0;i<n;i++){r.v[k]+=((v-r.a[k])*150-r.v[k]*9.5)*d;r.a[k]+=r.v[k]*d}
+ if(r.a[k]<lo||r.a[k]>hi){r.a[k]=r.a[k]<lo?lo:hi;r.v[k]*=-.35}
+ return r.a[k]
 }
 const tuckBack=k=>k===2,flyCrouch=s=>s<1.05?1:Math.max(0,1-(s-1.05)/.3);
 // mode: up (going round the storm), jet (sent by GUST), down (dropped), land (on her feet, getting over it)
@@ -5722,12 +5733,7 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
  }
  const r=cow.rig;if(!r)return;
  // Sixteen loose joints on springs: swing, splay and knee for each leg, then head nod, head turn, tail lift, tail wag.
- const run=mode==='down',flat=mode==='land',S=Math.sin,want=(k,v,lo,hi)=>{
-  const n=Math.min(4,Math.ceil(dt/.017)),d=Math.min(dt,.068)/n;
-  for(let i=0;i<n;i++){r.v[k]+=((v-r.a[k])*150-r.v[k]*9.5)*d;r.a[k]+=r.v[k]*d}
-  if(r.a[k]<lo||r.a[k]>hi){r.a[k]=r.a[k]<lo?lo:hi;r.v[k]*=-.35}
-  return r.a[k]
- };
+ const run=mode==='down',flat=mode==='land',S=Math.sin,want=(k,v,lo,hi)=>flySpring(r,dt,k,v,lo,hi);
  FLY_LEGS.forEach(([s,front],k)=>{
   const p=swing+k*1.9,tuck=front>0&&s===(id%2?-1:1);// one hoof out in front, the other on the hip
   const beat=S(t*9.5+k*Math.PI*(k===1||k===2?1:0)),
@@ -5742,7 +5748,7 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
  r.bones[9].rotation.set(want(12,(flat?.3*Math.exp(-f.land*6):.42*S(t*7.1+swing))*loose-(style?.2:.42)*h,-.6,.6),want(13,.5*S(t*5.3+swing)*loose-(star?.55:.2)*h,-.7,.7),0);
  // Chest out, waist in.
  if(!style)r.bones[0].scale.set(1-.1*h,1-.1*h,1+.12*h);
- flyFace(r,flat?(star?'smug':'dizzy'):run||h<.5?'panic':style===2?'shades':style===1?'goggles':'smug');
+ herdFace(r,flat?(star?'smug':'dizzy'):run||h<.5?'panic':style===2?'shades':style===1?'goggles':'smug');
  r.bones[10].rotation.set(want(14,(flat?0:.9+.5*S(t*8+swing))*loose+(1.35+.12*S(t*12))*h,-.2,1.9),0,want(15,.7*S(t*10+swing)*(flat?.3:1)*(1-.6*h),-1,1));
  if(r.cape)flyCapeWave(r.cape,t,flat?.55*Math.min(1,Math.max(0,(1.5-f.land)*4)):run?Math.max(h,.55):h);
  if(flat&&star){const d=flyCrouch(f.land);// hip, shoulder, hip: one hoof planted, one thrown back
@@ -5750,6 +5756,66 @@ function flyPose(cow,dt,mode,vx=0,vy=0,vz=0,left=9){
   r.bones[9].rotation.x-=.5*d
  }
  const dizzy=flat&&!star&&f.land>.15;if(dizzy||r.stars){const s=flyStars(r);s.visible=dizzy;s.rotation.y=t*6.5;s.scale.setScalar(Math.min(1,(1.9-f.land)*4))}
+}
+// [SW:COWS:HERD] The herd with her feet on the ground: grazing, looking about, and losing her head when the storm comes.
+// A cow only gets joints while somebody could see them move: the nearest few on screen, and as many as the picture quality allows.
+function herdFace(r,name){
+ // null is her own face, the one she was sculpted with, smile and all.
+ const g=name?r.air:r.kept.calm;if(r.skin.geometry!==g)r.skin.geometry=g;
+ if(name)flyFace(r,name);r.face.visible=!!name
+}
+// Lincoln's grid roads lie proud of the grass, so hooves do too. Nobody grazes on asphalt.
+const herdRoad=(x,z)=>{if(ctyNow())return 0;const on=(a,b,ew)=>{const l=80*Math.round(a/80);return Math.abs(l)<=320&&Math.abs(a-l-lcBend(l,b,ew))<(Math.abs(l)>=160?3.8:5.3)};return on(x,z,false)||on(z,x,true)?.1:0};
+// Room for a cow: not in the water, a building or a tree.
+const herdRoom=(x,z)=>Math.abs(x)<360&&Math.abs(z)<360&&!(ctyNow()?!rideDry(x,z):lcActive()&&Math.abs(x-lcCreek(z))<8)&&!targets.some(t=>!t.destroyed&&Math.abs(t.x-x)<10&&Math.abs(t.z-z)<10&&Math.hypot(t.x-x,t.z-z)<(t.isTree?2.5:9.5));
+const herdSeen=[],herdEye=new THREE.Vector3();
+function herdLife(dt){
+ if(!artOn()||!(dt>0))return;dt=Math.min(dt,.1);
+ const room=productionQuality==='LOW'?5:productionQuality==='BALANCED'?9:14;camera.getWorldDirection(herdEye);herdSeen.length=0;
+ for(const c of animals){if(c.airborne||c.jet||c.fly||!c.mesh.userData.herd)continue;
+  const x=c.mesh.position.x-camera.position.x,y=c.mesh.position.y-camera.position.y,z=c.mesh.position.z-camera.position.z,d=Math.hypot(x,y,z);
+  if(d<(c.rig?180:165)&&x*herdEye.x+y*herdEye.y+z*herdEye.z>d*.35)herdSeen.push([d-(c.rig?8:0),c]);else if(c.rig)flyDress(c,false)}
+ herdSeen.sort((a,b)=>a[0]-b[0]);
+ herdSeen.forEach(([,c],i)=>{if(i>=room){if(c.rig)flyDress(c,false);return}if(!c.rig){flyDress(c,true);c.live=null}if(c.rig)herdStep(c,dt)})
+}
+function herdStep(c,dt){
+ const r=c.rig,m=c.mesh,id=c.id,star=id===17,S=Math.sin,storming=runActive&&!openingCinematicState.active;
+ const q=c.live??=(r.v.fill(0),r.a.fill(0),{x:c.x,z:c.z,t:id*3.7,go:0,step:0,speed:0,fear:false,tx:c.x,tz:c.z,run:null});
+ q.t+=dt;const t=q.t,ax=c.x-storm.pos.x,az=c.z-storm.pos.z,near=storming?Math.hypot(ax,az):1e9,grab=storm.radius*1.8;
+ const scared=near<grab+(q.fear?34:26),wary=!scared&&near<grab+58;
+ if(scared&&!q.fear){
+  // A few steps away from it, and that is the whole plan. After that she runs in circles.
+  q.x=c.x;q.z=c.z;q.run=null;const a=Math.atan2(ax,az);
+  for(const turn of [0,.6,-.6,1.2,-1.2,1.8,-1.8]){const x=c.x+Math.sin(a+turn)*3.6,z=c.z+Math.cos(a+turn)*3.6;if(herdRoom(x,z)){q.run=[x,z];break}}
+ }
+ q.fear=scared;let speed=0;
+ if(!star&&scared&&q.run){const w=t*3.4*(id%2?1:-1);q.tx=q.run[0]+S(w)*1.7;q.tz=q.run[1]+Math.cos(w)*1.7;speed=7.5}
+ else if(!star&&!wary&&storming&&(q.go-=dt)<0){
+  // Now and then the grass is greener a few steps away.
+  q.go=6+id%5*2.3;const a=t*1.7+id,x=q.x+S(a)*2.4,z=q.z+Math.cos(a)*2.4;if(herdRoom(x,z)&&!herdRoad(x,z)){q.tx=x;q.tz=z}
+ }
+ const dx=q.tx-c.x,dz=q.tz-c.z,far=Math.hypot(dx,dz);if(!speed&&!star&&!wary&&!scared&&far>.25)speed=1.1;
+ q.speed+=(speed-q.speed)*(1-Math.exp(-dt*7));
+ if(speed&&far>.05){
+  const turn=flyTurn(Math.atan2(dx,dz)-m.rotation.y);m.rotation.y+=turn*(1-Math.exp(-dt*(scared?11:2.2)));
+  const go=Math.min(far,q.speed*dt)*Math.max(0,Math.cos(turn));c.x+=S(m.rotation.y)*go;c.z+=Math.cos(m.rotation.y)*go;c.groundY=terrainHeightAt(c.x,c.z);q.step+=go*(scared?2.5:3.4)
+ }
+ q.road=herdRoad(c.x,c.z);m.position.set(c.x,c.groundY+.8+q.road,c.z);
+ // Legs, then head and tail. Same springs and stops as in the air.
+ const run=Math.min(1,q.speed/7.5),walk=Math.min(1,q.speed/.9),amp=.42*walk+.55*run,k0=r.kept.fit;
+ FLY_LEGS.forEach(([s,f],k)=>{
+  const beat=q.step+(k===1||k===2?Math.PI:0)+(f<0?.5:0),a=flySpring(r,dt,k*3,amp*S(beat),-1.5,1.5),b=flySpring(r,dt,k*3+1,0,-.95,.95),kn=flySpring(r,dt,k*3+2,Math.max(0,Math.cos(beat))*amp*1.1,0,1.6),bone=r.bones[1+k];
+  bone.position.set(...flyHip(s,f));bone.scale.set(1,1,1);bone.rotation.set(a,0,b);r.bones[5+k].rotation.x=kn
+ });
+ // Head down in the grass most of the time, and up for a look round, each cow by her own clock.
+ const mood=(t+id*1.9)%(9+id%4),eating=!star&&!q.road&&!scared&&!wary&&walk<.3&&mood<6,chew=eating?.05*S(t*9):0;
+ const toStorm=Math.max(-.7,Math.min(.7,flyTurn(Math.atan2(-ax,-az)-m.rotation.y))),stare=wary||star&&scared;
+ r.bones[9].rotation.set(flySpring(r,dt,12,eating?.92+chew:scared&&!star?-.3+.22*S(t*13):stare?-.18:.08+.05*S(t*1.3+id),-.6,1),flySpring(r,dt,13,eating?.22*S(t*.7+id):stare?toStorm:scared?.5*S(t*9):.55*S(t*.6+id*2),-.7,.7),0);
+ const flick=S(t*.9+id)>.72?1:.12;
+ r.bones[10].rotation.set(flySpring(r,dt,14,scared&&!star?1.5:.05,-.2,1.9),0,flySpring(r,dt,15,(scared?.6:.75)*S(t*(scared?15:7))*(scared?1:flick),-1,1));
+ r.bones[0].rotation.set(run*.13*S(q.step+.6),0,0);r.bones[0].scale.set(1,1,1);r.skin.position.y=COW_HOOF*(1-k0)+run*.22*Math.abs(S(q.step))*k0;
+ if(r.cape)r.cape.visible=false;if(r.stars)r.stars.visible=false;
+ herdFace(r,scared?(star?'smug':'panic'):null)
 }
 // The sun's shadow starts a hoof's width away from her (see dirLight.shadow.normalBias), which made every cow seem to hover.
 // This is the dark patch right underneath. One draw for the whole herd.
@@ -5767,7 +5833,7 @@ function flyPatches(){
 const flyMatrix=new THREE.Matrix4();
 const productionBaseOf=m=>m.userData.productionBaseScale||1;
 // A new county: hand back whatever is still in the air. Then draw one cow where nobody can see her, so the first launch does not stutter.
-function flyReset(){if(flyGround)flyGround.count=0;for(const cow of animals)if(cow.fly){flyDress(cow,false);cow.fly=null}}
+function flyReset(){if(flyGround)flyGround.count=0;for(const cow of animals)if(cow.fly){flyDress(cow,false);cow.fly=null}else if(cow.rig)flyDress(cow,false)}
 let flyWarm=null;
 function flyRehearse(){
  const cow=animals[0];if(flyWarm||!cow||!cow.mesh.userData.herd)return;
@@ -17311,7 +17377,12 @@ function bovineSpawnPoint(index) {
   if(lcActive()&&(index===2||index===3))return {x:index===2?206:212,z:index===2?142:139};
   if(lcActive()&&index>3&&index<8)return {x:[-296,-284,-271,-262][index-4],z:[-184,-178,-185,-179][index-4]};
   if(ctyNow()){const [x,z]=ctyNow().herd(index);return {x,z}}
-  if (index !== 0) return { x: (Math.random() - 0.5) * 420, z: (Math.random() - 0.5) * 420 };
+  if (index !== 0) {
+    // Not in the creek and not inside somebody's kitchen, if there is anywhere else.
+    let x, z, tries = 0;
+    do { x = (Math.random() - 0.5) * 420; z = (Math.random() - 0.5) * 420; } while (artOn() && !herdRoom(x, z) && ++tries < 12);
+    return { x, z };
+  }
   const cow17Stops = [
     { x: 34, z: -28 },
     { x: -46, z: 52 },
@@ -17553,6 +17624,7 @@ function updateBovineSignature(dt) {
       if (cow.altitude <= 0.8) landBovineFlight(cow);
     } else if (cow.fly) flyPose(cow, dt, 'land');
   });
+  herdLife(dt * cowMotionScale);
 }
 
 function finalizeBovineRun() {
@@ -26691,6 +26763,7 @@ function lcClearSet(filming){
  for(const a of animals)if(a.id!==2&&a.id!==3)a.mesh.visible=clear(a.mesh.position);
 }
 function drawFarm(){
+ const now=openingCinematicState.elapsed;herdLife(Math.max(0,now-(drawFarm.was??now)));drawFarm.was=now;
  skyDome.position.copy(camera.position);
  renderer.render(scene,camera)
 }

@@ -163,8 +163,22 @@ try {
       if (cow === hero && !(cow.fly.hero > 0.9 && cow.rig.cape.visible)) throw new Error('Cow 17 did not strike the pose');
       storm.pos.set(cow.x > 0 ? -370 : 370, 0, 0);
       for (let i = 0; i < 200; i++) { updateBovineSignature(0.02); updateProductionCow17(0.02); }
-      if (cow.airborne || cow.rig || !(cow.mesh.layers.mask & 1) || !upright(cow)) throw new Error(`cow ${cow.id} did not land on her feet`);
+      if (cow.airborne || cow.fly || !(cow.rig ? cow.rig.skin.parent === cow.mesh : cow.mesh.layers.mask & 1) || !upright(cow)) throw new Error(`cow ${cow.id} did not land on her feet`);
     }
+    // On the ground they graze, and when the storm comes they lose their heads, but never run far enough to be hard to catch.
+    const cow = animals.find(cow => cow.id === 5), beside = (gap, ticks, look = () => {}) => {
+      for (let i = 0; i < ticks; i++) {
+        storm.pos.set(cow.x - storm.radius * 1.8 - gap, 0, cow.z);
+        camera.position.set(cow.x + 9, cow.groundY + 4, cow.z); camera.lookAt(cow.x, cow.groundY, cow.z); camera.updateMatrixWorld();
+        updateBovineSignature(0.02); look();
+      }
+    };
+    let grazed = false, ran = 0, face = '';
+    beside(200, 700, () => { grazed ||= cow.rig?.bones[9].rotation.x > 0.8; });
+    if (!grazed) throw new Error('nobody is grazing');
+    beside(14, 150, () => { ran = Math.max(ran, Math.hypot(cow.x - cow.live.x, cow.z - cow.live.z)); face = cow.live.fear && cow.rig.face.visible; });
+    if (!face || ran < 2 || ran > 6) throw new Error(`a frightened cow ran ${ran.toFixed(1)}`);
+    if (animals.filter(cow => cow.rig && !cow.airborne).length > 14) throw new Error('too many cows have joints');
     for (const kind of ['gas', 'propane']) { const t = chainSetpieces.find(x => x.kind === kind); storm.pos.set(t.x, 0, t.z); damageNearbyChainSetpieces(500, 5); }
     for (let i = 0; i < 240; i++) airTick(0.02);
     if (air.links !== 2) throw new Error('chain hits');

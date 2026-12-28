@@ -565,6 +565,13 @@ Newest first. Kept for the reasoning, not the changelog.
   her number on it, and the Cow-Cam is closer and stays 0.85 s after touchdown for the superhero landing. The herd lands
   dizzy, with stars. Flight paths, distances, scores and hay bales are as they were. `[SW:COWS:FLYING]`.
 
+  *On the ground* ("rock both!"): the herd grazes, looks about, flicks tails and strolls. When the storm is close they
+  panic and gallop in small circles, at most about 5 units from where they stood, so catching them is no harder: one
+  test path in three counties picked up 5, 14 and 15 cows alive against 5, 14 and 14 frozen. Cow 17 does not run; she
+  smirks at it. Only the nearest cows on screen get joints (14, 9 or 5 by quality). `[SW:COWS:HERD]`. Random herds no
+  longer start inside buildings or in the creek. The Cow 17 of the opening keeps her face and coffee; her patches are
+  now clean curves instead of saw teeth (`lcCoatMap`).
+
   *How.* A flying cow borrows a jointed copy of the same model (`SkinnedMesh`, 11 bones), still one draw for the herd.
   Joints are springs with stops, so nothing bends the wrong way. *Fixed on the way:* cows dropped by the storm kept
   whatever angle they hit the ground at, sometimes upside down, and being picked up was a jump cut to
