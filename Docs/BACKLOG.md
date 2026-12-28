@@ -556,6 +556,26 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
+- **Launched cows fly like superheroes.** 2026-12-28, waiting on the director's yes to publish. His words: "Can we
+  ragdoll the cows when they get launched? Not in a grotesque way. Maybe super hero flying pose or something?" and
+  "any silly little cow slapstick humor that we can inject in is generally good."
+
+  A cow in the air used to be a statue being spun. Now she flails for about a second, then strikes a pose: most of the
+  herd one hoof out like a superhero, some swimming laps, some on their backs in the sun. Cow 17 has a red cape with
+  her number on it, and the Cow-Cam is closer and stays 0.85 s after touchdown for the superhero landing. The herd lands
+  dizzy, with stars. Flight paths, distances, scores and hay bales are as they were. `[SW:COWS:FLYING]`.
+
+  *How.* A flying cow borrows a jointed copy of the same model (`SkinnedMesh`, 11 bones), still one draw for the herd.
+  Joints are springs with stops, so nothing bends the wrong way. *Fixed on the way:* cows dropped by the storm kept
+  whatever angle they hit the ground at, sometimes upside down, and being picked up was a jump cut to
+  the far side of the funnel. The play page check now makes eight cows fly and land on their feet.
+
+  *The blocky cows are gone.* His words, the same day: "The artwork for the cows make them look like they are from
+  minecraft. We have really good models for them in the first level." The herd, the ride and train passengers, the
+  fountain, the market bull and the terminal's winged cow were boxes and flat facets. The herd is now Lincoln's
+  good cow with fewer facets (1,632 triangles, 454 past 165 paces, one draw each) and the passengers match (960).
+  Busiest views moved by no more than 30,000 triangles; Lincoln is 521,000 and Grand Central 538,000.
+
 - **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the
   round between them was dark glass panels with labels of 8 to 9.5px. The director chose a
   blend of two mockups: Channel 8 graphics while you play, the newspaper for a big moment.

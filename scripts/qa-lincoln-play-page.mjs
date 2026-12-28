@@ -152,6 +152,18 @@ try {
     if (!animals.find(cow => cow.id === 17).jet) throw new Error('GUST did not launch the cow');
     for (let i = 0; i < 300; i++) { updateBovineSignature(0.02); pressFrame(); }
     if (air.best < 100) throw new Error('the landing was not recorded');
+    // The herd goes up too, one storm's width at a time. Everybody has to come down on her hooves, in one piece.
+    const upright = cow => new THREE.Vector3(0, 1, 0).applyQuaternion(cow.mesh.quaternion).y > 0.98;
+    const herd = animals.slice(0, 8), hero = herd[0];
+    for (const cow of herd) {
+      storm.pos.set(cow.x, cow.groundY, cow.z);
+      for (let i = 0; i < 100; i++) updateBovineSignature(0.02);
+      if (!cow.airborne || !cow.rig || cow.rig.a.some(turn => !(Math.abs(turn) < 2))) throw new Error(`cow ${cow.id} did not fly`);
+      if (cow === hero && !(cow.fly.hero > 0.9 && cow.rig.cape.visible)) throw new Error('Cow 17 did not strike the pose');
+      storm.pos.set(cow.x > 0 ? -370 : 370, 0, 0);
+      for (let i = 0; i < 200; i++) { updateBovineSignature(0.02); updateProductionCow17(0.02); }
+      if (cow.airborne || cow.rig || !(cow.mesh.layers.mask & 1) || !upright(cow)) throw new Error(`cow ${cow.id} did not land on her feet`);
+    }
     for (const kind of ['gas', 'propane']) { const t = chainSetpieces.find(x => x.kind === kind); storm.pos.set(t.x, 0, t.z); damageNearbyChainSetpieces(500, 5); }
     for (let i = 0; i < 240; i++) airTick(0.02);
     if (air.links !== 2) throw new Error('chain hits');
@@ -160,7 +172,7 @@ try {
   await p.waitForFunction(() => document.getElementById('resultsOverlay').classList.contains('active'));
   await p.waitForTimeout(1500);
   await shot('results');
-  console.log('PASS GUST launches Cow 17, the flight is scored, and the results page opens');
+  console.log('PASS GUST launches Cow 17, the flight is scored, the herd flies and lands on its feet, and the results page opens');
 
   step = 'evening paper';
   check(await p.evaluate(() => press.hasPhoto && press.hasCow && !document.getElementById('npCowPhoto').hidden && document.getElementById('newspaperStoryCopy').textContent.length > 60), 'the evening paper has its story, its photograph and its cow');
