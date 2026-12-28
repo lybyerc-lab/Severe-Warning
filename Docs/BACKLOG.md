@@ -54,11 +54,18 @@ his phone. What is queued:
   two publishes on 2026-12-26.
 - [ ] **Put a "moved" note on `main`.** Its `AGENTS.md` sends readers to a branch
   that no longer exists.
-- [ ] **The new HUD waits on his yes.** It is on `claude/hud-tv-newspaper`, not on this page's
-  live version. See the first entry under Landed.
-- [ ] **Grand Central and Broadcast Heights**, the last two in the old art. The towers are
-  drawn and shared (`Docs/COUNTY_ART_KIT.md`, Towers), so each needs a plan and its own
-  buildings. They still throw plain boards when something blows up, too.
+- [x] **The new HUD.** He said yes on 2026-12-28. See Landed.
+- [x] **Grand Central and Broadcast Heights**, the last two in the old art. Both have a
+  plan, a sky, landmarks and buildings of their own, and nothing in either throws a
+  plain board. Not yet played on a phone. Grand Central is the heaviest county there
+  is, at 555,000 triangles in its busiest view against a limit of 560,000: take
+  something out before putting anything in.
+- [ ] **`qa-counties` fails about one run in ten at Bayou Bend**, "the contractors gave up".
+  Counted 2 of 26 before the new HUD and 3 of 27 with it, so it is a coin flip and not
+  a regression. Where they build is random; the check waits five seconds for one more.
+- [ ] **`qa:v510` fails, and did before this.** It wants fences from the dressing the
+  art kit replaced in Lincoln (`productionDressingStats.fences` is 0). Decide what it
+  should ask for now.
 
 Worth asking him about, not started:
 
@@ -546,8 +553,7 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **The round looks like the station that is covering it.** 2026-12-28, on
-  `claude/hud-tv-newspaper`. The menu was a TV station and the results a newspaper, but the
+- **The round looks like the station that is covering it.** 2026-12-28. The menu was a TV station and the results a newspaper, but the
   round between them was dark glass panels with labels of 8 to 9.5px. The director chose a
   blend of two mockups: Channel 8 graphics while you play, the newspaper for a big moment.
 

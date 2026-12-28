@@ -8,16 +8,17 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 
 ## Where things stand
 
-- **The HUD has been redone on `claude/hud-tv-newspaper`**, branched from here and not merged. It waits on the owner's yes. `Docs/BACKLOG.md`, first entry under Landed.
+- **The round has a new HUD**, Channel 8 graphics with newspaper clippings. `Docs/BACKLOG.md`, under Landed.
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
 - **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.
-- **Skyline Plaza is a city now.** Towers that lean, go dark and come down in halves, an elevated train, and the storm always in view. The tower code is shared, so Grand Central and Broadcast Heights can use it.
+- **Skyline Plaza is a city now.** Towers that lean, go dark and come down in halves, an elevated train, and the storm always in view. The tower code is shared.
+- **Grand Central and Broadcast Heights are drawn too, so all ten counties are.** A railway town with a clock tower, nine tracks and two trains that wait for the storm to pass; and a hill of masts, dishes and film stages with a cable car over it. They use Skyline Plaza's towers and streets (`skyStreets`, `skyCity`, `skySteam`).
 - **Everything built with the kit comes apart into its own pieces**, landmarks and roadside stops above all. Nothing has to be drawn for it: `Docs/COUNTY_ART_KIT.md`, "Coming apart".
 - **Every county is brought up to the same strength, and there is overtime.** A storm meets more of that strength as it grows, and a small one none of it, so a first run is what it was. `src/gameplay/run/town-strength.ts` has the numbers and how they were measured. If a county is finished early the contractors start putting it back up, so a run always lasts the clock.
 - **The source and the play page are the same game again.** The packed page rebuilt from here matches the one that was live on 2026-12-26 line for line, apart from the seven places that decide where files are loaded from.
 - **The play page gains two things when it is next published from here:** the recorded storm sounds and the game's own fonts. The hand-packed copies had the older synthetic sounds and missing fonts.
-- **Not touched:** the art of Grand Central and Broadcast Heights, and Android packaging.
-- **Not measured:** frame rate on a real phone. The seven new counties draw less than Lincoln does, in an ordinary view and in their busiest one.
+- **Not touched:** Android packaging.
+- **Not measured:** frame rate on a real phone. The first seven new counties draw less than Lincoln does, in an ordinary view and in their busiest one.
 
 ## Before Lincoln: the v5.2.0 plan as of 2026-09-05
 

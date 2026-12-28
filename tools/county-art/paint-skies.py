@@ -1,4 +1,4 @@
-# Paints assets/art/sky-*.webp: seven skies out of Lincoln's one painting, bent, joined, regraded and given
+# Paints assets/art/sky-*.webp: the county skies out of Lincoln's one painting, bent, joined, regraded and given
 # their own horizon. The flat colour handed to ground() is the strip under the horizon, and it has to be
 # the same colour as `haze` and `low` in that county's plan (Docs/COUNTY_ART_KIT.md).
 # Needs: pip install numpy opencv-python-headless. Run: python3 tools/county-art/paint-skies.py
@@ -72,4 +72,33 @@ for lay,(tone,k,lo,hi) in enumerate([('#7d9499',.55,14,58),('#5d7a84',.8,8,36)])
         x+=w+int(r.integers(0,6))
     sil=cv2.GaussianBlur(sil,(0,0),.7)[...,None]*k; im=im*(1-sil)+hexc(tone)*sil
 im=add(im,'#ffb050',glow(.5,1.0,.9,.075)*.4); t=(np.clip((yy-(HZ-46))/46,0,1)**1.4)[...,None]*.94; im=im*(1-t)+hexc('#4f6d72')*t; S['metro']=save('metro',ground(im,'#4f6d72','#2b4048'))
+# Grand Central: a brass evening, coming down through ninety years of other people's steam.
+a=warp(.06,.06,.9,.52,True); b=warp(.08,-.05,1.15,.18); m=np.clip((v-.40+.08*np.sin(6.283*(u*2+.35)))/.3,0,1)[...,None]; im=grade(join(a,b,m),S_('#1c1622','#3b2e3e','#6d5a5e','#a88d74','#e8bd7c','#ffeab8'),.09,1.12,.88)
+im=add(im,'#ffb860',glow(.36,.96,.40,.20)*.62); im=add(im,'#ffe0a0',glow(.36,.94,.08,.08)*.75); im=rays(im,.36,.95,'#ffd898',9,12,.3)
+r=np.random.default_rng(1871); smoke=np.zeros((H//4,W//4),np.float32) # chimneys, and what comes out of them
+for lay,(tone,k,lo,hi) in enumerate([('#a08a78',.55,10,44),('#806c66',.8,7,26)]):
+    sil=np.zeros((H,W),np.float32); x=0
+    while x<W:
+        w=int(r.integers(8,24)); h=int(lo+(hi-lo)*r.random()**2.4); cv2.rectangle(sil,(x,HZ-h),(x+w-1,HZ+2),1,-1)
+        if r.random()<.3: cv2.fillPoly(sil,[np.array([[x,HZ-h],[x+w//2,HZ-h-4],[x+w,HZ-h]],np.int32)],1)
+        if r.random()<.2:
+            c,top=x+w//2,HZ-h-int(16+r.random()*26); cv2.rectangle(sil,(c-1,top),(c+1,HZ-h),1,-1)
+            for q in range(16): cv2.circle(smoke,(int(c+q*q*.34)//4%(W//4),max(0,int(top-q*4.6)//4)),1+q//5,float(.55*(1-q/16)),-1)
+        x+=w+int(r.integers(0,5))
+    sil=cv2.GaussianBlur(sil,(0,0),.7)[...,None]*k; im=im*(1-sil)+hexc(tone)*sil
+im=add(im,'#e8cda8',cv2.resize(cv2.GaussianBlur(smoke,(0,0),1.8),(W,H))[...,None]*.5)
+im=add(im,'#ffb050',glow(.36,1.0,.8,.075)*.35); t=(np.clip((yy-(HZ-42))/42,0,1)**1.4)[...,None]*.94; im=im*(1-t)+hexc('#8b7a68')*t; S['rail']=save('rail',ground(im,'#8b7a68','#4a3f3c'))
+# Broadcast Heights: the blue hour, which on this hill is sponsored. First stars, last orange, and other people's masts.
+a=warp(.07,.05,.8,.24); b=warp(.05,.06,1.1,.66,True); m=np.clip((v-.44+.07*np.sin(6.283*(u*2+.15)))/.3,0,1)[...,None]; im=grade(join(a,b,m),S_('#0c1030','#1b2454','#34487e','#5f7cae','#a99cc0','#ffd0b0'),.07,1.08,.95)
+im=add(im,'#ff9a6a',glow(.70,.97,.40,.13)*.7); im=add(im,'#ffd0a0',glow(.70,.96,.10,.06)*.7); im=add(im,'#58c8d8',glow(.24,.90,.34,.16)*.26)
+r=np.random.default_rng(1936); st=np.zeros((H,W),np.float32)
+for _ in range(420): cv2.circle(st,(int(r.integers(W)),int(r.random()**1.5*H*.66)),0 if r.random()<.8 else 1,float(r.uniform(.35,1)),-1)
+im=add(im,'#e8f0ff',(cv2.GaussianBlur(st,(0,0),.7)*1.6*(1-np.clip(im.mean(-1)*1.8,0,1)))[...,None])
+for lay,(tone,k,lo,hi) in enumerate([('#6a7fae',.6,14,46),('#4f6494',.85,6,28)]): # hills behind hills, and something on most of them
+    ph=r.random(5)*6.283; y=lo+(hi-lo)*np.clip(.5+.26*np.sin(6.283*u[0]*3+ph[0])+.2*np.sin(6.283*u[0]*7+ph[1])+.1*np.sin(6.283*u[0]*15+ph[2]),0,1); sil=(yy>HZ-y[None,:]).astype(np.float32)
+    for x in r.integers(20,W-20,14 if lay else 9):
+        top=int(HZ-y[x]-r.uniform(14,44)); cv2.line(sil,(int(x),int(HZ-y[x])+2),(int(x),top),1,1 if lay==0 else 2)
+        for j in (.3,.6): q=int(top+(HZ-y[x]-top)*j); cv2.line(sil,(int(x)-3,q),(int(x)+3,q),1,1)
+    im=im*(1-cv2.GaussianBlur(sil,(0,0),.7)[...,None]*k)+hexc(tone)*cv2.GaussianBlur(sil,(0,0),.7)[...,None]*k
+t=(np.clip((yy-(HZ-34))/34,0,1)**1.4)[...,None]*.94; im=im*(1-t)+hexc('#566a93')*t; S['heights']=save('heights',ground(im,'#566a93','#2c3654'))
 print({k:f"{os.path.getsize(ART/f'sky-{k}.webp')//1024} KB" for k in S})

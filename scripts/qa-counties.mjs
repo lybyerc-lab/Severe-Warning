@@ -146,7 +146,7 @@ try {
     return out;
   });
   const say = (ok, what) => { if (!ok) failures++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); };
-  say(counties.length >= 7, `${counties.length} counties have a plan`);
+  say(counties.length >= 9, `${counties.length} counties have a plan`);
   for (const c of counties.filter(c => !process.env.QA_COUNTY || c.id === process.env.QA_COUNTY)) {
     await p.evaluate(begin, [c.region, c.index, storms[0]]); await p.waitForTimeout(1200);
     const wrong = await p.evaluate(misplaced); say(!wrong.length, `${c.name}: everything stands clear${wrong.length ? `: ${wrong.slice(0, 8).join('; ')}` : ''}`);

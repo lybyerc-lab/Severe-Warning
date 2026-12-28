@@ -8,12 +8,12 @@ the shapes, damage stages and materials work the same way there.
 
 A county is **one plan object** in `COUNTY_KITS`, filed under the county's
 profile number (1 Prairie Junction, 2 Grain Belt, 3 State Fair, 4 Bayou Bend,
-5 Pelican Key, 6 Port Delta, 7 Skyline Plaza). The plan says what goes where and what colour it
+5 Pelican Key, 6 Port Delta, 7 Skyline Plaza, 8 Grand Central,
+9 Broadcast Heights). The plan says what goes where and what colour it
 is. The shared code does the rest.
 
 A county with a plan is drawn with the art kit. A county without one keeps the
-stock look, which today is Grand Central and Broadcast Heights. Nothing else has to be
-switched on.
+stock look, though today every county has one. Nothing else has to be switched on.
 
 Two questions that used to be one:
 

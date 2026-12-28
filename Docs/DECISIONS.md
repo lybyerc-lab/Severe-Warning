@@ -180,7 +180,7 @@ Rationale:
 ## D-015: Channel 8 during play, the newspaper for big moments
 
 Date: 2026-12-28
-Status: direction chosen by director from mockups; the build waits on his yes
+Status: approved by director
 
 Decision:
 - What is on screen all through a round is TV graphics in the station's navy, red, yellow and white. The newspaper appears for things worth a front page: growing a size, a finished district, the results, and the upgrade pick when there is one.

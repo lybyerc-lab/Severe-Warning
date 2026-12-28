@@ -223,10 +223,12 @@ assets/art/press-rail.webp
 assets/art/sky-bayou.webp
 assets/art/sky-fair.webp
 assets/art/sky-grain.webp
+assets/art/sky-heights.webp
 assets/art/sky-key.webp
 assets/art/sky-metro.webp
 assets/art/sky-port.webp
 assets/art/sky-prairie.webp
+assets/art/sky-rail.webp
 assets/art/storm-derecho.webp
 assets/art/storm-supercell.webp
 assets/models/README.md
