@@ -12279,7 +12279,7 @@ function lcPoolReady(){
 }
 function lcBurst(t,stage){
  if(t.meshData.tall)tallBreak(t,stage);
- const tree=t.isTree,x=t.x,z=t.z;
+ const tree=t.isTree,x=t.x,z=t.z;if(!tree&&shredChips(t))return;
  const cap=lcPoolReady();
  for(let i=0;i<(tree?5:stage===3?12:8);i++){
   if(lcBits.length>=cap)lcBits.shift();
@@ -13020,8 +13020,7 @@ function ctyBridges(D,k,{rail=0xe6dcc0,post=0xcfc4a4,beam=0x8a7c62,pile=0x5f4d3a
 //   the lean     towers tip toward the wind and spring back
 //   the lights   every lit window in the county is one draw, every neon glow and wet reflection another
 //   the shade    shadows are cast by plain boxes, one draw for all of them, and not by a hundred detailed buildings
-//   the fall     a tower loses its top half first, in one piece, into the street
-const TALL_FALL=4;
+//   the fall     a tower loses its top half first, torn to shreds by the wind, and then the rest of it
 // How many buildings can have lights of their own. Older phones have room for fewer; the rest just stay dark.
 let TALL_N=0;const tallRoom=()=>TALL_N||=Math.min(150,renderer.capabilities.maxVertexUniforms-24);
 const tallSee={value:new THREE.Vector4(0,0,1,0)},tallTop={value:new THREE.Vector3(1,1,1.5)};
@@ -13049,7 +13048,7 @@ function tallMat(m,lean){
 // shade [x,y0,z,w,h,d]: the boxes that throw its shadow. A shape that lists none throws its own.
 const tallSlots=new Map();
 const tallRec=(kind,i,stage)=>{const r={win:[],glow:[],shade:[]};if(stage===0)tallSlots.set(kind+'-'+i,r);return r};
-let tallTown=[],tallFalls=[],tallSet=null;
+let tallTown=[],tallSet=null;
 // Called for every building as it goes up. H is how high its roof is; where it breaks is slots.cut.
 function tallBody(t,data){
  const [kind,i]=data.lc,s=CTY_KINDS[kind]||{},slots=tallSlots.get(kind+'-'+i)||{win:[],glow:[],shade:[]},lean={value:new THREE.Vector2()};
@@ -13059,7 +13058,7 @@ function tallBody(t,data){
  if(b.slots.shade.length&&!s.small)data.base.castShadow=false;else b.slots={...b.slots,shade:[]};
  tallTown.push(b);return b
 }
-function tallReset(){tallTown=[];for(const f of tallFalls)scene.remove(f.pivot);tallFalls=[];tallSet=null}
+function tallReset(){tallTown=[];tallSet=null}
 // ---- Lit windows and neon ------------------------------------------------------------
 // Sixteen rooms to look into. Mostly blinds and lamps. In a few of them, somebody is working late.
 let tallRooms=null;
@@ -13155,56 +13154,17 @@ function tallTick(dt,t){
   }
  }
  if(tallSet){tallSet.uT.value=t%1000;tallSet.den.value=scene.fog.density;for(let i=0;i<3;i++)if(substations[i]&&substations[i].destroyed)for(const q of ctyNow().grid?.[i]||[i])tallSet.dark[q]=0}
- for(let i=tallFalls.length-1;i>=0;i--)if(tallFalling(tallFalls[i],dt)){scene.remove(tallFalls[i].pivot);tallFalls.splice(i,1)}
 }
-// ---- The fall ------------------------------------------------------------------------------
-// The street with the most room in it, near enough to where the wind is going.
-function tallAim(b,len){
- const w=Math.atan2(storm.pos.z-b.z,storm.pos.x-b.x)+1.2;let best=0,most=-9;
- for(let i=0;i<8;i++){const a=i*Math.PI/4,x=b.x+Math.cos(a)*len,z=b.z+Math.sin(a)*len;let s=.7*Math.cos(a-w)+.5*Math.sin(a);for(const o of tallTown)if(o!==b&&!o.t.destroyed&&o.H>9&&Math.hypot(o.x-x,o.z-z)<15)s-=1.1;if(s>most){most=s;best=a}}
- return best
-}
+// ---- Coming down ---------------------------------------------------------------------------
+// The top half goes first and then what is left, both of them torn to shreds where they stand: [SW:VISUAL:SHRED].
 function tallBreak(t,stage){
  const b=t.meshData.tall;if(!b||b.H<=13)return;
- const was=b.stage||0;b.stage=stage;const s=CTY_KINDS[b.kind]||{},y=terrainHeightAt(b.x,b.z);
+ b.stage=stage;const y=terrainHeightAt(b.x,b.z);
  if(lcFx){const n=stage===1?7:12,top=stage===1?b.H*.8:b.H*.5;for(let i=0;i<n;i++){const a=i*6.283/n;lcPuff({x:b.x+Math.cos(a)*8,y:y+top*(.7+.4*Math.random()),z:b.z+Math.sin(a)*8,vx:Math.cos(a)*7,vy:1+Math.random()*3,vz:Math.sin(a)*7,life:1.4+Math.random(),size:5,grow:9,alpha:.55})}}
- if(stage>=2&&was<2&&b.slots.cut>0&&tallFalls.length<TALL_FALL){
-  const cut=b.slots.cut,len=b.H-cut,a=tallAim(b,len*.62+10),m=new THREE.Mesh(lcGeo(b.kind,b.i,4),new THREE.MeshLambertMaterial({vertexColors:true})),pivot=new THREE.Group(),r=(t.meshData.footprint||18)*.42;
-  m.castShadow=productionQuality!=='LOW';pivot.position.set(b.x+Math.cos(a)*r,y+cut,b.z+Math.sin(a)*r);m.position.set(-Math.cos(a)*r,-cut,-Math.sin(a)*r);m.rotation.y=b.ry;pivot.add(m);pivot.rotation.order='YXZ';scene.add(pivot);
-  tallFalls.push({pivot,m,axis:new THREE.Vector3(Math.sin(a),0,-Math.cos(a)),a,turn:.03,spin:.2,vy:0,out:0,len,ground:y,t:0,b})
- }
- if(stage===3&&tallFalls.length<TALL_FALL+2){
-  const m=new THREE.Mesh(lcGeo(b.kind,b.i,2),new THREE.MeshLambertMaterial({vertexColors:true})),pivot=new THREE.Group();pivot.position.set(b.x,y,b.z);pivot.rotation.y=b.ry;pivot.add(m);scene.add(pivot);tallFalls.push({pivot,m,sink:true,t:0,b,ground:y,H:b.slots.cut||b.H*.5});playBigFall(b.x,b.z,false)
- }
+ if(stage===3){playBigFall(b.x,b.z,false);tallDust(b.x,b.z,y,15,12,1.1)}
 }
 function tallDust(x,z,y,r,n,k=1){
  if(!lcFx)return;n=Math.round(n*lcFxShare());for(let i=0;i<n;i++){const a=i*6.283/n+Math.random()*.4,v=(10+Math.random()*15)*k,q=.3+Math.random()*.6;lcPuff({x:x+Math.cos(a)*r*q,y:y+1.5+Math.random()*4,z:z+Math.sin(a)*r*q,vx:Math.cos(a)*v,vy:2+Math.random()*6,vz:Math.sin(a)*v,life:1.7+Math.random()*1.3,size:8,grow:17,alpha:.86,flat:.8})}
-}
-// True when it is over.
-function tallFalling(f,dt){
- f.t+=dt;
- if(f.sink){
-  const u=Math.min(1,f.t/1.15),e=u*u;f.pivot.position.y=f.ground-e*f.H*.96;f.pivot.position.x=f.b.x+Math.sin(f.t*47)*.22*(1-u);f.pivot.rotation.z=.05*e;f.pivot.updateMatrix();
-  if((f.puff=(f.puff||0)+dt)>.16&&u<.95){f.puff=0;tallDust(f.b.x,f.b.z,f.ground,15,10,1.15)}
-  return u>=1
- }
- f.spin+=Math.sin(Math.min(1.5,f.turn))*2.9*dt;f.turn+=f.spin*dt;
- if(f.turn>.95){f.vy+=26*dt;f.pivot.position.y-=f.vy*dt;f.pivot.position.x+=Math.cos(f.a)*7*dt;f.pivot.position.z+=Math.sin(f.a)*7*dt}
- f.pivot.quaternion.setFromAxisAngle(f.axis,f.turn);
- // Where the far end is now. It is over when that reaches the street.
- const tip=f.pivot.position.y+Math.cos(f.turn)*f.len-3;
- if(tip>f.ground&&f.pivot.position.y>f.ground+3)return false;
- const x=f.pivot.position.x+Math.cos(f.a)*Math.sin(f.turn)*f.len*.5,z=f.pivot.position.z+Math.sin(f.a)*Math.sin(f.turn)*f.len*.5;
- tallDust(x,z,f.ground,f.len*.7,26,1.15);addCameraShake(1.5);markGroundSwath(x,z,12);
- playMaterialSound('concrete',x,z,1.1,{gain:.8,priority:5});playMaterialSound('glass',x,z,.8,{priority:4});
- const cap=lcPoolReady(),bits=f.b.data.bits||[0x8a8f96,0xd8d0c0,0x4a5a66];for(let i=0;i<14;i++){if(lcBits.length>=cap)lcBits.shift();const a=Math.random()*6.283,v=6+Math.random()*12;lcBits.push({x:x+(Math.random()-.5)*14,z:z+(Math.random()-.5)*14,y:f.ground+1+Math.random()*3,spin:3+Math.random()*4,sheet:i%3===0,a,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:8+Math.random()*10,life:2.4,w:1.6+Math.random()*2.4,h:.34,d:.8+Math.random()*1.4,tint:new THREE.Color(bits[i%bits.length])})}
- tallScrap(x,z,f);return true
-}
-// What landed in the road stays in the road.
-function tallScrap(x,z,f){
- const k=lcKit(),b=f.b.data.bits||[0x8a8f96,0xd8d0c0,0x4a5a66],r=i=>lcRand(x*1.3+z+i);
- for(let i=0;i<15;i++){const u=(r(i)-.5)*f.len*.95,v=(r(i+20)-.5)*11,px=Math.cos(f.a)*u-Math.sin(f.a)*v,pz=Math.sin(f.a)*u+Math.cos(f.a)*v;k.box(b[i%b.length],px,terrainHeightAt(x+px,z+pz)-f.ground+.5+r(i+3)*.8,pz,1.6+r(i+5)*4,.3+r(i+7)*.5,1+r(i+9)*2.4,(r(i+11)-.5)*.6,r(i+13)*6,(r(i+15)-.5)*.6)}
- const m=new THREE.Mesh(k.done(),lcMat);m.receiveShadow=true;m.position.set(x,f.ground,z);ruinsGroup.add(m)
 }
 // [SW:VISUAL:BREAKUP] Things come apart into what they were made of. How it works: Docs/COUNTY_ART_KIT.md, "Coming apart".
 // The kit remembers every part it put in a shape (its log). When a building goes from one stage of damage to the next,
@@ -13471,7 +13431,7 @@ function breakSlot(star){
 // data: a building's meshData, on its way from one stage of damage to another.
 function lcBreak(data,from,to){
  const lc=data.lc;if(!lc||lc[0]==='TREE'||to<=from||!runActive||!gameStarted||openingCinematicState.active||stormShowroom||!artOn())return false;
- const H=data.tall?data.tall.H:0;if(H>13&&to>1&&data.tall.slots.cut>0)return false; // towers have a way of their own, [SW:COUNTY:TALL]
+ const torn=shredBreak(data,from,to),H=data.tall?data.tall.H:0;if(H>13&&to>1&&data.tall.slots.cut>0)return !!torn; // there is no wall of a tower small enough to throw whole
  const S=breakShape(lc[0],lc[1],from,to);if(!S)return false;const s=breakSlot(S.star);if(!s)return false;
  const g=data.group,x=g.position.x,z=g.position.z,y=g.position.y,turn=g.rotation.y,c=Math.cos(turn),n=Math.sin(turn),wind=Math.atan2(storm.pos.z-z,storm.pos.x-x)+1.04,near=Math.hypot(storm.pos.x-x,storm.pos.z-z)<storm.radius*2.2*Math.sqrt(funnelScale)+12,line=currentStorm==='derecho',R=Math.random;
  const keep=S.star&&to===3;Object.assign(s,{busy:true,star:keep,still:false,t:0,x,y,z,to,stay:keep?1e9:S.star?4:1.6+R()*2.2});breakLive.push(s);
@@ -13481,7 +13441,8 @@ function lcBreak(data,from,to){
  const at=data.base.position,big=g.scale.x||1;s.bits=S.seed.map((p,i)=>{
   const px=((p[0]+at.x)*c+(p[2]+at.z)*n)*big,pz=(-(p[0]+at.x)*n+(p[2]+at.z)*c)*big,size=Math.max(...S.half[i]),light=Math.max(.5,Math.min(1.25,5/(1.6+size))),d=Math.hypot(px,pz)||1,out=(to===3?7+R()*9:4+R()*5)*light,gust=(to===1?15:9)*light*(.7+.6*R()),lift=to===1?9+R()*9:to===2?6+R()*10:8+R()*13;
   const b={p:new THREE.Vector3(px,(p[1]+at.y)*big,pz),v:new THREE.Vector3(px/d*out+Math.cos(wind)*gust+(line?stormForms.dx*26:0),lift*light+p[1]*.1,pz/d*out+Math.sin(wind)*gust+(line?stormForms.dz*26:0)),q:new THREE.Quaternion().setFromAxisAngle(breakUp,turn),w:new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar((2+R()*5)*light),flat:null,face:S.flat[i],low:Math.max(...S.under[i]),under:S.under[i],sheet:S.sheet[i],tip:(R()<.55?.02+R()*.06:.08+R()*.17)*Math.min(1,5.5/size),way:R()*6.283,size,light,mode:0,age:0,k:big,hits:0};
-  if(near&&!line&&R()<(currentStorm==='tornado'?.5:.24)*light){b.mode=1;b.until=1.2+R()*2.2;b.r=(8+R()*9)*Math.pow(funnelScale,.8);b.h=(9+R()*17)*Math.pow(funnelScale,.7)}
+  if(near&&!line&&R()<(currentStorm==='tornado'?.8:.4)*light){b.mode=1;b.until=.5+R()*1.3;b.r=(8+R()*9)*Math.pow(funnelScale,.8);b.h=(9+R()*17)*Math.pow(funnelScale,.7)}
+  if(torn){b.wait=shredWhen(torn.u,p[0],p[1],p[2],false,0)*torn.S.last;b.k=0;b.big=big} // not before the wall round it has gone
   return b
  });
  breakSet(s);return true
@@ -13493,17 +13454,18 @@ const breakTurn=(b,dt)=>{const a=b.w.length()*dt;if(a>1e-5){breakQ.setFromAxisAn
 let breakTodo=null,breakBeat=0;
 function breakAhead(){
  if(!breakTodo){
-  if(!gameStarted||!artOn())return;const seen=new Set();breakTodo=[];
+  if(!gameStarted||!artOn())return;shredReady();const seen=new Set();breakTodo=[];
   for(const t of [...targets,...landmarks,...chainSetpieces]){
    const d=t.meshData,lc=d.lc;if(!lc||lc[0]==='TREE'||seen.has(lc.join()))continue;seen.add(lc.join());const tower=d.tall&&d.tall.H>13&&d.tall.slots.cut>0;
-   for(const [a,b] of tower?[[0,1]]:[[0,1],[1,2],[2,3],[0,3]])breakTodo.push([lc[0],lc[1],a,b])
+   for(const [a,b] of tower?[[0,1]]:[[0,1],[1,2],[2,3],[0,3]])breakTodo.push([lc[0],lc[1],a,b]);
+   if(lc[0]!=='AUTO'&&!CTY_KINDS[lc[0]]?.small)for(const [a,b] of [[0,1],[1,2],[2,3],[0,3]])breakTodo.push([lc[0],lc[1],a,b,1])
   }
   breakTodo.sort((p,q)=>q[3]-q[2]-p[3]+p[2])
  }
- if(breakTodo.length&&(frontPageUp||++breakBeat%2))breakShape(...breakTodo.pop())
+ if(breakTodo.length&&(frontPageUp||++breakBeat%2)){const [k,i,a,b,skin]=breakTodo.pop();skin?shredShape(k,i,a,b):breakShape(k,i,a,b)}
 }
 function breakTick(dt){
- breakAhead();if(dt<=0)return;dt=Math.min(.05,dt);const sx=storm.pos.x,sz=storm.pos.z,sea=ctyNow()?.sea;
+ breakAhead();shredTick(dt);if(dt<=0)return;dt=Math.min(.05,dt);const sx=storm.pos.x,sz=storm.pos.z,sea=ctyNow()?.sea;
  for(let j=breakActs.length-1;j>=0;j--)if(breakActs[j](dt))breakActs.splice(j,1);
  for(let j=breakLive.length-1;j>=0;j--){
   const s=breakLive[j];s.t+=dt;
@@ -13512,17 +13474,18 @@ function breakTick(dt){
    if(s.still)continue
   }
   let moving=false,left=false;
-  for(const b of s.bits){
+  for(const [i,b] of s.bits.entries()){
+   if(b.wait>0){b.wait-=dt;moving=left=true;if(b.wait>0)continue;b.k=b.big}
    if(!b.k)continue;b.age+=dt;const wx=s.x+b.p.x,wz=s.z+b.p.z,dx=sx-wx,dz=sz-wz,r=Math.hypot(dx,dz)+.01;
    if(b.mode===2){ // lying down
     if(b.lay>0){b.lay-=dt;b.q.slerp(b.flat,Math.min(1,dt*9));b.p.y+=(b.rest-b.p.y)*Math.min(1,dt*10);moving=true}
-    if(s.t>s.stay+b.late){b.k=Math.max(0,b.k-dt*2.2);b.p.y-=dt*1.5}else if(!s.star)moving=true;
+    if(s.t>s.stay+b.late){shredPiece(s,b,i);continue}else if(!s.star)moving=true;
     if(b.k)left=true;continue
    }
    moving=left=true;
    if(b.mode===1){ // round it goes
     const a=Math.atan2(-dz,-dx),V=(30+6*b.light)*(r>b.r?1.15:1),pull=(r-b.r)*1.7,k=Math.min(1,dt*3.4);b.v.x+=(Math.sin(a)*V-Math.cos(a)*pull-b.v.x)*k;b.v.z+=(-Math.cos(a)*V-Math.sin(a)*pull-b.v.z)*k;b.v.y+=(Math.max(-14,Math.min(16,(b.h-b.p.y)*1.1))-b.v.y)*k;
-    if(b.age>b.until||r>70*funnelScale||!runActive){b.mode=0;b.age=0;b.v.y+=5}
+    if(b.age>b.until||r>70*funnelScale||!runActive){if(!s.star&&runActive){shredPiece(s,b,i);continue}b.mode=0;b.age=0;b.v.y+=5}
    }else{
     b.v.y-=(26-(b.size>2?0:6))*dt;if(currentStorm==='derecho'&&b.age<1.3&&r<storm.radius*3){b.v.x+=stormForms.dx*52*b.light*dt;b.v.z+=stormForms.dz*52*b.light*dt;b.v.y+=11*dt}
     if(b.low<b.size*.2&&b.v.y<0)b.v.y*=1-dt*.9*b.light; // a sheet of roof takes its time
@@ -13533,6 +13496,7 @@ function breakTick(dt){
     if(sea!==undefined&&ctyWet(s.x+b.p.x,s.z+b.p.z)){b.k=0;if(lcFx){const q=lcFxShare();for(let i=0;i<7*q;i++){const a=i*.9;lcPuff({x:s.x+b.p.x+Math.cos(a),y:sea+.4,z:s.z+b.p.z+Math.sin(a),vx:Math.cos(a)*5,vz:Math.sin(a)*5,vy:6+Math.random()*6,life:.7+Math.random()*.4,size:2.4,grow:5,alpha:.8,hue:LC_SPRAY[i%4]})}}continue}
     b.p.y=g+low;const hard=-b.v.y;b.v.y=hard*.27;b.v.x*=.58;b.v.z*=.58;b.w.multiplyScalar(.62);
     if(!b.hits++&&hard>9&&b.size>1.6&&lcFx){for(let i=0;i<3*lcFxShare();i++){const a=Math.random()*6.283;lcPuff({x:s.x+b.p.x+Math.cos(a)*b.size*.6,y:s.y+g+.8,z:s.z+b.p.z+Math.sin(a)*b.size*.6,vx:Math.cos(a)*6,vz:Math.sin(a)*6,vy:1.5,life:.8,size:2.6,grow:6,alpha:.6})}}
+    if(!s.star&&hard>8&&b.size>1.4&&Math.random()<.6){shredPiece(s,b,i);continue}
     if(hard<7||b.hits>3){ // flat on its largest side, which is how things end up
      b.mode=2;b.lay=.5;b.late=Math.random()*.9;breakU.copy(b.face).applyQuaternion(b.q);breakV.set(Math.sin(b.tip)*Math.cos(b.way),Math.cos(b.tip)*(breakU.y<0?-1:1),Math.sin(b.tip)*Math.sin(b.way));b.flat=new THREE.Quaternion().setFromUnitVectors(breakU,breakV).multiply(b.q);const deep=b.under[breakU.y<0?0:1];b.rest=g+(b.sheet?Math.min(deep,1.3)*.6:Math.min(deep,5)*.86)+b.size*Math.sin(b.tip)*.6
     }
@@ -13542,9 +13506,174 @@ function breakTick(dt){
  }
 }
 function breakReset(){
- breakTodo=null; while(breakLive.length)breakFree(breakLive[0]);for(const f of breakActs)f(-1);breakActs.length=0;
- const id=getActiveCampaignLevel().id;if(breakFor!==id){breakFor=id;for(const s of breakShapes.values())if(s){s.geo.dispose();if(s.sign)s.sign.geo.dispose()}breakShapes.clear()}
+ breakTodo=null; while(breakLive.length)breakFree(breakLive[0]);for(const f of breakActs)f(-1);breakActs.length=0;shredReset();
+ const id=getActiveCampaignLevel().id;if(breakFor!==id){breakFor=id;for(const s of breakShapes.values())if(s){s.geo.dispose();if(s.sign)s.sign.geo.dispose()}breakShapes.clear();shredForget()}
 }
+// [SW:VISUAL:SHRED] The wind takes a building to bits. How it works: Docs/COUNTY_ART_KIT.md, "Torn to shreds".
+// Whatever a stage of damage is missing does not vanish and does not fall in one lump. It is eaten away, scrap by scrap, from
+// the top and from the side the storm is on, and each scrap leaves from the place where the hole has just opened, in its own
+// colour. Up it goes, round the storm, and then into the cloud or down into the street, where it stays.
+//   the skin     the missing part, drawn once more with holes in it: one draw a building, and only while it lasts
+//   the bones    the floors and columns inside a tower, which hold on a little longer than its walls do
+//   the scraps   every scrap of every building in the county, flying or fallen: one draw
+const SHRED_N=64,shredDice=(()=>{const a=new Uint8Array(SHRED_N*SHRED_N*4);let s=7;for(let i=0;i<a.length;i++){s=(s*1103515245+12345)&0x7fffffff;a[i]=s>>>16&255}return a})();
+let shredTex=null,shredSkins=[],shredScraps=null,shredHeap=[],shredNext=0;const shredShapes=new Map();
+const shredV=new THREE.Vector3(),shredU=new THREE.Vector3(),shredQ=new THREE.Quaternion(),shredM=new THREE.Matrix4(),shredS=new THREE.Vector3(),shredC=new THREE.Color(),shredZ=new THREE.Vector3(0,0,1);
+const shredRoom=()=>productionQuality==='LOW'?260:productionQuality==='BALANCED'?560:900;
+// When does the scrap at this spot go, from 0 to 1? The shader asks the same question of every dot on the wall and has to get the
+// same answer, or the scraps would leave from one place and the holes open in another.
+const SHRED_WHEN=`uniform sampler2D uDice;uniform vec4 uBox,uWind;uniform vec3 uMix;varying vec3 vBit;varying vec2 vWay;
+float shredWhen(){
+ vec2 q=(vWay.x>.5?vBit.xz:vec2(vBit.x+vBit.z,vBit.y))/uBox.w;q.x+=.37*floor(q.y);vec2 c=floor(q),f=q-c;
+ float k=texture2D(uDice,(c+.5)/${SHRED_N}.).r,e=k>.5?f.x+f.y-1.:f.x-f.y;
+ float h=texture2D(uDice,(c+(e>0.?vec2(37.,11.):vec2(5.,23.))+.5)/${SHRED_N}.).r;
+ return uMix.x*(1.-clamp((vBit.y-uBox.x)/uBox.y,0.,1.))+uMix.y*(.5-.5*clamp(dot(vBit.xz,uWind.xy)/uBox.z,-1.,1.))+uMix.z*h+vWay.y*.14;
+}
+`;
+const shredPick=(x,y)=>shredDice[(((y%SHRED_N)+SHRED_N)%SHRED_N*SHRED_N+((x%SHRED_N)+SHRED_N)%SHRED_N)*4]/255;
+function shredWhen(u,x,y,z,flat,late){
+ const B=u.uBox.value,W=u.uWind.value,M=u.uMix.value;let a=(flat?x:x+z)/B.w,b=(flat?z:y)/B.w;const j=Math.floor(b);a+=.37*j;const i=Math.floor(a);a-=i;b-=j;
+ const e=shredPick(i,j)>.5?a+b-1:a-b,h=e>0?shredPick(i+37,j+11):shredPick(i+5,j+23);
+ return M.x*(1-Math.max(0,Math.min(1,(y-B.x)/B.y)))+M.y*(.5-.5*Math.max(-1,Math.min(1,(x*W.x+z*W.y)/B.z)))+M.z*h+late*.14
+}
+function shredMat(u){
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,u);
+  s.vertexShader='uniform vec2 uLean,uTug;uniform vec4 uBox;attribute float aLate;varying vec3 vBit;varying vec2 vWay;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBit=position;vWay=vec2(abs(normal.y)>.7?1.:0.,aLate);\n'+TALL_BEND+'float tg=clamp((position.y-uBox.x)/uBox.y,0.,1.);transformed.xz+=uTug*tg*tg;');
+  // Behind every hole is the dark of the inside, and what is about to go has already lost its paint.
+  s.fragmentShader=SHRED_WHEN+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat goes=shredWhen();if(goes<uWind.w)discard;').replace('#include <color_fragment>','#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb*=vec3(.44,.40,.38);if(goes<uWind.w+.035)diffuseColor.rgb=diffuseColor.rgb*.45+vec3(.05,.04,.035);')
+ };return m
+}
+function shredReady(){
+ if(shredScraps)return;
+ shredTex=new THREE.DataTexture(shredDice,SHRED_N,SHRED_N,THREE.RGBAFormat);shredTex.wrapS=shredTex.wrapT=THREE.RepeatWrapping;shredTex.magFilter=shredTex.minFilter=THREE.NearestFilter;shredTex.needsUpdate=true;
+ const none=new THREE.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['color',3],['aLate',1]])none.setAttribute(n,new THREE.Float32BufferAttribute(3*k,k));
+ shredSkins=Array.from({length:9},()=>{
+  const u={uDice:{value:shredTex},uBox:{value:new THREE.Vector4(0,1,1,1)},uWind:{value:new THREE.Vector4()},uMix:{value:new THREE.Vector3()},uLean:{value:new THREE.Vector2()},uTug:{value:new THREE.Vector2()}},mesh=new THREE.Mesh(none,shredMat(u));
+  mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.name='Shreds';scene.add(mesh);return {u,mesh,none,busy:false,warm:2} // seen once with nothing on it, so that the shader is ready
+ });
+ // One crooked bit of board. Long and thin it is a stud, thin and bright it is glass.
+ const c=[[-.5,-.36],[.40,-.5],[.5,.28],[-.26,.5]],p=[],t=(...v)=>{for(const [i,z] of v)p.push(c[i][0],c[i][1],z)};
+ t([0,.5],[1,.5],[2,.5]);t([0,.5],[2,.5],[3,.5]);t([2,-.5],[1,-.5],[0,-.5]);t([3,-.5],[2,-.5],[0,-.5]);for(let i=0;i<4;i++){const j=(i+1)%4;t([i,.5],[i,-.5],[j,-.5]);t([i,.5],[j,-.5],[j,.5])}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();
+ const m=shredScraps=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial(),900);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(2700),3);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.name='Scraps';scene.add(m)
+}
+// The part that is going: its corners, its bones if it is a tower, and the places on it that scraps will leave from.
+function shredShape(kind,num,from,to){
+ const id=kind+'-'+num+'-'+from+'-'+to;if(shredShapes.has(id))return shredShapes.get(id);
+ const slots=tallSlots.get(kind+'-'+num),cut=ctyNow()?.tall&&slots&&slots.top>13?slots.cut||0:0,tower=cut>0&&to>1,star=!CTY_KINDS[kind];
+ const a=lcGeo(kind,num,tower?to===2?4:from===2?2:from:from),P=a.attributes.position.array,N=a.attributes.normal.array,C=a.attributes.color.array,L=a.userData.log;let runs=[[0,P.length/3]],skin=true;
+ if(!tower){const lost=breakLost(a,lcGeo(kind,num,to));if(!lost.length){shredShapes.set(id,null);return null}if(to===1&&lost.length>L.length/BREAK_LOG*.55)skin=false;runs=lost.map(i=>[L[i+1],L[i+2]])}
+ // Too long to lie on the ground is one thing; the ground itself is another, and stays.
+ let n=0;runs=runs.filter(([s,k])=>{let hi=-1e9;for(let v=s;v<s+k;v++)hi=Math.max(hi,P[v*3+1]);return hi>.9});for(const r of runs)n+=r[1];if(!n){shredShapes.set(id,null);return null}
+ const bones=[];
+ if(tower){
+  const lo=to===2?cut:0,hi=from===2?cut:1e9,seen=[];for(const [x,y,z,w,h,d] of slots.shade){
+   const a=Math.max(lo,y),b=Math.min(hi,y+h);if(b-a<2.5||w<4||d<4||seen.some(o=>o[0]===x&&o[1]===z&&o[2]<b&&o[3]>a))continue;seen.push([x,z,a,b]);const W=w-1.1,D=d-1.1;
+   for(let f=a+1.4;f<b-.6;f+=3.2)bones.push([x,f,z,W,.34,D,.46,.43,.40]);
+   const nx=Math.max(2,Math.round(W/5.5)),nz=Math.max(2,Math.round(D/5.5));for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)bones.push([x+(i/nx-.5)*(W-.7),(a+b)/2,z+(j/nz-.5)*(D-.7),.5,b-a-.5,.5,.40,.27,.20]);
+   bones.push([x,(a+b)/2,z,W*.26,b-a-.5,D*.28,.36,.34,.33])
+  }}
+ const all=n+bones.length*36,p=new Float32Array(all*3),o=new Float32Array(all*3),c=new Float32Array(all*3),l=new Float32Array(all);let v=0,lo=1e9,hi=-1e9,wide=2;
+ for(const [s,k] of runs){p.set(P.subarray(s*3,(s+k)*3),v*3);o.set(N.subarray(s*3,(s+k)*3),v*3);c.set(C.subarray(s*3,(s+k)*3),v*3);v+=k}
+ const B=breakCube.attributes.position.array,M=breakCube.attributes.normal.array;
+ for(const [x,y,z,w,h,d,r,g,b] of bones)for(let i=0;i<36;i++,v++){p[v*3]=x+B[i*3]*w;p[v*3+1]=y+B[i*3+1]*h;p[v*3+2]=z+B[i*3+2]*d;o[v*3]=M[i*3];o[v*3+1]=M[i*3+1];o[v*3+2]=M[i*3+2];c[v*3]=r;c[v*3+1]=g;c[v*3+2]=b;l[v]=1}
+ const sum=[];let area=0;for(let i=0;i<all;i+=3){const k=i*3,ax=p[k+3]-p[k],ay=p[k+4]-p[k+1],az=p[k+5]-p[k+2],bx=p[k+6]-p[k],by=p[k+7]-p[k+1],bz=p[k+8]-p[k+2],dark=c[k]*.3+c[k+1]*.59+c[k+2]*.11<.09;
+  area+=dark?0:Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx)/2*(l[i]?.3:1);sum.push(area);for(let j=0;j<9;j+=3){lo=Math.min(lo,p[k+j+1]);hi=Math.max(hi,p[k+j+1]);wide=Math.max(wide,Math.abs(p[k+j]),Math.abs(p[k+j+2]))}}
+ const most=tower?230:to===1?star?44:26:star?170:90,m=Math.max(6,Math.min(most,Math.round(area/(tower?6:to===1?3.5:4)))),spots=[];
+ for(let i=0;i<m;i++){const at=(i+lcRand(i*1.7+num))/m*area;let a=0,b=sum.length-1;while(a<b){const k=a+b>>1;if(sum[k]<at)a=k+1;else b=k}
+  let r=lcRand(i*3.1+2),s=lcRand(i*2.3+9);if(r+s>1){r=1-r;s=1-s}const k=a*9,q=[0,1,2].map(j=>p[k+j]+(p[k+3+j]-p[k+j])*r+(p[k+6+j]-p[k+j])*s);spots.push([...q,o[k],o[k+1],o[k+2],c[k],c[k+1],c[k+2],l[a*3]])}
+ let geo=null;if(skin){geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('normal',new THREE.BufferAttribute(o,3));geo.setAttribute('color',new THREE.BufferAttribute(c,3));geo.setAttribute('aLate',new THREE.BufferAttribute(l,1))}
+ const out={geo,spots,lo,hi,wide,tower,star,tris:all/3,last:tower?3.1+Math.min(1.2,(hi-lo)/50):to===1?.8:star?2.3:1.45};shredShapes.set(id,out);return out
+}
+// One scrap: where it is, which way it faces, its colour, and how it left.
+function shredThrow(x,y,z,nx,ny,nz,r,g,b,size,vx,vy,vz,near){
+ const R=Math.random,most=shredRoom(),L=shredHeap;let s=null;
+ if(L.length<most)L.push(s={i:L.length});else for(let k=0;k<most;k++){const o=L[shredNext=(shredNext+1)%most];if(o.mode===2||o.mode===3||k===most-1){s=o;break}}
+ const kind=R(),light=.7+R()*.7;s.x=x;s.y=y;s.z=z;s.vx=vx;s.vy=vy;s.vz=vz;s.age=0;s.k=1;s.light=light;s.seen=false;s.mode=near?1:0;s.wait=near?2+R()*4:0;s.up=near&&R()<.3;s.r=R();s.climb=7+R()*13;
+ if(kind<.54){s.w=size*(.75+R()*.6);s.h=size*(.5+R()*.5);s.d=.16}else if(kind<.86){s.w=size*(1.2+R()*.9);s.h=.24+size*.07;s.d=.22;if(R()<.5){r=.46;g=.31;b=.19}}else{s.w=size*.6;s.h=size*(.4+R()*.3);s.d=.07;r=r*.5+.42;g=g*.5+.48;b=b*.5+.5}
+ (s.q||=new THREE.Quaternion()).setFromUnitVectors(shredZ,shredU.set(nx,ny,nz));(s.a||=new THREE.Vector3()).set(R()-.5,R()-.5,R()-.5).normalize();s.spin=(3+R()*8)/Math.sqrt(size);
+ const gray=(r+g+b)*.31;r+=(gray-r)*.3;g+=(gray-g)*.3;b+=(gray-b)*.3;const m=.8+R()*.26; // dust on everything, or it looks like confetti
+ shredScraps.setColorAt(s.i,shredC.setRGB(Math.min(1,r*m),Math.min(1,g*m),Math.min(1,b*m)));shredScraps.instanceColor.needsUpdate=true;return s
+}
+const shredClose=(x,z)=>currentStorm!=='derecho'&&Math.hypot(storm.pos.x-x,storm.pos.z-z)<storm.radius*2.6*Math.sqrt(funnelScale)+14;
+// A building on its way from one stage of damage to another. Hands back when each part of it goes, in seconds.
+function shredBreak(data,from,to){
+ const lc=data.lc;if(lc[0]==='AUTO'||CTY_KINDS[lc[0]]?.small)return null;shredReady();const S=shredShape(lc[0],lc[1],from,to);if(!S)return null;
+ const g=data.group,turn=g.rotation.y,c=Math.cos(turn),n=Math.sin(turn),dx=storm.pos.x-g.position.x,dz=storm.pos.z-g.position.z,d=Math.hypot(dx,dz)+.01,line=currentStorm==='derecho',wx=line?-stormForms.dx:dx/d,wz=line?-stormForms.dz:dz/d;
+ // Whatever is still coming off the same building has to be out of the way before what it stands on goes too.
+ for(const o of shredSkins)if(o.busy&&o.data===data)o.rush=3.2;
+ const most=productionQuality==='LOW'?3:productionQuality==='BALANCED'?6:9;let s=S.geo&&shredSkins.filter(s=>s.busy).length<most?shredSkins.find(s=>!s.busy):null;
+ const own=s||{u:{uBox:{value:new THREE.Vector4()},uWind:{value:new THREE.Vector4()},uMix:{value:new THREE.Vector3()},uLean:{value:new THREE.Vector2()},uTug:{value:new THREE.Vector2()}},mesh:null},u=own.u;
+ u.uBox.value.set(S.lo,Math.max(1,S.hi-S.lo),S.wide,S.tower?1.9:1.35);u.uWind.value.set(wx*c-wz*n,wx*n+wz*c,0,0);S.tower?u.uMix.value.set(.52,.17,.17):u.uMix.value.set(.40,.28,.28);
+ if(data.tall)u.uLean.value=data.tall.lean.value;else u.uLean.value=new THREE.Vector2();u.uTug.value.set(0,0);
+ const at=data.base.position,big=g.scale.x||1,share=lcFxShare(),spots=S.spots.filter((_,i)=>share===1||lcRand(i*5.3)<share).map(p=>[shredWhen(u,p[0],p[1],p[2],Math.abs(p[4])>.7,p[9]),p]).sort((a,b)=>a[0]-b[0]);
+ Object.assign(own,{busy:true,warm:0,data,S,t:0,p:0,i:0,rush:1,puff:0,rip:0,x:g.position.x,y:g.position.y,z:g.position.z,ox:at.x,oy:at.y,oz:at.z,big,c,n,turn,wx,wz,line,spots,gone:false});
+ if(s){s.mesh.geometry=S.geo;s.mesh.material.color.copy(data.base.material.color);s.mesh.position.set(own.x+(at.x*c+at.z*n)*big,own.y+at.y*big,own.z+(-at.x*n+at.z*c)*big);s.mesh.rotation.set(0,turn,0);s.mesh.scale.setScalar(big);s.mesh.visible=true}
+ shredLive.push(own);data.shredAt=shredClock;return own
+}
+let shredLive=[],shredClock=0;
+// Bits knocked off something that is still standing: a landmark that has been hit, or a wall of wreckage that has come down again.
+function shredChips(t){
+ const data=t.meshData,lc=data.lc;if(!lc||!runActive||!artOn()||stormShowroom)return false;if(data.shredAt===shredClock)return true;if(lc[0]==='AUTO'||CTY_KINDS[lc[0]]?.small)return false;
+ shredReady();const S=shredShape(lc[0],lc[1],0,3);if(!S)return false;const g=data.group,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),big=g.scale.x||1,near=shredClose(t.x,t.z),m=Math.round(9*lcFxShare());
+ for(let i=0;i<m;i++){const p=S.spots[Math.random()*S.spots.length|0],x=p[0]*c+p[2]*n,z=-p[0]*n+p[2]*c;shredThrow(g.position.x+x*big,g.position.y+p[1]*big,g.position.z+z*big,p[3]*c+p[5]*n,p[4],-p[3]*n+p[5]*c,p[6],p[7],p[8],1.4+Math.random()*1.3,(p[3]*c+p[5]*n)*8,5+Math.random()*7,(-p[3]*n+p[5]*c)*8,near)}
+ return true
+}
+// A section of wall that has been round the storm long enough comes to pieces itself.
+function shredPiece(s,b,i){
+ const g=s.mesh.geometry;if(!g.userData.hues){const k=g.attributes.aBit.array,c=g.attributes.color.array,h=Array.from({length:BREAK_MOST},()=>[0,0,0,1e-6]);for(let v=0;v<k.length;v++){const o=h[k[v]];o[0]+=c[v*3];o[1]+=c[v*3+1];o[2]+=c[v*3+2];o[3]+=255}g.userData.hues=h.map(o=>[o[0]/o[3],o[1]/o[3],o[2]/o[3]])}
+ shredReady();const [r,q,h]=g.userData.hues[i],x=s.x+b.p.x,y=s.y+b.p.y,z=s.z+b.p.z,n=Math.max(2,Math.round(Math.min(9,2+b.size*1.6)*lcFxShare())),near=shredClose(x,z);
+ for(let j=0;j<n;j++){shredV.set((Math.random()-.5)*b.size*1.3,(Math.random()-.5)*b.size*1.3,(Math.random()-.5)*.6);shredV.addScaledVector(b.face,-shredV.dot(b.face)).applyQuaternion(b.q);shredU.copy(b.face).applyQuaternion(b.q);shredThrow(x+shredV.x,Math.max(y+shredV.y,y*.5),z+shredV.z,shredU.x,shredU.y,shredU.z,r,q,h,1.3+Math.random()*1.6,b.v.x*.8+shredV.x*3,b.v.y*.6+4+Math.random()*6,b.v.z*.8+shredV.z*3,near)}
+ b.k=0
+}
+function shredSkinTick(s,dt){
+ s.t+=dt;const S=s.S,u=s.u;s.p=Math.min(1,s.p+dt*s.rush/S.last);u.uWind.value.w=s.p;const near=shredClose(s.x,s.z),e=s.p*s.p*(S.tower?9:3)*(s.line?-1:1);u.uTug.value.set(u.uWind.value.x*e,u.uWind.value.y*e);
+ const lean=u.uLean.value,tug=u.uTug.value,R=Math.random,B=u.uBox.value;let hot=null;
+ while(s.i<s.spots.length&&s.spots[s.i][0]<=s.p){
+  const q=s.spots[s.i++][1],k=Math.max(0,q[1])*.025,g=Math.max(0,Math.min(1,(q[1]-B.x)/B.y)),lx=q[0]+s.ox+lean.x*k+tug.x*g*g,lz=q[2]+s.oz+lean.y*k+tug.y*g*g,x=s.x+(lx*s.c+lz*s.n)*s.big,y=s.y+(q[1]+s.oy)*s.big,z=s.z+(-lx*s.n+lz*s.c)*s.big,nx=q[3]*s.c+q[5]*s.n,nz=-q[3]*s.n+q[5]*s.c,out=3+R()*6,go=8+R()*10;
+  shredThrow(x,y,z,nx,q[4],nz,q[6],q[7],q[8],(S.tower?1.9:1.5)+R()*(S.tower?2.4:1.8),nx*out+(s.line?-s.wx*30:-s.wz*go+s.wx*4),2+R()*8+Math.max(0,q[4])*8,nz*out+(s.line?-s.wz*30:s.wx*go+s.wz*4),near);hot=[x,y,z]
+ }
+ if(lcFx&&(s.puff-=dt)<0&&hot){s.puff=(S.tower?.055:.09)/lcFxShare();lcPuff({x:hot[0]+(R()-.5)*3,y:hot[1],z:hot[2]+(R()-.5)*3,vx:s.line?-s.wx*24:-s.wz*13+s.wx*6,vy:3+R()*6,vz:s.line?-s.wz*24:s.wx*13+s.wz*6,life:.8+R()*.7,size:S.tower?5:3.4,grow:S.tower?10:8,alpha:.55})}
+ if(S.tower&&s.p>s.rip){s.rip+=.27;playMaterialSound(s.rip<.6?'glass':'concrete',s.x,s.z,.85,{gain:.55,priority:4});addCameraShake(.7)}
+ return s.p>=1
+}
+function shredTick(dt){
+ shredClock+=1;if(!shredScraps)return;for(const s of shredSkins)if(s.warm&&!s.busy&&!--s.warm)s.mesh.visible=false;if(dt<=0)return;dt=Math.min(.05,dt);
+ for(let i=shredLive.length-1;i>=0;i--){const s=shredLive[i];if(shredSkinTick(s,dt)){s.busy=false;s.data=null;if(s.mesh){s.mesh.visible=false;s.mesh.geometry=s.none}shredLive.splice(i,1)}}
+ const L=shredHeap;if(!L.length)return;const X=storm.pos.x,Z=storm.pos.z,f=funnelScale,sea=ctyNow()?.sea,line=currentStorm==='derecho',M=shredScraps,lift=storm.radius*.62*Math.sqrt(f),R=Math.random,damp=Math.min(1,dt*3.2),live=runActive&&!line;let any=false;
+ for(const s of L){
+  if(s.mode===3)continue;const dx=X-s.x,dz=Z-s.z,far=dx*dx+dz*dz;
+  if(s.mode===2){ // in the street, until the storm comes back for it
+   if(!live||far>lift*lift||R()>dt*1.4)continue;s.mode=1;s.age=0;s.wait=1+R()*2.6;s.up=R()<.5;s.climb=6+R()*11;s.vy=8;s.spin=4+R()*6
+  }
+  any=true;s.age+=dt;const r=Math.sqrt(far)+.01;
+  if(s.mode===1){ // round it goes, wider the higher it gets, as the funnel is
+   const h=s.y-terrainHeightAt(X,Z),want=f*(17+Math.max(0,h)*.5/f+s.r*19),ux=-dx/r,uz=-dz/r,V=(40+13*s.light)*(r>want*1.3?1.2:1),pull=Math.max(-30,Math.min(26,(r-want)*1.5));
+   s.vx+=(uz*V-ux*pull-s.vx)*damp;s.vz+=(ux*-V-uz*pull-s.vz)*damp;s.vy+=((s.up?s.climb:(s.climb*1.25-h)*.9+4*Math.sin(s.age*3+s.r*9))-s.vy)*damp;
+   if(s.up&&h>42*f)s.k-=dt*1.6; // into the cloud
+   else if(!s.up&&s.age>s.wait||!live||r>90*f){s.mode=0;s.age=0;s.vy=Math.max(s.vy,2+R()*6)}
+  }else{
+   s.vy-=21*dt;if(line&&s.age<1.5&&r<storm.radius*3.2){s.vx+=stormForms.dx*58*s.light*dt;s.vz+=stormForms.dz*58*s.light*dt;s.vy+=16*dt}
+   if(s.vy<-6)s.vy*=1-dt*1.9;const w=Math.sin(s.age*5+s.r*20)*7*dt;s.vx+=w;s.vz-=w // boards flutter
+  }
+  s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;shredQ.setFromAxisAngle(s.a,s.spin*dt);s.q.premultiply(shredQ);
+  if(s.k<=0){s.mode=3;s.k=0}
+  else if(s.vy<0&&s.y<70){const g=terrainHeightAt(s.x,s.z);if(s.y<g+.3){
+   if(sea!==undefined&&ctyWet(s.x,s.z)){s.mode=3;s.k=0}
+   else if(s.vy<-9&&s.age<9&&s.w>.8){s.vy*=-.3;s.vx*=.6;s.vz*=.6;s.y=g+.3;s.spin*=.7}
+   else{s.mode=2;s.y=g+.12+R()*.14;shredU.set((R()-.5)*.22,1,(R()-.5)*.22).normalize();s.q.setFromUnitVectors(shredZ,shredU);shredQ.setFromAxisAngle(shredU,R()*6.283);s.q.premultiply(shredQ)}
+  }}
+  shredM.compose(shredV.set(s.x,s.y,s.z),s.q,shredS.set(s.w*s.k,s.h*s.k,s.d*s.k));M.setMatrixAt(s.i,shredM)
+ }
+ M.count=L.length;if(any)M.instanceMatrix.needsUpdate=true
+}
+function shredReset(){
+ for(const s of shredLive)if(s.mesh){s.busy=false;s.data=null;s.mesh.visible=false;s.mesh.geometry=s.none}shredLive.length=0;shredHeap.length=0;shredNext=0;if(shredScraps)shredScraps.count=0
+}
+function shredForget(){for(const s of shredShapes.values())if(s&&s.geo)s.geo.dispose();shredShapes.clear()}
+// [SW:VISUAL:SHRED:END]
 // ---- What else happens -------------------------------------------------------------------------
 // A gas station is not a barn. Each of these runs once, as the thing goes: BREAK_ACT.KIND(t,y), y being the ground.
 const breakHue=(a,b)=>{const k=Math.random();return a.map((v,i)=>v+(b[i]-v)*k)};
