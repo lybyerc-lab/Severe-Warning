@@ -1178,6 +1178,9 @@ globalThis.swPhone = (() => {
   html.sw-tab .tv-sponsor-bug, html.sw-short .tv-sponsor-bug { display: none; }
   html.sw-iphone .tv-screen-glass { padding-bottom: 3px; }
   html.sw-iphone .tv-chassis-bezel { padding-bottom: max(5px, calc(env(safe-area-inset-bottom) * .6)); }
+  /* Safari's own bars leave a phone held sideways very little height. */
+  html.sw-iphone .pause-card { max-height: calc(100dvh - 8px); overflow-y: auto; }
+  @media (max-height: 380px) { html.sw-iphone .pause-build { display: none; } }
   .rotate-gate-card .home-ask { min-height: 44px; margin-top: 14px; font-size: 15px; }
   #homeCard { position: fixed; inset: 0; z-index: 100001; display: none; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(3, 7, 18, .9); color: #fff6e4; }
   #homeCard.on { display: flex; }
