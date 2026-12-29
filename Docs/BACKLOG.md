@@ -556,6 +556,23 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
+- **Full screen on iPhone, by way of the Home Screen.** 2026-12-29, on `claude/iphone-full-screen`. Not published and not yet
+  tried on a real iPhone. No iPhone browser lets a page go full screen (WebKit bug 206854, still open), so iPhone players get
+  a "Fill the screen" button, on the start screen and the stand-by card, that says how to add the game to the Home Screen.
+  Opened from there it has no browser bars. Nobody else sees any of it.
+
+  *The save goes along.* A Home Screen page has storage of its own and starts empty. The card packs the save into the page's
+  address and the icon remembers the address. It is read once, only from the Home Screen, never over a newer save, and a
+  browser tab throws it away. After that the two saves are separate.
+
+  *No web manifest*, on purpose: iPhone does not need one, and one would change what Android installs.
+
+  *A strip left empty.* iOS 27 can lay a Home Screen page out 59 px short when it is started with the phone already sideways
+  (WebKit bugs 336512 and 313800). Turning the phone upright and back cures it, and the button comes back to say so.
+
+  *The icon is a file.* `apple-touch-icon.png` has to be published beside the play page: iPhone will not take it from inside.
+  All of it is under `[SW:UI:IPHONE]`.
+
 - **Five more headlines.** 2026-12-28. The director saw the clip and approved publishing. Return to
   Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run, so there are eleven to be dealt from.
 
