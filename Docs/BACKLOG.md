@@ -556,8 +556,9 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **An app on Android, full screen on iPhone.** 2026-12-29, on `claude/iphone-full-screen`. Not published and not yet
-  tried on a real iPhone. No iPhone browser lets a page go full screen (WebKit bug 206854, still open), so iPhone players get
+- **An app on Android, full screen on iPhone.** 2026-12-29, approved by the director and live as `?v=00bc6ef`. Passed on a
+  simulated iPhone 17 Pro (iOS 26.5): the game filled 874 by 402 from its icon and arrived with the save. Not yet tried on
+  a real iPhone, or installed on a real Android. No iPhone browser lets a page go full screen (WebKit bug 206854, still open), so iPhone players get
   a "Fill the screen" button, on the start screen and the stand-by card, that says how to add the game to the Home Screen.
   Opened from there it has no browser bars. Nobody else sees any of it.
 

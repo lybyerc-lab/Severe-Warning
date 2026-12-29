@@ -9,7 +9,7 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 ## Where things stand
 
 - **Storm upgrades, all eleven.** Approved 2026-12-28. Three times a run the paper offers three headlines and the storm keeps the one you pick. `Docs/BACKLOG.md`, under Landed.
-- **iPhone players can fill the screen**, by adding the game to the Home Screen. Built on `claude/iphone-full-screen`, waiting for the owner's yes and a try on a real iPhone. `Docs/BACKLOG.md`, under Landed.
+- **iPhone players can fill the screen**, by adding the game to the Home Screen. Android can install it as an app. Live since 2026-12-29, waiting for a try on real phones. `Docs/BACKLOG.md`, under Landed.
 - **The round has a new HUD**, Channel 8 graphics with newspaper clippings. `Docs/BACKLOG.md`, under Landed.
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.
 - **So are the other six counties outside the city.** Prairie Junction, Grain Belt, State Fair, Bayou Bend, Pelican Key and Port Delta each have their own land, town, sky and water. `Docs/COUNTY_ART_KIT.md` is how.
