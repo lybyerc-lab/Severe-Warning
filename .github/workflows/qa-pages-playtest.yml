@@ -246,7 +246,7 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: fd90a9db6ccafa5f455908772112664ce96fd39c
+          ref: 00bc6efc5fb814484a3baefe2708f0fe227d951e
           path: lincoln-build
           persist-credentials: false
           sparse-checkout: playtests
@@ -257,7 +257,10 @@ jobs:
           test -s www/index.html
           mkdir -p www/lincoln www/blue-creek
           cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
-          echo '744126703d97c3f9c2139821078e4dd7b5606a8e6c3654f62c318a6b516b0587  www/blue-creek/index.html' | sha256sum -c -
+          echo '57e59ab60bd8ffe852aad49bbea07db26c74b67c6c08f629b123dbcada5351e7  www/blue-creek/index.html' | sha256sum -c -
+          # The app's name and icons: phones only take them from files beside the page.
+          cp lincoln-build/playtests/blue-creek/manifest.webmanifest lincoln-build/playtests/blue-creek/*.png www/blue-creek/
+          test -s www/blue-creek/apple-touch-icon.png
           cp lincoln-build/playtests/lincoln/index.html www/lincoln/index.html
           echo '2a085b4875f880e0cbbae6625a13acdb3228aa78954a4f0cbf3827477e548898  www/lincoln/index.html' | sha256sum -c -
 
@@ -333,9 +336,12 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/blue-creek/?v=fd90a9d"
+          url="${PAGE_URL%/}/blue-creek/?v=00bc6ef"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
+              for file in manifest.webmanifest apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png; do
+                curl --fail --silent --show-error --max-time 15 "${PAGE_URL%/}/blue-creek/$file" | cmp - "www/blue-creek/$file"
+              done
               echo "Verified $url"
               exit 0
             fi
