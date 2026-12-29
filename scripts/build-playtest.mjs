@@ -83,14 +83,15 @@ html = html.replace(/<title>[^<]*<\/title>/, '<title>Severe Weather Warning | Li
 // 3. Its own save slots.
 html = html.replaceAll('severe_weather_', 'ridge_demo_');
 
-// The one file that has to sit beside the page: iPhone will not take a Home Screen icon
-// from inside it. Without the file the game still runs and the icon is a screenshot.
+// The app's name and icons have to sit beside the page: phones will not take them from
+// inside it. Without them the game still runs, but Android will not install it and the
+// iPhone icon is a screenshot.
 const ICON = '<link rel="apple-touch-icon" href="./apple-touch-icon.png">';
 if (!html.includes(ICON)) throw new Error('The page lost its iPhone icon.');
-const outside = html.replace(ICON, '').match(/(?:src|href)=["']\.{0,2}\/[^"']+|url\(['"]?\.{0,2}\/[^)]+/g);
+const outside = html.replace(ICON, '').replace("link.href = './manifest.webmanifest'", '').match(/(?:src|href)=["']\.{0,2}\/[^"']+|url\(['"]?\.{0,2}\/[^)]+/g);
 if (outside) throw new Error(`The page still points at files beside it: ${outside.slice(0, 3).join(', ')}`);
 
 await mkdir(outputDir, { recursive: true });
 await writeFile(path.join(outputDir, 'index.html'), html, 'utf8');
-await copyFile(path.join(www, 'apple-touch-icon.png'), path.join(outputDir, 'apple-touch-icon.png'));
+for (const name of await readdir(path.join(projectRoot, 'assets', 'brand'))) await copyFile(path.join(www, name), path.join(outputDir, name));
 console.log(`Packed play page: qa-artifacts/playtest/index.html (${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB, ${Object.keys(files).length} files inside, sha256 ${createHash('sha256').update(html).digest('hex')})`);

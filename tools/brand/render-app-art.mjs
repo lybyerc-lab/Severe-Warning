@@ -5,7 +5,7 @@
 import { chromium } from 'playwright';
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { iconForegroundSvg, iconLegacySvg, splashSvg } from './brand-art.mjs';
+import { NAVY, iconForegroundSvg, iconLegacySvg, splashSvg } from './brand-art.mjs';
 
 const RES = 'android/app/src/main/res';
 const browser = await chromium.launch({
@@ -58,12 +58,20 @@ function sized(svg, width, height) {
 
 const written = [];
 
-// The iPhone Home Screen icon, for the web page.
+// The web page's icons: iPhone's Home Screen, and Android's, plain and cropped to its own shape.
 {
   const out = 'assets/brand/apple-touch-icon.png';
   written.push([out, 180, await render(sized(iconLegacySvg({ square: true }), 180, 180), 180, 180, out)]);
+  for (const size of [192, 512]) {
+    const plain = `assets/brand/icon-${size}.png`;
+    written.push([plain, size, await render(sized(iconLegacySvg(), size, size), size, size, plain)]);
+  }
+  // Launchers crop to the middle 80%, which is what the round icon is drawn for.
+  const cropped = 'assets/brand/icon-maskable-512.png';
+  const sky = `<div style="width:512px;height:512px;background:${NAVY};overflow:hidden"><div style="margin:-64px">${sized(iconForegroundSvg(), 640, 640)}</div></div>`;
+  written.push([cropped, 512, await render(sky, 512, 512, cropped)]);
 }
-if (process.argv.includes('--iphone-only')) { await browser.close(); console.log(`Rendered ${written.at(-1)[0]}`); process.exit(0); }
+if (process.argv.includes('--web-only')) { await browser.close(); console.log(`Rendered ${written.length} web icons`); process.exit(0); }
 
 // Adaptive-icon foreground: 108dp canvas at each density.
 for (const [density, size] of [['mdpi', 108], ['hdpi', 162], ['xhdpi', 216], ['xxhdpi', 324], ['xxxhdpi', 432]]) {

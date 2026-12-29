@@ -245,6 +245,10 @@ assets/art/sky-rail.webp
 assets/art/storm-derecho.webp
 assets/art/storm-supercell.webp
 assets/brand/apple-touch-icon.png
+assets/brand/icon-192.png
+assets/brand/icon-512.png
+assets/brand/icon-maskable-512.png
+assets/brand/manifest.webmanifest
 assets/models/README.md
 assets/models/bbq-grill-wreck.glb
 assets/models/bbq-grill.glb

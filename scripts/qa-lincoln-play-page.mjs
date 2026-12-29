@@ -18,12 +18,12 @@ const page = await readFile(path.join(dir, 'index.html'));
 const shots = path.join(dir, 'shots');
 await mkdir(shots, { recursive: true });
 
-const icon = await readFile(path.join(dir, 'apple-touch-icon.png'));
-// Only the page and its iPhone icon are served. Anything else it asks for is a packing mistake.
+const beside = ['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+// Only the page, its name and its icons are served. Anything else it asks for is a packing mistake.
 const asked = [];
 const server = http.createServer((request, response) => {
   if (request.url === '/') { response.writeHead(200, { 'Content-Type': 'text/html' }); response.end(page); return; }
-  if (request.url === '/apple-touch-icon.png') { response.writeHead(200, { 'Content-Type': 'image/png' }); response.end(icon); return; }
+  if (beside.includes(request.url.slice(1))) { response.writeHead(200, { 'Content-Type': request.url.endsWith('png') ? 'image/png' : 'application/manifest+json' }); readFile(path.join(dir, request.url.slice(1))).then(file => response.end(file)); return; }
   asked.push(request.url); response.writeHead(404); response.end();
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -289,8 +289,17 @@ try {
   // [SW:UI:IPHONE] Chromium wearing an iPhone's name: the button, the card, and a save that makes it to the Home Screen.
   step = 'iPhone';
   check(await p.evaluate(() => swPhone === null && getComputedStyle(document.querySelector('.home-ask')).display === 'none'), 'nobody but an iPhone sees the iPhone button');
-  const phone = async (home, address) => {
-    const context = await browser.newContext({ viewport: { width: 874, height: home ? 402 : 334 }, screen: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' });
+  {
+    // Android's own list of what is wrong with the page as an app.
+    const cdp = await p.context().newCDPSession(p);
+    const found = await cdp.send('Page.getAppManifest'), app = JSON.parse(found.data || '{}');
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    // A private window is never installable, and that is what this check runs in.
+    const wrong = [...found.errors.map(e => e.message), ...installabilityErrors.map(e => e.errorId).filter(id => id !== 'in-incognito')];
+    check(app.display === 'fullscreen' && app.orientation === 'landscape' && app.name === 'Severe Weather Warning' && !wrong.length, `Android can install it, full screen and sideways (${wrong.join(', ') || 'nothing wrong'})`);
+  }
+  const phone = async (home, address, browserName = 'Version/27.0 Mobile/15E148 Safari/604.1') => {
+    const context = await browser.newContext({ viewport: { width: 874, height: home ? 402 : 334 }, screen: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${browserName}` });
     const tab = await context.newPage();
     tab.setDefaultTimeout(120000);
     tab.on('pageerror', error => errors.push(error.message));
@@ -299,10 +308,15 @@ try {
     await tab.waitForFunction(() => document.getElementById('tvPaperHeadline')?.textContent && document.getElementById('tvStormPhoto')?.naturalWidth > 0);
     return tab;
   };
+  const chat = await phone(false, `http://127.0.0.1:${server.address().port}/`, 'Mobile/15E148 [FBAN/MessengerForiOS]');
+  await chat.locator('.tv-broadcast-header .home-ask').tap();
+  check(await chat.evaluate(() => !document.querySelector('link[rel=manifest]') && document.getElementById('homeCopy').offsetHeight > 0 && !document.getElementById('homeSteps').offsetHeight && !location.hash), 'the browser inside a messaging app is sent to Safari');
+  await chat.context().close();
   const best = 'ridge_demo_campaign_v1', tab = await phone(false, `http://127.0.0.1:${server.address().port}/`);
   await tab.evaluate(best => localStorage.setItem(best, JSON.stringify({ schema: 1, selectedLevel: 1, unlockedLevel: 3, levels: { 'lincoln-county': { bestScore: 51234, stars: 2 } } })), best);
   await tab.locator('.tv-broadcast-header .home-ask').tap();
   check(await tab.evaluate(() => { const r = document.querySelector('.home-card').getBoundingClientRect(), c = document.querySelector('.home-card'); return r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight; }), 'the iPhone card fits the screen');
+  check(await tab.evaluate(() => { closeHomeCard(); openSwShopModal('upgrades'); const left = [...document.querySelectorAll('style')].filter(sheet => /\dvh\b/.test(sheet.textContent)).length; closeSwShopModal(); return document.getElementById('swShopStyles') && !left; }), 'in an iPhone tab everything is sized by what can be seen');
   const address = tab.url();
   await tab.context().close();
   const friend = await phone(false, address);

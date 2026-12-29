@@ -556,7 +556,7 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
-- **Full screen on iPhone, by way of the Home Screen.** 2026-12-29, on `claude/iphone-full-screen`. Not published and not yet
+- **An app on Android, full screen on iPhone.** 2026-12-29, on `claude/iphone-full-screen`. Not published and not yet
   tried on a real iPhone. No iPhone browser lets a page go full screen (WebKit bug 206854, still open), so iPhone players get
   a "Fill the screen" button, on the start screen and the stand-by card, that says how to add the game to the Home Screen.
   Opened from there it has no browser bars. Nobody else sees any of it.
@@ -565,13 +565,18 @@ Newest first. Kept for the reasoning, not the changelog.
   address and the icon remembers the address. It is read once, only from the Home Screen, never over a newer save, and a
   browser tab throws it away. After that the two saves are separate.
 
-  *No web manifest*, on purpose: iPhone does not need one, and one would change what Android installs.
+  *Android would not install it* because the page had no web manifest; the director's wife got "This app cannot be
+  installed". It has one now (`[SW:UI:INSTALL]`): name, icons, full screen, sideways. iPhone is not shown it, because it would
+  open the address written there and lose the save. The app Chrome installs uses the same saves Chrome does.
+
+  *Links in messages.* Messaging apps open links in a browser of their own that cannot add anything, so there the card gives a
+  link to copy into Safari.
 
   *A strip left empty.* iOS 27 can lay a Home Screen page out 59 px short when it is started with the phone already sideways
   (WebKit bugs 336512 and 313800). Turning the phone upright and back cures it, and the button comes back to say so.
 
-  *The icon is a file.* `apple-touch-icon.png` has to be published beside the play page: iPhone will not take it from inside.
-  All of it is under `[SW:UI:IPHONE]`.
+  *Five files beside the page.* Everything in `assets/brand` has to be published next to the play page: phones will not take
+  a name or an icon from inside it. The iPhone part is under `[SW:UI:IPHONE]`.
 
 - **Five more headlines.** 2026-12-28. The director saw the clip and approved publishing. Return to
   Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run, so there are eleven to be dealt from.

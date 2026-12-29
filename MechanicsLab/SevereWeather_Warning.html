@@ -10,12 +10,19 @@
 <title>Severe Weather Warning v5.2.0 - Three.js Production Slice</title>
 <link rel="icon" href="data:,">
 <!-- [SW:UI:IPHONE] No iPhone browser lets a page go full screen. A page opened from the
-     Home Screen is the one thing that does, and these three lines are what it reads. No web
-     manifest on purpose: iPhone does not need one, and one would change what Android installs. -->
+     Home Screen is the one thing that does, and these three lines are what it reads. -->
 <meta name="apple-mobile-web-app-title" content="Severe Weather">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <script>
+// [SW:UI:INSTALL] What Android needs before it will install the page as an app: its name, its
+// icons, full screen, sideways. Kept from iPhone, which would open the address written in
+// there and lose the save that [SW:UI:IPHONE] packs into the page's own.
+if (!/iPhone|iPod/.test(navigator.userAgent) && !globalThis.Capacitor && location.protocol.startsWith('http')) {
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = './manifest.webmanifest';
+  document.head.append(link);
+}
 // [SW:UI:IPHONE] Runs before anything reads a save. Everywhere but an iPhone it does nothing.
 // The Home Screen copy gets storage of its own and starts empty, so the page packs the save
 // into its own address when someone asks how to add it, and the icon remembers the address.
@@ -23,6 +30,13 @@ globalThis.swPhone = (() => {
   const app = navigator.standalone === true, page = document.documentElement;
   if (!/iPhone|iPod/.test(navigator.userAgent) || globalThis.Capacitor) return null;
   page.classList.add('sw-iphone', app ? 'sw-home' : 'sw-tab');
+  // In a tab, iPhone counts vh as if its own bars were not there: 402 on a page 338 tall, so
+  // everything came out a fifth too big. dvh is what can be seen. Android is left on vh.
+  const fit = sheet => {
+    const seen = app ? sheet.textContent : sheet.textContent.replace(/(\d)vh\b/g, '$1dvh');
+    if (seen !== sheet.textContent) sheet.textContent = seen;
+  };
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('style').forEach(fit));
   const ours = /^(severe_weather_(?!qa4)|sw\.|severeWeatherHiScores$)/, done = 'severe_weather_moved_in_v1', tag = '#save=';
   const bare = location.pathname + location.search;
   if (location.hash.startsWith(tag)) {
@@ -38,7 +52,7 @@ globalThis.swPhone = (() => {
     history.replaceState(null, '', bare);
   }
   return {
-    app,
+    app, fit,
     // Safari says so, and so do Chrome, Firefox and Edge. The browser inside another app does not.
     canAdd: /Safari\//.test(navigator.userAgent) && !/FBAN|FBAV|Instagram|GSA\//.test(navigator.userAgent),
     pack() {
@@ -1192,6 +1206,7 @@ globalThis.swPhone = (() => {
   .home-card b { color: #ffcf4a; }
   .home-card svg { width: 15px; height: 18px; vertical-align: -3px; fill: none; stroke: #ffcf4a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .home-card button { display: block; width: 100%; min-height: 44px; margin-top: 11px; border: 0; border-radius: 6px; background: #ffcf4a; color: #14294d; font: 800 17px/1 Outfit, sans-serif; touch-action: manipulation; }
+  .home-card .home-copy { display: inline-block; width: auto; min-height: 34px; margin: 2px; padding: 0 12px; font-size: 14px; }
   html.sw-tab .home-card .for-app, html.sw-home .home-card .for-tab { display: none; }
 </style>
 <style>
@@ -1827,10 +1842,14 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
     <h2 id="homeTitle">Fill the screen</h2>
     <div class="for-tab">
       <p>iPhone only does that for games opened from the Home Screen. It takes a minute, once.</p>
-      <ol>
-        <li id="homeSafari" hidden>Open this page in <b>Safari</b>. This app can’t do the rest.</li>
+      <ol id="homeAway" hidden>
+        <li>This app’s own browser can’t do it. <button type="button" class="home-copy" id="homeCopy" onclick="copyHomeLink()">Copy the link</button></li>
+        <li>Open the link in <b>Safari</b>.</li>
+        <li>Tap <b>Fill the screen</b> again over there.</li>
+      </ol>
+      <ol id="homeSteps">
         <li>Open your browser’s menu and tap <b>Share</b> <svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 13V2M4.5 5 8 1.5 11.5 5M5 8H2v10h12V8h-3"/></svg></li>
-        <li>Tap <b>Add to Home Screen</b>. If you don’t see it, tap <b>View More</b> first.</li>
+        <li>Tap <b>Add to Home Screen</b>. Not there? Try <b>View More</b>, then try <b>Safari</b>.</li>
         <li>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</li>
         <li>Play from the new <b>Severe Weather</b> icon.</li>
       </ol>
@@ -22030,14 +22049,30 @@ syncOrientationGate();
 // stays packed afterwards: people close the card first and then go looking for Share.
 function openHomeCard() {
   if (!swPhone) return;
-  const packed = !swPhone.app && swPhone.pack();
-  document.getElementById('homeSafari').hidden = swPhone.canAdd;
-  document.getElementById('homeSave').textContent = packed && swPhone.canAdd
+  // Only a browser that can add the icon needs the save in its address.
+  const packed = !swPhone.app && swPhone.canAdd && swPhone.pack();
+  document.getElementById('homeAway').hidden = swPhone.canAdd;
+  document.getElementById('homeSteps').hidden = !swPhone.canAdd;
+  document.getElementById('homeSave').textContent = packed
     ? 'What you have earned so far goes with it. After that the two keep separate saves, so stick with the icon.'
     : 'The icon keeps its own save, so do this before you play.';
   document.getElementById('homeCard').classList.add('on');
 }
 function closeHomeCard() { document.getElementById('homeCard').classList.remove('on'); }
+// Messaging apps open links in a browser of their own, which has no way to add anything.
+async function copyHomeLink() {
+  const link = location.origin + location.pathname, button = document.getElementById('homeCopy');
+  let copied = false;
+  try { await navigator.clipboard.writeText(link); copied = true; } catch (_) {
+    const box = document.createElement('textarea');
+    box.value = link; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text;font-size:16px';
+    document.body.append(box); box.select(); box.setSelectionRange(0, link.length);
+    try { copied = document.execCommand('copy'); } catch (_) {}
+    box.remove();
+  }
+  button.textContent = copied ? 'Copied' : 'Copy did not work';
+}
+globalThis.copyHomeLink = copyHomeLink;
 globalThis.openHomeCard = openHomeCard;
 globalThis.closeHomeCard = closeHomeCard;
 if (swPhone) {
@@ -28147,6 +28182,7 @@ function installShopModalStyles() {
     @media (max-width: 700px) { .uv-shelf { gap: 7px; padding-left: 9px; } .uv-rack { gap: 6px; } .uv-tag { padding: 3px 5px; gap: 3px; font-size: 10px; } .uv-tag b { font-size: 11.5px; } .uv-foot { gap: 5px; } .uv-slot img { width: 34px; height: 32px; } #swShopModal .uv-slot { gap: 5px; padding-right: 4px; font-size: 10px; } }
     @media (prefers-reduced-motion: reduce) { .uv-sold { animation-duration: .01s; } }
   `;
+  globalThis.swPhone?.fit(style);
   document.head.appendChild(style);
 }
 
