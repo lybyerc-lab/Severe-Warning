@@ -3,22 +3,30 @@ name: iPhone simulator check
 on: {push: {branches: [claude/iphone-sim-check]}}
 permissions: {contents: read}
 jobs:
+  page:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false, ref: claude/iphone-full-screen}
+      - uses: actions/setup-node@v6
+        with: {node-version: 22}
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg >/dev/null
+          npm install --global pnpm@11.9.0 && pnpm install --frozen-lockfile
+          pnpm run build:playtest | tail -1
+      - uses: actions/upload-artifact@v7
+        with: {name: page, path: qa-artifacts/playtest}
   sim:
+    needs: page
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    strategy: {fail-fast: false, matrix: {os: [macos-26, xcode-27]}}
+    strategy: {fail-fast: false, matrix: {os: [xcode-27, macos-26]}}
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
-      - uses: actions/checkout@v6
-        with: {persist-credentials: false, ref: claude/iphone-full-screen, path: game}
-      - name: Build the page
-        working-directory: game
-        run: |
-          npm install --global pnpm@11.9.0 && pnpm install --frozen-lockfile
-          pnpm run build:playtest | tail -2
-          mkdir -p ../web/blue-creek && cp qa-artifacts/playtest/* ../web/blue-creek/ 2>/dev/null || true
-          ls -la ../web/blue-creek
+      - uses: actions/download-artifact@v7
+        with: {name: page, path: web/blue-creek}
+      - run: ls -la web/blue-creek; test -s web/blue-creek/index.html
       - run: xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available
       - name: Run
         run: |

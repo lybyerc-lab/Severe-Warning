@@ -15,6 +15,9 @@ class Phone: XCTestCase {
       if q.firstMatch.waitForExistence(timeout: t) { let e = q.allElementsBoundByIndex.first(where: { $0.isHittable }) ?? q.firstMatch
         say("tapped \(s) at \(e.frame)"); e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true } }
     say("nothing called \(names)"); return false }
+  func frames(_ a: XCUIApplication, _ names: [String]) {
+    for s in names { let e = a.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
+      say("where is \(s): " + (e.exists ? "\(e.frame)" : "nowhere")) } ; say("screen \(a.frame)") }
   func turn(_ o: UIDeviceOrientation) { dev.orientation = o; sleep(4) }
   func open(_ url: String, _ wait: UInt32) {
     dev.orientation = .portrait; safari.launch(); sleep(3); _ = tapFirst(safari, ["Continue", "Not Now"], 1)
@@ -41,15 +44,17 @@ final class Probe: Phone {
     guard let i = icon("SWProbe") else { return }
     i.tap(); sleep(6); labels(web, "home upright"); turn(.landscapeLeft); labels(web, "home turned left"); turn(.landscapeRight); labels(web, "home turned right")
     dev.press(.home); sleep(2); web.terminate(); turn(.landscapeLeft)
-    if let i = icon("SWProbe") { i.tap(); sleep(7); labels(web, "home started sideways"); turn(.portrait); turn(.landscapeLeft); labels(web, "home after a turn") }
+    if let i = icon("SWProbe") { i.tap(); sleep(9); _ = web.staticTexts.firstMatch.waitForExistence(timeout: 8); labels(web, "home started sideways"); turn(.portrait); turn(.landscapeLeft); labels(web, "home after a turn") }
   }
 }
-final class Zgame: Phone {
+final class Agame: Phone {
   func testRun() throws {
-    open("http://localhost:8123/seed.html", 35); turn(.landscapeLeft); labels(safari, "game tab"); _ = tapFirst(safari, ["Fill the screen"]); sleep(2); labels(safari, "game card")
+    open("http://localhost:8123/seed.html", 35); turn(.landscapeLeft); labels(safari, "game tab"); frames(safari, ["Go live", "Fill the screen", "Weather map", "Moo-Lah shop"]); _ = tapFirst(safari, ["Fill the screen"]); sleep(2); labels(safari, "game card"); frames(safari, ["Got it"])
     turn(.portrait); _ = tapFirst(safari, ["Got it"]); sleep(1); addHome()
     guard let i = icon("Severe") else { return }
-    i.tap(); sleep(35); turn(.landscapeLeft); labels(web, "game from home")
-    _ = tapFirst(web, ["Go live"]); sleep(9); labels(web, "game paper")
+    i.tap(); sleep(35); turn(.landscapeLeft); labels(web, "game from home"); frames(web, ["Go live", "Fill the screen", "Weather map", "Moo-Lah shop"])
+    _ = tapFirst(web, ["Go live"]); sleep(9); labels(web, "game paper"); frames(web, ["Start the storm"])
+    dev.press(.home); sleep(2); web.terminate(); turn(.landscapeLeft)
+    if let i = icon("Severe") { i.tap(); sleep(35); labels(web, "game started sideways"); frames(web, ["Go live", "Fill the screen"]) }
   }
 }
