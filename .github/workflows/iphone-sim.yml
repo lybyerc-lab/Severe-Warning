@@ -6,7 +6,7 @@ jobs:
   sim:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    strategy: {fail-fast: false, matrix: {os: [macos-15]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26, xcode-27]}}
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
@@ -34,7 +34,7 @@ jobs:
           (cd web && python3 -m http.server 8123 >/tmp/simout/server.log 2>&1 &)
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen; xcodegen
           xcrun simctl openurl $UD http://localhost:8123/ ; sleep 15
-          xcodebuild test -project Sim.xcodeproj -scheme UITests -destination id=$UD CODE_SIGNING_ALLOWED=NO 2>&1 | tail -60
+          xcodebuild test -project Sim.xcodeproj -scheme UITests -destination id=$UD CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "READ|error:|Test Case|TEST " || true; tail -3 /tmp/simout/server.log
       - if: always()
         uses: actions/upload-artifact@v7
         with: {name: "sim-${{ matrix.os }}", path: /tmp/simout}

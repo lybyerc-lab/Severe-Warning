@@ -1,44 +1,55 @@
 import XCTest
-final class Probe: XCTestCase {
+// Everything it learns is printed as text, so the run's own log is the whole result.
+class Phone: XCTestCase {
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-  let out = "/tmp/simout/"
-  var n = 0
-  func shot(_ s: String) { n += 1; try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out + String(format: "%02d-", n) + s + ".png")) }
-  func tree(_ a: XCUIApplication, _ s: String) { try? a.debugDescription.write(toFile: out + s + ".txt", atomically: true, encoding: .utf8) }
-  func tapFirst(_ a: XCUIApplication, _ names: [String], _ t: Double = 4) -> Bool {
-    for s in names { let e = a.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", s, s)).firstMatch
-      if e.waitForExistence(timeout: t) { if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }; return true } }
-    return false }
+  let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
+  let dev = XCUIDevice.shared
+  func say(_ s: String) { print("READ \(name) | " + s.replacingOccurrences(of: "\n", with: " ; ")) }
+  func labels(_ a: XCUIApplication, _ what: String) {
+    var seen: [String] = []
+    for m in a.debugDescription.components(separatedBy: "label: '").dropFirst() { let l = String(m.prefix(while: { $0 != "'" })); if !l.isEmpty && !seen.contains(l) { seen.append(l) } }
+    say(what + ": " + seen.prefix(90).joined(separator: " / ")) }
+  func tapFirst(_ a: XCUIApplication, _ names: [String], _ t: Double = 2) -> Bool {
+    for s in names { let q = a.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", s, s))
+      if q.firstMatch.waitForExistence(timeout: t) { let e = q.allElementsBoundByIndex.first(where: { $0.isHittable }) ?? q.firstMatch
+        say("tapped \(s) at \(e.frame)"); e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); return true } }
+    say("nothing called \(names)"); return false }
+  func turn(_ o: UIDeviceOrientation) { dev.orientation = o; sleep(4) }
+  func open(_ url: String, _ wait: UInt32) {
+    dev.orientation = .portrait; safari.launch(); sleep(3); _ = tapFirst(safari, ["Continue", "Not Now"], 1)
+    safari.open(URL(string: url)!); sleep(wait) }
+  func addHome() {
+    labels(safari, "safari")
+    if !tapFirst(safari, ["ShareButton", "Share"]) {
+      _ = tapFirst(safari, ["MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu"]); sleep(2); labels(safari, "page menu")
+      _ = tapFirst(safari, ["Share", "Share…"]) }
+    sleep(3); labels(safari, "share sheet")
+    if !tapFirst(safari, ["Add to Home Screen"]) {
+      if tapFirst(safari, ["View More", "More", "Edit Actions…"]) { sleep(2); labels(safari, "after view more") }
+      if !tapFirst(safari, ["Add to Home Screen"]) { safari.swipeUp(); sleep(2); labels(safari, "after swipe"); _ = tapFirst(safari, ["Add to Home Screen"]) } }
+    sleep(4); labels(safari, "add screen"); _ = tapFirst(safari, ["Add"]); sleep(4); dev.press(.home); sleep(2) }
+  func icon(_ s: String) -> XCUIElement? {
+    let i = board.icons.matching(NSPredicate(format: "label CONTAINS[c] %@", s)).firstMatch
+    for _ in 0..<4 { if i.waitForExistence(timeout: 2) && i.isHittable { return i }; board.swipeLeft(); sleep(1) }
+    labels(board, "home without \(s)"); XCTFail("no icon"); return nil }
+}
+final class Probe: Phone {
   func testRun() throws {
-    continueAfterFailure = true
-    let dev = XCUIDevice.shared
-    dev.orientation = .portrait
-    safari.activate(); sleep(8)
-    _ = tapFirst(safari, ["Continue", "Not Now"], 2)
-    shot("safari-portrait"); tree(safari, "safari-portrait")
-    dev.orientation = .landscapeLeft; sleep(4); shot("safari-landscape"); tree(safari, "safari-landscape")
-    dev.orientation = .portrait; sleep(3)
-    if !tapFirst(safari, ["Share", "ShareButton"], 3) {
-      _ = tapFirst(safari, ["More", "MoreMenuButton", "PageFormatMenuButton", "Page Menu"], 3); sleep(2); shot("menu"); tree(safari, "menu")
-      _ = tapFirst(safari, ["Share", "Share…"], 3) }
-    sleep(3); shot("share"); tree(safari, "share")
-    if tapFirst(safari, ["View More", "More"], 3) { sleep(2); shot("share-more"); tree(safari, "share-more") }
-    if !tapFirst(safari, ["Add to Home Screen"], 3) { safari.swipeUp(); sleep(2); shot("share-up"); _ = tapFirst(safari, ["Add to Home Screen"], 3) }
-    sleep(4); shot("add"); tree(safari, "add")
-    _ = tapFirst(safari, ["Add"], 4); sleep(4); shot("home"); tree(board, "home")
-    dev.press(.home); sleep(2)
-    let icon = board.icons.matching(NSPredicate(format: "label CONTAINS[c] 'SWProbe' OR label CONTAINS[c] 'Severe'")).firstMatch
-    for _ in 0..<3 { if icon.waitForExistence(timeout: 2) && icon.isHittable { break }; board.swipeLeft(); sleep(1) }
-    shot("home2")
-    icon.tap(); sleep(8); shot("app-portrait")
-    dev.orientation = .landscapeLeft; sleep(4); shot("app-rotated-left")
-    dev.orientation = .landscapeRight; sleep(4); shot("app-rotated-right")
-    dev.press(.home); sleep(2); 
-    let web = XCUIApplication(bundleIdentifier: "com.apple.webapp"); tree(web, "webapp"); 
-    for id in ["com.apple.webapp", "com.apple.WebAppHost"] { XCUIApplication(bundleIdentifier: id).terminate() }
-    sleep(2); dev.orientation = .landscapeLeft; sleep(3); shot("home-landscape")
-    if icon.exists { icon.tap(); sleep(9); shot("app-launched-landscape")
-      dev.orientation = .portrait; sleep(3); dev.orientation = .landscapeLeft; sleep(4); shot("app-after-turn") }
+    open("http://localhost:8123/", 6); labels(safari, "tab upright"); turn(.landscapeLeft); labels(safari, "tab sideways"); safari.swipeUp(); sleep(2); labels(safari, "tab sideways after swipe")
+    turn(.portrait); addHome()
+    guard let i = icon("SWProbe") else { return }
+    i.tap(); sleep(6); labels(web, "home upright"); turn(.landscapeLeft); labels(web, "home turned left"); turn(.landscapeRight); labels(web, "home turned right")
+    dev.press(.home); sleep(2); web.terminate(); turn(.landscapeLeft)
+    if let i = icon("SWProbe") { i.tap(); sleep(7); labels(web, "home started sideways"); turn(.portrait); turn(.landscapeLeft); labels(web, "home after a turn") }
+  }
+}
+final class Zgame: Phone {
+  func testRun() throws {
+    open("http://localhost:8123/seed.html", 35); turn(.landscapeLeft); labels(safari, "game tab"); _ = tapFirst(safari, ["Fill the screen"]); sleep(2); labels(safari, "game card")
+    turn(.portrait); _ = tapFirst(safari, ["Got it"]); sleep(1); addHome()
+    guard let i = icon("Severe") else { return }
+    i.tap(); sleep(35); turn(.landscapeLeft); labels(web, "game from home")
+    _ = tapFirst(web, ["Go live"]); sleep(9); labels(web, "game paper")
   }
 }
