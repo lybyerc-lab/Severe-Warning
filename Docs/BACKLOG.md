@@ -562,7 +562,7 @@ Newest first. Kept for the reasoning, not the changelog.
 
 - **This just in.** 2026-12-31, asked for by the director: players should hear that there has been an update, with a short clip of it.
   Channel 8 breaks into the start screen once, the first time someone opens the game after an update (`[SW:UI:BULLETIN]`).
-  Not yet approved from a preview, and not published.
+  Approved from a preview the same day. Not yet seen on a real phone.
 
   *One bulletin, however many updates were missed*, because five in a row would be worse than none. The newest story has the clip; up to three
   older ones get a line each under "In other news". A brand-new player gets none. The rule is `src/gameplay/run/station-news.ts`.
