@@ -325,6 +325,86 @@ try {
     }), `the switches on the set fit side by side at ${width} by ${height}`);
   }
   check(await p.evaluate(() => air.best >= 100 && !air.links), 'the record survives a reload');
+
+  // [SW:GAMEPLAY:SETTING_RECORDS] Starts from a save as the game wrote it before each setting had a best of its own.
+  step = 'a best for each setting';
+  const campaign = 'ridge_demo_campaign_v1', scores = 'severeWeatherHiScores';
+  await p.evaluate(([campaign, scores]) => {
+    const save = JSON.parse(localStorage.getItem(campaign));
+    save.levels['lincoln-county'] = { stars: 3, bestScore: 51234, runs: 4, bestGrade: 'A', swept: 118 };
+    localStorage.setItem(campaign, JSON.stringify(save));
+    localStorage.setItem(scores, JSON.stringify({ tornado: 51234, supercell: 0, derecho: 22310 }));
+  }, [campaign, scores]);
+  await p.reload();
+  await startReady();
+  // What the start screen says on each setting, going once round the switch, and what is in the save.
+  const onRecord = () => p.evaluate(([campaign, scores]) => {
+    const said = {}, read = id => document.getElementById(id).textContent.replace(/\u00a0/g, ' ');
+    for (let i = 0; i < 3; i++) { document.getElementById('btnUpgrades').click(); said[pickPlan] = `${read('tvActiveCountyTarget')} | ${read('tvActiveStormBest')}`; }
+    const { stars, bestScore, bests, swept, clears } = JSON.parse(localStorage.getItem(campaign)).levels['lincoln-county'];
+    return { said, county: JSON.stringify({ stars, bestScore, bests, swept, clears }), storms: localStorage.getItem(scores) };
+  }, [campaign, scores]);
+  const round = (plan, score) => p.evaluate(([plan, score]) => {
+    while (pickPlan !== plan) document.getElementById('btnUpgrades').click();
+    startRunFromMenu(); closeFrontPage(true); if (openingCinematicState.active) skipOpeningCinematic();
+    destructionScore = score; finishRun();
+    const said = document.getElementById('npBest').textContent.replace(/\u00a0/g, ' ');
+    quitToMainMenu();
+    return said;
+  }, [plan, score]);
+  const same = (got, want, what) => { if (got !== want) throw new Error(`${what}: got ${got}, not ${want}`); };
+  let kept = await onRecord();
+  same(kept.said.thrice, 'Best 51,234 with 3 upgrades, cleared in 1:58 | Best run with 3 upgrades: 51,234.', 'an old best on 3 times');
+  same(kept.said.once, 'Nothing yet with 1 upgrade. Best 51,234 with 3 upgrades | No runs with 1 upgrade yet. Best 51,234 with 3 upgrades.', 'an old best on 1 time');
+  console.log('PASS a best from before the setting is kept, under 3 times');
+  same(await round('once', 70000), 'First on record here with 1 upgrade', 'the first run on 1 time');
+  same(await round('thrice', 60000), 'Up from 51,234 with 3 upgrades', 'a better run on 3 times');
+  same(await round('once', 65000), 'Best here with 1 upgrade: 70,000', 'a worse run on 1 time');
+  await p.reload();
+  await startReady();
+  kept = await onRecord();
+  same(kept.county, '{"stars":3,"bestScore":70000,"bests":{"off":0,"once":70000,"thrice":60000},"swept":118,"clears":{"off":0,"once":0,"thrice":118}}', 'the county in the save');
+  same(kept.storms, '{"tornado":70000,"supercell":0,"derecho":22310,"bests":{"tornado":{"off":0,"once":70000,"thrice":60000}}}', 'the storms in the save');
+  same(kept.said.once, 'Best 70,000 with 1 upgrade | Best run with 1 upgrade: 70,000.', 'the start screen on 1 time');
+  same(kept.said.thrice, 'Best 60,000 with 3 upgrades, cleared in 1:58 | Best run with 3 upgrades: 60,000.', 'the start screen on 3 times');
+  same(kept.said.off, 'Nothing yet with no upgrades. Best 70,000 with 1 upgrade | No runs with no upgrades yet. Best 70,000 with 1 upgrade.', 'the start screen on Off');
+  console.log('PASS each setting keeps its own best, and none of them touches another');
+  // The longest it can get: a million and a time on all three.
+  await p.evaluate(() => {
+    const all = { off: 1115320, once: 1134110, thrice: 1295480 }, times = { off: 141, once: 118, thrice: 98 };
+    campaignProgress.levels['lincoln-county'] = { stars: 3, bestScore: 1295480, bests: all, swept: 98, clears: times };
+    highScores = { tornado: 1295480, supercell: 1295480, derecho: 1295480, bests: { tornado: all, supercell: all, derecho: all } };
+    updateTvMenuDisplays();
+  });
+  // Where a best is written, the card it must stay on, and what it must not run into there.
+  for (const [open, view, bests, card, others] of [
+    ['openCampaignMapModal', 'campaignMapModal', '#wxBests span, #wxBests b', 'article', '#btnLaunchFromMap, #wxFacts'],
+    ['openStormSelectModal', 'stormSelectModal', '.best', 'button', '.yours'],
+    ['closeStormSelectModal', 'tvViewMain', '#tvActiveCountyTarget, #tvActiveStormBest', 'article', 'button, img, canvas, h3, #tvActiveCountyStars'],
+  ]) {
+    await p.evaluate(open => globalThis[open](), open);
+    await p.waitForFunction(view => !document.getElementById(view).hidden, view);
+    if (open === 'openCampaignMapModal') same(await p.evaluate(() => [...document.querySelectorAll('#wxBests span, #wxBests b')].map(el => el.textContent.replace(/\u00a0/g, ' ')).join(' / ')), 'No upgrades / 1,115,320 / cleared in 2:21 / 1 upgrade / 1,134,110 / cleared in 1:58 / 3 upgrades / 1,295,480 / cleared in 1:38', 'the weather map');
+    for (const [width, height] of [[667, 331], [780, 360], [915, 412], [844, 390]]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(300);
+      const wrong = await p.evaluate(([view, bests, card, others]) => {
+        const out = [], found = document.getElementById(view).querySelectorAll(bests);
+        for (const el of found) {
+          const words = document.createRange(); words.selectNodeContents(el);
+          const r = words.getBoundingClientRect(), on = el.closest(card), edge = on.getBoundingClientRect();
+          const meets = [...on.querySelectorAll(others)].map(other => [other, other.getBoundingClientRect()]).filter(([, o]) => o.height && r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1);
+          if (!r.height || r.left < edge.left || r.right > edge.right || r.bottom > edge.bottom || r.top < edge.top) out.push(`"${el.textContent}" sticks out`);
+          for (const [other] of meets) out.push(`"${el.textContent}" runs into ${other.id || other.className || other.tagName}`);
+        }
+        return found.length ? out : ['nothing there'];
+      }, [view, bests, card, others]);
+      if (wrong.length) throw new Error(`${view} at ${width}x${height}: ${wrong.join(', ')}`);
+    }
+    await shot(`bests-${view}`);
+  }
+  console.log('PASS the bests fit on the set, on the weather map and on the storm cards, on every phone');
+
   await p.evaluate(() => { location.hash = '#look'; });
   await p.reload();
   await p.waitForFunction(() => document.getElementById('ridgeLabel')?.textContent.includes('EF-5'));

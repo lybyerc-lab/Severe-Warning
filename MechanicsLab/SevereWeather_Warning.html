@@ -810,6 +810,9 @@ globalThis.swPhone = (() => {
   #wxFacts { font-size: 1.12em; line-height: 1.35; font-weight: 700; }
   #wxFacts em { font-style: normal; color: var(--red); letter-spacing: .06em; }
   #wxFacts i { font-style: normal; color: #211e1a38; letter-spacing: .06em; }
+  #wxBests { display: grid; grid-template-columns: auto auto 1fr; column-gap: 1em; margin: 0; padding: 0; list-style: none; font-size: 1.12em; line-height: 1.35; white-space: nowrap; }
+  #wxBests li { display: contents; }
+  #wxBests .now { font-weight: 700; }
   #btnLaunchFromMap { flex: 0 0 auto; width: 100%; border-radius: 0; background: var(--ink); color: #f3eee1; font: 700 clamp(12.5px, 1.3em, 20px)/1.1 'PT Serif', Georgia, serif; }
   #btnLaunchFromMap:disabled { background: #211e1a26; color: #211e1aa6; cursor: default; }
   .campaign-hud-chip { margin: 4px 0 0; color: #fde68a; font: 900 9px/1.2 Inter, sans-serif; letter-spacing: 0.07em; }
@@ -1309,9 +1312,9 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
   .ep .grade-stamp { position: absolute; right: .3em; top: .28em; margin: 0; padding: .06em .26em .1em; font: 700 5em/1 'Libre Caslon Condensed', Georgia, serif; color: var(--red); background: #e4dfd1d9; border: .085em solid var(--red); border-radius: .12em; outline: .025em solid var(--red); outline-offset: -.15em; box-shadow: none; transform: rotate(-9deg); -webkit-mask-image: var(--worn, none); mask-image: var(--worn, none); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
   .ep .grade-stamp.long { font-size: 2.5em; }
   .ep .tally { display: flex; flex-direction: column; justify-content: space-between; gap: .36em; }
-  .ep .total { display: flex; align-items: baseline; justify-content: space-between; gap: .8em; border-bottom: .22em double var(--ink); padding-bottom: .22em; }
-  .ep .total span { font-size: 1.1em; line-height: 1.22; }
-  .ep .total i { font-style: normal; color: var(--soft); }
+  .ep .total { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-items: last baseline; column-gap: .5em; border-bottom: .22em double var(--ink); padding-bottom: .22em; }
+  .ep .total span, .ep .total i { font-size: 1.1em; line-height: 1.22; }
+  .ep .total i { grid-column: 1 / -1; font-style: normal; color: var(--soft); }
   .ep .total b { font: 700 3.4em/.9 'Libre Caslon Condensed', Georgia, serif; }
   .ep .results-stats { display: grid; grid-template-columns: 1fr 1.06fr; gap: 0 1em; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; font: 400 1.09em/1.32 'PT Serif', Georgia, serif; color: var(--ink); }
   .ep .results-stats > div { display: flex; justify-content: space-between; gap: .5em; border-bottom: 1px dotted var(--rule); white-space: nowrap; }
@@ -1485,6 +1488,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
           <h3 id="wxName"></h3>
           <p id="campaignBrief"></p>
           <p id="wxFacts"></p>
+          <ul id="wxBests" aria-label="Best scores here"></ul>
           <button type="button" class="tv-act" id="btnLaunchFromMap" onclick="triggerTvPowerLaunch()">Start the storm here</button>
         </article>
       </div>
@@ -1756,7 +1760,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       </section>
 
       <section class="tally">
-        <div class="total"><span>Damage, all told<br><i id="npBest">First on record here</i></span><b id="resScore">0</b></div>
+        <div class="total"><span>Damage, all&nbsp;told</span><b id="resScore">0</b><i id="npBest">First on record here</i></div>
         <div class="results-stats">
           <div>Strongest <b id="newspaperRatingStat">EF-0</b></div>
           <div>Top combo <b id="resCombo">1.0x</b></div>
@@ -3367,9 +3371,21 @@ function loadHighScores() {
   if (typeof updateTvMenuDisplays === 'function') updateTvMenuDisplays();
 }
 
+// [SW:GAMEPLAY:SETTING_RECORDS] One best for each UPGRADES setting, because 3 times is worth about two and a half
+// times Off. The rules, and what becomes of a score from before the setting, are in src/gameplay/run/setting-records.ts.
+const PICK_PLAN_WITH = { off: 'no\u00a0upgrades', once: '1\u00a0upgrade', thrice: '3\u00a0upgrades' };
+function perSetting(saved, overall, least) {
+  const rule = globalThis.__SW_ECONOMY__?.perSetting;
+  return rule ? rule(saved, overall, least) : { off: 0, once: 0, thrice: overall || 0, ...saved };
+}
+function stormRecords(stormType) { return perSetting(highScores.bests?.[stormType], highScores[stormType]); }
+
 function updateHighScore(stormType, score) {
-  if (score > (highScores[stormType] || 0)) {
-    highScores[stormType] = Math.round(score);
+  const best = stormRecords(stormType);
+  if (score > best[pickPlan]) {
+    best[pickPlan] = Math.round(score);
+    highScores[stormType] = Math.max(...Object.values(best));
+    highScores.bests = { ...highScores.bests, [stormType]: best };
     try {
       localStorage.setItem('severeWeatherHiScores', JSON.stringify(highScores));
     } catch (e) {}
@@ -3936,6 +3952,12 @@ function getActiveCampaignLevel() {
 function getCampaignStars(levelId) {
   const entry = campaignProgress.levels[levelId];
   return entry && Number.isFinite(entry.stars) ? Math.max(0, Math.min(3, entry.stars)) : 0;
+}
+
+// Best score and quickest clear, one of each for every UPGRADES setting. Stars are shared: they open the next county.
+function countyRecords(levelId) {
+  const entry = campaignProgress.levels[levelId] || {};
+  return { best: perSetting(entry.bests, entry.bestScore), clears: perSetting(entry.clears, entry.swept, true) };
 }
 
 // [SW:CAMPAIGN:FINALE] The campaign had no ending. Clearing Broadcast Heights
@@ -4950,15 +4972,19 @@ function completeCampaignRun(grade, score, objectivesDone) {
   else if (score >= level.scoreTarget) stars = 2;
   else if (score >= level.scoreTarget * 0.6 || objectivesDone >= 2) stars = 1;
   const bestStars = Math.max(previous.stars || 0, stars);
+  const { best: bests, clears } = countyRecords(level.id), best = bests[pickPlan];
+  bests[pickPlan] = Math.max(best, Math.round(score));
   campaignProgress.levels[level.id] = {
     stars: bestStars,
-    bestScore: Math.max(previous.bestScore || 0, Math.round(score)),
+    bestScore: Math.max(...Object.values(bests)),
+    bests,
     runs: (previous.runs || 0) + 1,
     bestGrade: bestStars > (previous.stars || 0) ? grade : (previous.bestGrade || grade)
   };
   // Seconds to a clean sweep, if there has ever been one here.
-  const swept = Math.min(previous.swept || Infinity, overtime.on ? Math.max(1, Math.floor(overtime.at)) : Infinity);
-  if (swept < Infinity) campaignProgress.levels[level.id].swept = swept;
+  if (overtime.on) clears[pickPlan] = Math.min(clears[pickPlan] || Infinity, Math.max(1, Math.floor(overtime.at)));
+  const quickest = Object.values(clears).filter(Boolean);
+  if (quickest.length) Object.assign(campaignProgress.levels[level.id], { swept: Math.min(...quickest), clears });
   // [SW:CAMPAIGN:REGION_PROGRESSION] Every name below used to be HEARTLAND,
   // whichever region the run was actually in. Clearing the last Coastal county
   // announced "NEXT: STATE FAIR UNLOCKED" -- a Heartland county -- and NEXT STOP
@@ -4992,8 +5018,8 @@ function completeCampaignRun(grade, score, objectivesDone) {
     const starPay = globalThis.__SW_ECONOMY__?.newStarPay ? globalThis.__SW_ECONOMY__.newStarPay(previous.stars || 0, stars, level.scoreTarget) : 0;
     outcome.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + ' ' + (starPay ? (stars - (previous.stars || 0) > 1 ? 'New stars pay ' : 'A new star pays ') + starPay.toLocaleString('en-US') + '. ' : '') + unlockText;
   }
-  const best = previous.bestScore || 0;
-  setUI('npBest', !best ? 'First on record here' : score > best ? 'Up from ' + best.toLocaleString('en-US') : 'Best here: ' + best.toLocaleString('en-US'));
+  const how = `with ${PICK_PLAN_WITH[pickPlan]}`;
+  setUI('npBest', !best ? `First on record here ${how}` : score > best ? `Up from ${best.toLocaleString('en-US')} ${how}` : `Best here ${how}: ${best.toLocaleString('en-US')}`);
   if (nextButton) nextButton.hidden = !(cleared && nextIndex < regionList.length);
 }
 
@@ -22996,6 +23022,7 @@ function cyclePickPlan() {
   pickPlan = plans[(plans.indexOf(pickPlan) + 1) % plans.length];
   try { localStorage.setItem(PICK_PLAN_KEY, pickPlan); } catch (_) {}
   updatePickPlanUi();
+  updateTvMenuDisplays();
 }
 updatePickPlanUi();
 
@@ -26932,6 +26959,12 @@ function morningStorm() {
   return `${form}${wearing}${carrying}.`;
 }
 
+// What to mention when there is nothing yet on the setting in use: "295,000 with 3 upgrades".
+function bestElsewhere(best) {
+  const key = Object.keys(best).reduce((a, b) => (best[b] > best[a] ? b : a));
+  return `${pressNumber(best[key])} with ${PICK_PLAN_WITH[key]}`;
+}
+
 // The same edition, folded, on the start screen.
 function setFoldedPaper() {
   const canvas = document.getElementById('tvPaperPhoto');
@@ -26945,9 +26978,11 @@ function setFoldedPaper() {
   setUI('tvActiveCountyName', pressTitle(level.name));
   setUI('tvCountyDistricts', (stops.length ? stops : ['PINE RIDGE', 'MAIN STREET', 'COUNTY FAIR']).map(pressTitle).join(', '));
   document.getElementById('tvActiveCountyStars').innerHTML = `${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i>`;
+  const { best, clears } = countyRecords(level.id), how = `with ${PICK_PLAN_WITH[pickPlan]}`, mine = `Best ${pressNumber(best[pickPlan])} ${how}`;
   setUI('tvActiveCountyTarget', !entry.bestScore ? `${pressNumber(level.scoreTarget)} would flatten it`
-    : stars > 2 ? `Best ${pressNumber(entry.bestScore)}${entry.swept ? `, cleared in ${pressClock(entry.swept)}` : ''}`
-      : entry.bestScore >= need ? `Best ${pressNumber(entry.bestScore)}, last star takes all 3 goals` : `Best ${pressNumber(entry.bestScore)}, next star at ${pressNumber(need)}`);
+    : !best[pickPlan] ? `Nothing yet ${how}. Best ${bestElsewhere(best)}`
+      : stars > 2 ? `${mine}${clears[pickPlan] ? `, cleared in ${pressClock(clears[pickPlan])}` : ''}`
+        : entry.bestScore >= need ? `${mine}, last star takes all 3 goals` : `${mine}, next star at ${pressNumber(need)}`);
   if (canvas.dataset.picture === picture) return;
   canvas.dataset.picture = picture;
   const image = new Image();
@@ -27009,11 +27044,14 @@ function setWeatherPage(region = selectedCampaignRegion, index = selectedCampaig
   document.getElementById('wxOver').innerHTML = CAMPAIGN_REGIONS.map((part, r) => part.list.map((level, i) => (campaignLevelLocked(r, i) ? lock(WX[level.id][1], WX[level.id][2] + 28) : '')).join('')).join('')
     + `<g transform="translate(${here[1] + 33} ${here[2] - 32})" stroke="#b0261c" stroke-width="2.600" stroke-linecap="round" pointer-events="none"><path d="M-10 0H10M-7 5H9M-4 10H6M-1 15H4M1 20H2"/></g>`;
 
-  const list = CAMPAIGN_REGIONS[region].list, level = list[index], entry = campaignProgress.levels[level.id] || {}, stars = getCampaignStars(level.id), shut = campaignLevelLocked(region, index), extra = Math.round(((level.scoreMultiplier || 1) - 1) * 100);
+  const list = CAMPAIGN_REGIONS[region].list, level = list[index], { best, clears } = countyRecords(level.id), stars = getCampaignStars(level.id), shut = campaignLevelLocked(region, index), extra = Math.round(((level.scoreMultiplier || 1) - 1) * 100);
   setUI('campaignStarTotal', `${getCampaignTotalStars()} of ${campaignTotalStarCapacity()} stars`);
   setUI('wxName', pressTitle(level.name)); setUI('campaignBrief', level.brief);
   document.getElementById('wxFacts').innerHTML = shut ? `Opens once ${pressEsc(pressTitle(list[index - 1].name))} has a star.`
-    : `<em>${'★'.repeat(stars)}</em><i>${'★'.repeat(3 - stars)}</i> ${entry.bestScore ? `Best ${pressNumber(entry.bestScore)}${entry.swept ? `, cleared in ${pressClock(entry.swept)}` : ''}` : 'Not visited yet'}<br>Target ${pressNumber(level.scoreTarget)}${extra ? `, and it pays ${extra}% extra` : ''}`;
+    : `<em>${'★'.repeat(stars)}</em><i>${'★'.repeat(3 - stars)}</i> Target ${pressNumber(level.scoreTarget)}${extra ? `, and it pays ${extra}% extra` : ''}`;
+  document.getElementById('wxBests').innerHTML = shut ? '' : Object.values(best).some(Boolean)
+    ? Object.keys(best).map(key => `<li${key === pickPlan ? ' class="now"' : ''}><span>${pressTitle(PICK_PLAN_WITH[key])}</span>${best[key] ? `<b>${pressNumber(best[key])}</b>` : '<span>nothing yet</span>'}<span>${clears[key] ? `cleared in ${pressClock(clears[key])}` : ''}</span></li>`).join('')
+    : '<li>Not visited yet</li>';
   const go = document.getElementById('btnLaunchFromMap');
   go.disabled = shut; go.textContent = shut ? 'Not open yet' : 'Start the storm here';
   // The picture is only printed once somebody is looking at the page.
@@ -27094,7 +27132,8 @@ function setFrontPage() {
   }).join('');
   const starPay = globalThis.__SW_ECONOMY__?.newStarPay ? globalThis.__SW_ECONOMY__.newStarPay(stars, 3, target) : 0;
   document.getElementById('fpPay').innerHTML = `Stars at <b>${pressNumber(target * 0.6)}</b>, <b>${pressNumber(target)}</b> and, with all three storm objectives, <b>${pressNumber(target * 1.5)}</b>.${starPay ? ` ${stars ? (stars > 1 ? 'The last one pays' : 'The last two pay') : 'All three pay'} <b>${pressNumber(starPay)} MOO-LAH</b>.` : ''}`;
-  document.getElementById('fpRecord').innerHTML = entry.bestScore ? `Your best here is <b>${pressNumber(entry.bestScore)}</b>, ${stars === 1 ? '1 star' : `${stars} stars`}${entry.swept ? `, and the quickest it has been cleared is <b>${pressClock(entry.swept)}</b>` : ''}.` : `Nobody has flattened ${pressEsc(pressTitle(level.name))} yet. <b>${pressNumber(target)}</b> would do it.`;
+  const { best, clears } = countyRecords(level.id), how = `with ${PICK_PLAN_WITH[pickPlan]}`, held = stars === 1 ? '1 star' : `${stars} stars`;
+  document.getElementById('fpRecord').innerHTML = best[pickPlan] ? `Your best here ${how} is <b>${pressNumber(best[pickPlan])}</b>, ${held}${clears[pickPlan] ? `, and the quickest it has been cleared is <b>${pressClock(clears[pickPlan])}</b>` : ''}.` : entry.bestScore ? `Nothing on record here ${how} yet. Your best is <b>${bestElsewhere(best)}</b>, ${held}.` : `Nobody has flattened ${pressEsc(pressTitle(level.name))} yet. <b>${pressNumber(target)}</b> would do it.`;
   document.getElementById('fpSkip').hidden = !(typeof openingCinematicState !== 'undefined' && openingCinematicState.active);
   const canvas = document.getElementById('fpPhoto'), image = new Image();
   canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
@@ -28202,14 +28241,14 @@ const STORM_CARDS = Object.freeze({
 function setStormCard() {
   const photo = document.getElementById('tvStormPhoto');
   if (!photo) return;
-  const look = swRpgActiveSkinKey(), slots = swRpgEquippedSlots().map(key => SHOP_COPY[key].name), best = highScores[currentStorm] || 0;
+  const look = swRpgActiveSkinKey(), slots = swRpgEquippedSlots().map(key => SHOP_COPY[key].name), best = stormRecords(currentStorm), how = `with ${PICK_PLAN_WITH[pickPlan]}`;
   const [name, line, picture] = STORM_CARDS[currentStorm] || STORM_CARDS.tornado;
   const url = picture || SHOP_PICTURES[look];
   if (photo.getAttribute('src') !== url) photo.src = url;
   setUI('tvActiveStormName', name);
   setUI('tvActiveStormSubtitle', line || (look === 'default-classic' ? 'Dressed as itself.' : `Dressed in ${SHOP_COPY[look].name}.`));
   setUI('tvActiveStormVerbs', slots.length ? `Carrying ${pressList(slots)}.` : 'Carrying nothing. The shop can help.');
-  setUI('tvActiveStormBest', best ? `Best run ${pressNumber(best)}.` : 'No runs on record.');
+  setUI('tvActiveStormBest', best[pickPlan] ? `Best run ${how}: ${pressNumber(best[pickPlan])}.` : highScores[currentStorm] ? `No runs ${how} yet. Best ${bestElsewhere(best)}.` : 'No runs on record.');
   setUI('tvShopBank', swRpgStore.moolah ? pressNumber(swRpgStore.moolah) : '');
 }
 
@@ -28230,10 +28269,10 @@ function setStormPicks() {
   }
   const look = swRpgActiveSkinKey();
   for (const card of row.children) {
-    const key = card.dataset.storm, best = highScores[key] || 0, on = key === currentStorm, photo = card.firstElementChild, url = key === 'tornado' && look !== 'default-classic' ? SHOP_PICTURES[look] : STORM_PICKS[key][0];
+    const key = card.dataset.storm, best = stormRecords(key), on = key === currentStorm, photo = card.firstElementChild, url = key === 'tornado' && look !== 'default-classic' ? SHOP_PICTURES[look] : STORM_PICKS[key][0];
     if (photo.getAttribute('src') !== url) photo.src = url;
     card.classList.toggle('on', on); card.setAttribute('aria-pressed', on);
-    card.querySelector('.best').textContent = best ? `Best ${pressNumber(best)}` : 'Not tried yet';
+    card.querySelector('.best').textContent = best[pickPlan] ? `Best ${pressNumber(best[pickPlan])} with ${PICK_PLAN_WITH[pickPlan]}` : highScores[key] ? `Best ${bestElsewhere(best)}` : 'Not tried yet';
     const tab = card.querySelector('.yours');
     if (on && !tab) card.insertAdjacentHTML('beforeend', '<span class="yours">Your storm</span>'); else if (!on && tab) tab.remove();
   }

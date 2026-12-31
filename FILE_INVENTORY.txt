@@ -540,6 +540,8 @@ src/gameplay/physics/tornado-physics-system.test.ts
 src/gameplay/physics/tornado-physics-system.ts
 src/gameplay/run/integrity-system.test.ts
 src/gameplay/run/integrity-system.ts
+src/gameplay/run/setting-records.test.ts
+src/gameplay/run/setting-records.ts
 src/gameplay/run/storm-picks.test.ts
 src/gameplay/run/storm-picks.ts
 src/gameplay/run/town-strength.test.ts
