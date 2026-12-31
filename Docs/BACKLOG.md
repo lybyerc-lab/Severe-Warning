@@ -585,15 +585,23 @@ Newest first. Kept for the reasoning, not the changelog.
   3 times is how it used to be. `PICK_PLANS` in `storm-picks.ts` says which sizes ask.
 
   *EF-5 has to be earned.* Bots that play well and use their powers reach it with 21 to 102 seconds left, usually about a minute.
-  One that never touches PULL, GUST or ZAP stops at EF-4, and one that stands about ropes out long before, so neither is
-  ever offered a headline on the default.
+  One that uses them a third as often was offered a headline in four rounds of six, with about 40 seconds left. One that never
+  touches PULL, GUST or ZAP stops at EF-4, and one that stands about ropes out long before, so neither is ever offered one on the default.
 
-  *One set of records.* Three headlines are worth about twice the score of none. Best scores and stars do not say which setting they
-  were made on. Nothing is locked behind it: every county opens at 60% of its target.
+  *One set of records.* On average a bot scored 115,000 on Off, 134,000 on 1 time and 295,000 on 3 times. Best scores and stars do not
+  say which setting they were made on. Nothing is locked behind it: every county opens at 60% of its target.
 
 - **Rubber County instead of Milk Run.** 2026-12-31. The director found the milk trail unsettling, so it is gone, code and all, and chose this. What the storm
-  wrecks comes back as a rubber copy that squashes, bounces four times from one standing thing to the next, and hits whatever is there.
-  Never more than five at once, a new one at most every half second, one draw each. Kept for later: Big Ball of Town, Domino Day, Moon County.
+  wrecks comes back as a bubble-gum copy that squashes, bounces six times from one standing thing to the next, and hits whatever is there.
+  Three nearby buildings go at once as a sample. Never more than five at once, a new one at most every half second, one draw each.
+  Kept for later: Big Ball of Town, Domino Day, Moon County.
+
+  *It aims at the screen.* The first version bounced mostly behind the funnel. `rubberAim` now picks somewhere the player can see, and
+  `BOING!` is written where the thing lands, because in the column with the scores it was counted into the chain reaction.
+  Trees fill in, upright, when little else is up.
+
+  *The cows bounce too*, three times, unharmed. A caught cow used to ride round for the rest of the storm, so with this picked the storm
+  lets one go every second or two (`cowSpit`). Cow 17 sticks her landings.
 
 - **Five more headlines.** 2026-12-28. The director saw the clip and approved publishing. Return to
   Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run (since replaced, see above), so there are eleven to be dealt from.

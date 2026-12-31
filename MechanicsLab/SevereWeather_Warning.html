@@ -17730,7 +17730,7 @@ function updateBovineSignature(dt) {
     if(cow.herd){herdMove(cow,dt*cowMotionScale);return}
     lcHerdFar(cow);
     const dist = Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z);
-    if (dist < storm.radius * 1.8) {
+    if (dist < storm.radius * 1.8 && !cow.hop) {
       if (!cow.airborne) beginBovineFlight(cow);
       cow.flightTime += dt;
       bovineRound.combinedAirtime += dt;
@@ -17760,10 +17760,12 @@ function updateBovineSignature(dt) {
       cow.flightTime += dt;
       bovineRound.combinedAirtime += dt;
       cow.altitude -= 27 * dt * cowMotionScale;
+      if (cow.hop) cowHop(cow, dt * cowMotionScale);
       cow.groundY = terrainHeightAt(cow.x, cow.z);
       cow.mesh.position.y = cow.groundY + Math.max(0.8, cow.altitude);
       flyPose(cow, dt * cowMotionScale, 'down');
-      if (cow.altitude <= 0.8) landBovineFlight(cow);
+      if (cow.hop && cow.hop.t < 0.16) { const k = 0.45 * Math.sin(Math.PI * cow.hop.t / 0.16), m = cow.mesh.scale; m.set(m.x * (1 + k * 0.6), m.y * (1 - k), m.z * (1 + k * 0.6)); }
+      if (cow.altitude <= 0.8 && !cowBounce(cow)) landBovineFlight(cow);
     } else if (cow.fly) flyPose(cow, dt, 'land');
   });
   herdLife(dt * cowMotionScale);
@@ -22716,8 +22718,7 @@ function animate(now) {
         scene.remove(car.group);
         // Lincoln: it leaves by air instead of blinking out.
         if(picked('gasStationSushi'))airSushi(car.group,car.x,car.z);
-        else if(picked('rubberCounty')&&rubberSend(()=>car.group.clone(),car.x,car.z,2.6));
-        else if(artOn()){scene.add(car.group);activeGagProps.push({mesh:car.group,orbitAngle:Math.atan2(car.z-storm.pos.z,car.x-storm.pos.x),altitude:2,life:2.2,spin:.06+Math.random()*.06})}
+        else if(!rubberSend(()=>car.group.clone(),car.x,car.z)&&artOn()){scene.add(car.group);activeGagProps.push({mesh:car.group,orbitAngle:Math.atan2(car.z-storm.pos.z,car.x-storm.pos.x),altitude:2,life:2.2,spin:.06+Math.random()*.06})}
         destroyedCarsCount++;
         const awarded = addScore(car.points);
         if (awarded > 0) spawnScorePopup(car.x, terrainHeightAt(car.x, car.z) + 4, car.z, `+${awarded}`, '#3b82f6');
@@ -22952,7 +22953,7 @@ function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b -
 // asked for with picked('yourKey').
 //
 // A var, because the first frame of a bot run gets here before the script does.
-var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], rubber: [], rubberAt: 0 };
+var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], rubber: [], rubberAt: 0, cowAt: 0, boingAt: 0, boings: [] };
 
 function picked(key) { return Boolean(stormPicks && stormPicks.on[key]); }
 function pickRule(key, otherwise) { return globalThis.__SW_ECONOMY__?.PICK?.[key] ?? otherwise; }
@@ -22976,14 +22977,14 @@ const PICK_SAYS = {
   gasStationSushi: 'ALL DRIVERS OUT SAFELY. THEIR CARS HAD THE SUSHI.',
   trailerMagnet: 'TRAILER PARK LEAVES TOWN. RESIDENTS WERE AT BINGO.',
   comboMeal: 'STORM ORDERS THE COMBO. DO NOT TOUCH ITS TRAY.',
-  rubberCounty: 'COUNTY REZONED AS RUBBER. NOBODY HOME, EVERYTHING BOINGS.'
+  rubberCounty: 'COUNTY REZONED AS RUBBER. EVERYBODY OUT. COWS DELIGHTED.'
 };
 
 // How often the paper may stop the storm. The player's own choice, on the front of the set.
 const PICK_PLAN_KEY = 'severe_weather_upgrades_v1', PICK_PLAN_NAMES = { off: 'OFF', once: '1 TIME', thrice: '3 TIMES' };
 var pickPlan = loadPickPlan();
 function loadPickPlan() {
-  try { const saved = localStorage.getItem(PICK_PLAN_KEY); if (Object.hasOwn(PICK_PLAN_NAMES, saved)) return saved; } catch (_) {}
+  try { const saved = localStorage.getItem(PICK_PLAN_KEY); if (Object.keys(PICK_PLAN_NAMES).includes(saved)) return saved; } catch (_) {}
   return 'once';
 }
 function updatePickPlanUi() {
@@ -23002,7 +23003,7 @@ function pickReset() {
   const S = stormPicks;
   if (!S) return;
   for (const tag of S.claims) tag.visible = false;
-  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0, rubberAt: 0 });
+  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0, rubberAt: 0, cowAt: 0, boingAt: 0 });
   airEmpty(); rubberGone(); trailersGone();
   if (S.open) pickClose();
   storm.radius = STORM_BODY[currentStorm].radius;
@@ -23080,6 +23081,7 @@ function pickTake(key) {
   if (key === 'glassFunnel') { pickGlassLook(); playMaterialSound('glass', storm.pos.x, storm.pos.z, 1, { priority: 4, trigger: 'pick:glass' }); }
   // A sample, so that nobody has to go looking for a car to find out what it does.
   if (key === 'gasStationSushi') townCars.filter(car => !car.destroyed).sort((a, b) => Math.hypot(a.x - storm.pos.x, a.z - storm.pos.z) - Math.hypot(b.x - storm.pos.x, b.z - storm.pos.z)).slice(0, 3).forEach(car => { car.destroyed = true; airSushi(car.group, car.x, car.z); });
+  if (key === 'rubberCounty') rubberSample();
   if (key === 'overtime') {
     const more = pickRule('overtimeSeconds', 30);
     runTimeRemaining += more; overtime.early = true;
@@ -23281,8 +23283,10 @@ function airWheels(t) { return t.meshData.kind ? CTY_KINDS[t.meshData.kind]?.mad
 // Called for every building and landmark, the moment it is down.
 function pickWrecked(t) {
   const S = stormPicks;
-  if (!runActive || t.isTree) return;
-  if (picked('rubberCounty') && !(picked('gasStationSushi') && airWheels(t))) rubberSend(() => airCopy(t), t.x, t.z, airTall(t));
+  if (!runActive) return;
+  // A tree is only asked when there is not much else up. Some of them are a flat card, which is why they stay upright.
+  if (t.isTree) { if (S.rubber.length < 2) rubberSend(() => { const card = t.meshData.kind ? null : t.meshData.group.children[1]?.clone(); if (card) card.visible = true; return card || airCopy(t); }, t.x, t.z, true); return; }
+  if (!(picked('gasStationSushi') && airWheels(t)) && rubberSend(() => airCopy(t), t.x, t.z)) return;
   if (S.air.length >= AIR_MOST) return;
   if (picked('gasStationSushi') && airWheels(t)) { airSushi(airCopy(t), t.x, t.z); return; }
   if (!picked('returnToSender') || t.meshData.small || airWheels(t) || S.clock < S.mailAt) return;
@@ -23416,66 +23420,179 @@ function mealTick(dt) {
 
 // ---- Rubber County. Whatever comes down goes up again, somewhere else, a few times over.
 // ball.mesh is the squash, its child the tumble, and what is bouncing hangs in that by its middle.
-const RUBBER_HOP = 0.82;
-function rubberSend(make, x, z, tall) {
+const RUBBER_HOP = 0.82, RUBBER_FLAT = 0.2, rubberBox = new THREE.Box3(), rubberV = new THREE.Vector3();
+// Bubble gum, and out of the haze, so what is bouncing stands out from what is only falling down.
+const rubberSkins = new Map(), RUBBER_GUM = new THREE.Color('#ff6fae');
+function rubberSkin(m) {
+  // Every building has a material of its own and they are all the same, so one pink one does for the lot.
+  const key = m.map || !m.vertexColors ? m.uuid : [m.type, m.side, m.transparent, m.opacity].join();
+  if (!rubberSkins.has(key)) {
+    const gum = m.clone(); gum.fog = false;
+    if (gum.emissive) { gum.emissive.copy(RUBBER_GUM); gum.emissiveIntensity = 0.3; gum.emissiveMap = null; } else if (gum.color) gum.color.lerp(RUBBER_GUM, 0.45);
+    rubberSkins.set(key, gum);
+  }
+  return rubberSkins.get(key);
+}
+// Anything that has just been wrecked can be offered: make() hands over a copy to throw. False if it was not wanted. Trees go up and down like a pogo stick; the rest tumbles.
+function rubberSend(make, x, z, pogo) {
   const S = stormPicks;
-  if (S.clock < S.rubberAt || S.rubber.length >= pickRule('rubberMost', 5)) return false;
+  if (!picked('rubberCounty') || S.clock < S.rubberAt || S.rubber.length >= pickRule('rubberMost', 5)) return false;
   S.rubberAt = S.clock + pickRule('rubberSeconds', 0.5);
-  const thing = make(), size = Math.min(1.6, 12 / Math.max(4, tall)), spin = new THREE.Group(), mesh = new THREE.Group();
-  thing.position.set(0, -tall / 2, 0); thing.rotation.set(0, 0, 0);
+  const thing = make(), spin = new THREE.Group(), mesh = new THREE.Group();
+  thing.position.set(0, 0, 0); thing.rotation.set(0, 0, 0);
+  thing.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(rubberSkin) : rubberSkin(o.material); });
+  rubberBox.setFromObject(thing).getSize(rubberV);
+  // All much of a size, whatever they were: a skyscraper makes as good a ball as a bungalow. Bigger with the storm, or nobody would see them.
+  const was = Math.cbrt(rubberV.x * rubberV.y * rubberV.z) || 8, size = Math.min(1.9, 12 * Math.sqrt(funnelScale / pickSize()) / was);
+  rubberBox.getCenter(thing.position).negate();
   spin.scale.setScalar(size); spin.add(thing); mesh.add(spin); scene.add(mesh);
-  const ball = { mesh, spin, half: Math.min(6, tall * size / 2), left: pickRule('rubberBounces', 4), hit: new Set(), from: { x, z }, to: null, t: 0, squash: 0, turn: Math.random() < 0.5 ? -1 : 1 };
+  const ball = { mesh, spin, half: (pogo ? rubberV.y : was) * size / 2, left: pickRule('rubberBounces', 6), hit: new Set(), from: { x, z }, to: null, t: 0, flat: 0, turn: pogo ? 0 : Math.random() < 0.5 ? -1 : 1 };
   mesh.position.set(x, terrainHeightAt(x, z) + ball.half, z);
   S.rubber.push(ball); rubberAim(ball);
   return true;
 }
-function rubberGone() { for (const ball of stormPicks.rubber) scene.remove(ball.mesh); stormPicks.rubber.length = 0; }
-// The next hop: onto something it has not hit yet, where the camera can see it. With nothing in reach it goes on anywhere.
+function rubberGone() {
+  for (const ball of stormPicks.rubber) scene.remove(ball.mesh);
+  for (const say of stormPicks.boings) say.tag.visible = false;
+  for (const gum of rubberSkins.values()) gum.dispose();
+  for (const cow of animals) { cow.hop = null; cow.boings = 0; }
+  stormPicks.rubber.length = 0; rubberSkins.clear();
+}
+// Somewhere the player is looking: on the screen, clear of the clock and the buttons, and not behind the funnel.
+function rubberSeen(x, z) {
+  if (z < storm.pos.z - 8 && Math.abs(x - storm.pos.x) < 26 * Math.sqrt(funnelScale)) return false;
+  rubberV.set(x, terrainHeightAt(x, z) + 6, z).project(camera);
+  return rubberV.z < 1 && Math.abs(rubberV.x) < 0.86 && rubberV.y > -0.66 && rubberV.y < 0.4;
+}
+// The next hop: onto something it has not hit yet, where it can be seen. With nothing standing there it bounces about in the open.
 function rubberAim(ball) {
   const { x, z } = ball.to || ball.from;
-  let best = null, least = 1e9;
+  let best = null, least = 1e9, to = null;
   const look = t => {
     if (t.destroyed || ball.hit.has(t)) return;
     const d = Math.hypot(t.x - x, t.z - z);
-    if (d < 14 || d > 62 || t.z - storm.pos.z > 48) return;
-    const cost = Math.abs(d - 34) + Math.random() * 14;
+    if (d < 14 || d > 62) return;
+    const cost = Math.abs(d - 34) + Math.random() * 14 + (rubberSeen(t.x, t.z) ? 0 : 90);
     if (cost < least) { least = cost; best = t; }
   };
+  camera.updateMatrixWorld();
   for (const t of targets) if (!t.isTree) look(t);
   for (const t of landmarks) if (stormSize() >= bigNeeds(t)) look(t);
-  if (best) ball.hit.add(best);
-  const a = Math.random() * 6.283;
-  ball.from = { x, z }; ball.t = 0;
-  ball.to = best ? { x: best.x, z: best.z } : { x: x + Math.cos(a) * 26, z: z - Math.abs(Math.sin(a)) * 26 };
+  if (best && least < 90) { to = { x: best.x, z: best.z }; ball.hit.add(best); }
+  for (let i = 0; !to && i < 9; i++) {
+    const a = Math.random() * 6.283, at = { x: x + Math.cos(a) * 32, z: z + Math.sin(a) * 32 };
+    if (rubberSeen(at.x, at.z)) to = at;
+  }
+  // Left behind: it does its best to catch up.
+  if (!to) { const dx = storm.pos.x - x, dz = storm.pos.z + 26 - z, far = Math.max(1, Math.hypot(dx, dz)), go = Math.min(48, far); to = { x: x + dx / far * go, z: z + dz / far * go }; }
+  ball.from = { x, z }; ball.to = to; ball.t = 0;
 }
 function rubberTick(dt) {
   const S = stormPicks;
   for (let i = S.rubber.length - 1; i >= 0; i--) {
-    const ball = S.rubber[i], { mesh, from, to } = ball;
+    const ball = S.rubber[i];
+    if (!ball) continue;
+    const { mesh, from, to } = ball;
     // Flat on the ground for a moment before it goes: that is the whole joke.
-    if (ball.squash > 0) {
-      ball.squash -= dt;
-      const k = Math.sin(Math.PI * Math.min(1, Math.max(0, ball.squash / 0.16)));
-      mesh.scale.set(1 + 0.55 * k, 1 - 0.6 * k, 1 + 0.55 * k);
-      mesh.position.y = terrainHeightAt(mesh.position.x, mesh.position.z) + ball.half * (1 - 0.6 * k);
-      if (ball.squash > 0) continue;
+    if (ball.flat > 0) {
+      ball.flat -= dt;
+      const k = Math.sin(Math.PI * Math.min(1, Math.max(0, ball.flat / RUBBER_FLAT)));
+      mesh.scale.set(1 + 0.6 * k, 1 - 0.65 * k, 1 + 0.6 * k);
+      mesh.position.y = terrainHeightAt(mesh.position.x, mesh.position.z) + ball.half * (1 - 0.65 * k);
+      if (ball.flat > 0) continue;
     }
-    ball.t += dt / RUBBER_HOP;
-    const u = Math.min(1, ball.t), x = from.x + (to.x - from.x) * u, z = from.z + (to.z - from.z) * u, long = 0.28 * Math.abs(1 - 2 * u);
-    mesh.position.set(x, terrainHeightAt(x, z) + ball.half + 4 * u * (1 - u) * (13 + ball.left * 2.5), z);
+    // Each hop is lower and shorter than the last, the way a ball does it.
+    const high = 13 + Math.min(5, ball.left) * 3;
+    ball.t += dt / (RUBBER_HOP * Math.sqrt(high / 22));
+    const u = Math.min(1, ball.t), x = from.x + (to.x - from.x) * u, z = from.z + (to.z - from.z) * u, long = 0.3 * Math.abs(1 - 2 * u);
+    mesh.position.set(x, terrainHeightAt(x, z) + ball.half + 4 * u * (1 - u) * high, z);
     mesh.scale.set(1 - long * 0.5, 1 + long, 1 - long * 0.5);
-    ball.spin.rotation.x += dt * 5.2 * ball.turn; ball.spin.rotation.z += dt * 3.1;
+    if (ball.turn) { ball.spin.rotation.x += dt * 4.6 * ball.turn; ball.spin.rotation.z += dt * 2.7; } else ball.spin.rotation.z = 0.22 * Math.sin(u * Math.PI * 2);
     if (u < 1) continue;
-    const y = terrainHeightAt(x, z), paid = addScore(pickRule('rubberPoints', 25));
-    S.fed = S.clock; ball.left--;
-    spawnScorePopup(x, y + 11, z, `${ball.left ? 'BOING!' : 'POP!'} +${paid}`, '#ff9ecb');
-    playBoing(ball.left); addCameraShake(0.6);
+    ball.left--;
+    const y = terrainHeightAt(x, z);
     for (let n = 0; n < 7 * lcFxShare(); n++) lcPuff({ x, y: y + 1, z, vx: Math.cos(n * 0.9) * 15, vy: 3, vz: Math.sin(n * 0.9) * 15, life: 0.6, size: 2.2, grow: 8, alpha: 0.75 });
-    airBang(x, z, pickRule('rubberReach', 15), pickRule('rubberHits', 90) * efMultiplier, 'rubber');
+    // What is still in the air when the clock runs out comes down for nothing.
+    if (runActive) {
+      addScore(pickRule('rubberPoints', 25));
+      rubberSays(x, y + ball.half * 2 + 3, z, ball.left ? 'BOING!' : 'POP!', ball.left);
+      airBang(x, z, pickRule('rubberReach', 15), pickRule('rubberHits', 90) * efMultiplier, 'rubber');
+    }
     if (!ball.left) { scene.remove(mesh); S.rubber.splice(S.rubber.indexOf(ball), 1); continue; }
-    ball.squash = 0.16; rubberAim(ball);
+    ball.flat = RUBBER_FLAT; rubberAim(ball);
   }
 }
+// The word goes where the thing came down: in the column with the scores it would be counted into somebody else's chain reaction.
+const BOING_FOR = 0.8, boingArt = {};
+function boingTag(word) {
+  if (!boingArt[word]) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 288; c.height = 104;
+    g.translate(144, 54); g.rotate(-0.08); g.font = '400 60px "Alfa Slab One", Outfit, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 17; g.strokeStyle = '#14202e'; g.strokeText(word, 0, 0, 250);
+    g.fillStyle = '#ff9ecb'; g.fillText(word, 0, 0, 250);
+    boingArt[word] = new THREE.CanvasTexture(c); boingArt[word].encoding = renderer.outputEncoding;
+  }
+  return boingArt[word];
+}
+function rubberSays(x, y, z, word, left) {
+  const S = stormPicks;
+  playBoing(left);
+  // Three at a time can be read. Five cannot.
+  if (S.clock < S.boingAt) return;
+  S.boingAt = S.clock + 0.28; addCameraShake(0.35);
+  let say = S.boings.find(o => !o.tag.visible);
+  if (!say) {
+    if (S.boings.length >= 3) return;
+    say = { tag: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false })), t: 0 };
+    say.tag.renderOrder = 29; scene.add(say.tag); S.boings.push(say);
+  }
+  say.t = 0; say.y = y; say.tag.position.set(x, y, z); say.tag.material.map = boingTag(word); say.tag.material.needsUpdate = true; say.tag.visible = true;
+  boingTick(0, say);
+}
+// Out with a snap, a wobble, and gone.
+function boingTick(dt, only) {
+  const unit = Math.max(26, Math.min(52, viewSize.h * 0.092)) / (viewSize.h / 2) * Math.tan(camera.fov * Math.PI / 360);
+  for (const say of only ? [only] : stormPicks.boings) {
+    if (!say.tag.visible) continue;
+    say.t += dt;
+    const t = say.t, big = unit * (t < 0.1 ? 0.4 + 9 * t : 1 + 0.3 * Math.exp(-9 * (t - 0.1)) * Math.cos(26 * (t - 0.1))) * Math.min(1, Math.max(0, BOING_FOR - t) / 0.12);
+    say.tag.position.y = say.y + 7 * t; say.tag.material.rotation = 0.2 * Math.exp(-5 * t) * Math.sin(30 * t);
+    say.tag.scale.set(big * 288 / 104, big, 1);
+    if (t >= BOING_FOR) say.tag.visible = false;
+  }
+}
+// A sample, as with the sushi: the three nearest go first.
+function rubberSample() {
+  const near = targets.filter(t => !t.destroyed && !t.isTree && !t.extra).map(t => [Math.hypot(t.x - storm.pos.x, t.z - storm.pos.z) + (rubberSeen(t.x, t.z) ? 0 : 40), t]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+  for (const [, t] of near) { stormPicks.rubberAt = 0; destroyTarget(t); }
+}
+// [SW:LAW:NO_HARM] The cows bounce too, three times, and think it is marvellous. Cow 17 sticks her landings.
+// A cow that has been caught rides round for good, so now and then the storm lets one go, off to the side where it can be seen.
+function cowSpit() {
+  const up = animals.filter(c => c.airborne && !c.herd && !c.jet && !c.hop && c.id !== 17 && c.altitude > 14), cow = up[Math.floor(Math.random() * up.length)];
+  if (!cow) return false;
+  const a = (Math.random() < 0.5 ? 0.3 : Math.PI - 0.3) + (Math.random() - 0.5) * 0.6;
+  cow.boings = 0; cow.hop = { t: 1, v: 12, x: Math.cos(a) * 27, z: Math.sin(a) * 27 };
+  return true;
+}
+function cowBounce(cow) {
+  if (!picked('rubberCounty') || !runActive || cow.id === 17 || (cow.boings || 0) >= 3) { cow.boings = 0; cow.hop = null; return false; }
+  cow.boings = (cow.boings || 0) + 1; cow.altitude = 0.81;
+  const a = (cow.hop ? Math.atan2(cow.hop.z, cow.hop.x) : Math.atan2(cow.z - storm.pos.z, cow.x - storm.pos.x)) + (Math.random() - 0.5) * 0.7, go = 25 - cow.boings * 4;
+  cow.hop = { t: 0, v: 46 - cow.boings * 7, x: Math.cos(a) * go, z: Math.sin(a) * go };
+  rubberSays(cow.x, cow.groundY + 6, cow.z, 'MOOOING!', 4 - cow.boings);
+  addScore(pickRule('rubberPoints', 25)); airBang(cow.x, cow.z, 9, pickRule('rubberHits', 90) * efMultiplier / 2, 'rubber');
+  if (stormPicks.clock > stormPicks.mooAt) { stormPicks.mooAt = stormPicks.clock + 2.2; playSound('moo'); }
+  return true;
+}
+// On top of the steady drop every falling cow has, so that is given back first. The storm keeps its hands off until she is down.
+function cowHop(cow, dt) {
+  const H = cow.hop;
+  H.t += dt; cow.altitude += (27 + H.v) * dt; H.v = Math.max(-66, H.v - 62 * dt);
+  cow.x = Math.max(-350, Math.min(350, cow.x + H.x * dt)); cow.z = Math.max(-350, Math.min(350, cow.z + H.z * dt));
+}
+
 // A spring, made on the spot: up quickly, then a wobble on the way out. Lower for the early, big bounces.
 function playBoing(left) {
   if (!audioCtx || isBotMode || isAudioMuted || heardJustNow('boing')) return;
@@ -23490,7 +23607,8 @@ function playBoing(left) {
 
 function pickTick(dt) {
   const S = stormPicks;
-  if (!runActive || dt <= 0) { if (S.claims.length) claimsTick(); return; }
+  if (dt > 0 && S.boings.length) boingTick(dt);
+  if (!runActive || dt <= 0) { if (S.claims.length) claimsTick(); if (dt > 0 && S.rubber.length) rubberTick(dt); return; }
   S.clock += dt; S.beat++; S.spin = (S.spin + dt * 2.7) % (Math.PI * 2);
   if (S.due) {
     // Nobody is asked to read two things at once, or anything at all in the last few seconds.
@@ -23507,10 +23625,11 @@ function pickTick(dt) {
     S.look = 0.3;
     // Strays join as it goes by.
     let n = herdNow().length;
-    for (const cow of animals) if (n < HERD_MOST && !cow.herd && !cow.jet && Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z) < storm.radius * 1.8 + 6) { herdJoin(cow, cow.airborne); n++; }
+    for (const cow of animals) if (n < HERD_MOST && !cow.herd && !cow.jet && !cow.hop && Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z) < storm.radius * 1.8 + 6) { herdJoin(cow, cow.airborne); n++; }
   }
   if (picked('comboMeal')) mealTick(dt);
   if (S.rubber.length) rubberTick(dt);
+  if (picked('rubberCounty') && S.clock > S.cowAt && cowSpit()) S.cowAt = S.clock + pickRule('rubberCows', 1.6);
   if (picked('trailerMagnet')) trailersTick(dt);
   if (picked('gasStationSushi')) trafficTick(dt);
   if (S.air.length) airMail(dt);

@@ -88,11 +88,13 @@ export const PICK = Object.freeze({
   mealGrace: 1.5,
   /** Rubber: how many can be bouncing at once (phones), how many bounces each, seconds between new ones, and what a landing does. */
   rubberMost: 5,
-  rubberBounces: 4,
+  rubberBounces: 6,
   rubberSeconds: 0.5,
   rubberReach: 15,
   rubberHits: 90,
   rubberPoints: 25,
+  /** Seconds between one caught cow being let go and the next. */
+  rubberCows: 1.6,
   /** With sushi about, a car that has gone is replaced by another after this long. */
   trafficSeconds: 4,
 });

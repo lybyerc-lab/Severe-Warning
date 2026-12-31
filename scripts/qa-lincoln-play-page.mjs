@@ -280,9 +280,19 @@ try {
     only('trailerMagnet'); const seen = new Set(); run(240, () => { for (const o of stormPicks.trailers) if (!o.t.destroyed) seen.add(o); }); need(seen.size >= 4, 'no trailers came');
     only(null); need(!targets.some(t => t.meshData.label === 'TRAILER'), 'the trailers stayed');
     only('comboMeal'); run(400, () => { pickHit(); }); comboMultiplier = 1; scoreDoublerTimer = 0; const fed = addScore(100); need(Math.abs(fed / plain - 3) < 0.02, `a full Combo Meal pays ${fed / plain}`); run(40); need(stormPicks.meal === 1, 'the meal was not dropped');
-    only('rubberCounty'); const flat = targets.find(t => !t.isTree && !t.meshData.small && !t.destroyed && !t.extra); storm.pos.set(flat.x, 0, flat.z); const stood = hurt(); destroyTarget(flat); const [ball] = stormPicks.rubber; need(ball, 'nothing bounced');
-    let most = 0; need(run(200, () => { most = Math.max(most, stormPicks.rubber.length); return !stormPicks.rubber.includes(ball); }) && ball.left === 0 && hurt() > stood + 1, 'it did not bounce four times and hit something'); run(200, () => { most = Math.max(most, stormPicks.rubber.length); }); need(most <= 5, `${most} things bouncing at once`);
-    only(null); need(!stormPicks.rubber.length, 'still bouncing in the next run');
+    only('comboMeal'); const stood = hurt();
+    // It aims for what the player can see, so the camera has to be where it would be.
+    camera.position.set(storm.pos.x, storm.pos.y + currentCamY, storm.pos.z + currentCamZ); camera.lookAt(storm.pos.x, storm.pos.y + activeStormFraming().lookAtY, storm.pos.z);
+    only('rubberCounty'); need(stormPicks.rubber.length === 3, `${stormPicks.rubber.length} free samples of rubber`); const [ball] = stormPicks.rubber;
+    let most = 0; const bouncing = () => { most = Math.max(most, stormPicks.rubber.length); return stormPicks.rubber.includes(ball); };
+    need(run(240, () => !bouncing()) && ball.left === 0 && hurt() > stood + 3, `it did not bounce six times and hit something: ${ball.left} left, ${hurt() - stood} hit`); run(200, () => { bouncing(); }); need(most <= 5, `${most} things bouncing at once`);
+    const cow = animals.find(c => c.id !== 17 && !c.airborne && !c.jet); cow.x = storm.pos.x + 150; cow.z = storm.pos.z; beginBovineFlight(cow); cow.altitude = 4; let turns = 0, last = 4, rising = false;
+    for (let i = 0; i < 400 && cow.airborne; i++) { updateBovineSignature(0.02); if (cow.altitude > last && !rising) turns++; rising = cow.altitude > last; last = cow.altitude; }
+    need(turns === 3 && !cow.airborne && !cow.boings && isProtectedActor(cow), `the cow bounced ${turns} times`);
+    // The storm lets go of the ones it has caught, and does not grab them back in the middle of a bounce.
+    cow.x = storm.pos.x + 4; cow.z = storm.pos.z; let out = false, far = 0; for (let i = 0; i < 300 && !(out && !cow.hop); i++) { funnelIntegrity.value = 100; updateBovineSignature(0.03); pickTick(0.03); out ||= Boolean(cow.hop); far = Math.max(far, Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z)); }
+    need(out && !cow.hop && far > 40, `the caught cow was ${out ? `let go and got ${Math.round(far)} away` : 'never let go'}`);
+    only(null); need(!stormPicks.rubber.length && !animals.some(c => c.hop), 'still bouncing in the next run');
   });
   console.log('PASS all eleven headlines do what they say');
 
