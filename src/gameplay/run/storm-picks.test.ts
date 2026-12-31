@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PICK, PICK_SIZES, STORM_PICKS, cartStep, dealPicks, glassSize, mealSize } from './storm-picks.ts';
+import { PICK, PICK_PLANS, STORM_PICKS, cartStep, dealPicks, glassSize, mealSize } from './storm-picks.ts';
 
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -8,13 +8,17 @@ test('a deal is three different picks that have not been taken', () => {
   for (let seed = 1; seed < 400; seed++) {
     const roll = dice(seed);
     const taken: string[] = [];
-    for (const _ of PICK_SIZES) {
+    for (let choice = 0; choice < 3; choice++) {
       const deal = dealPicks(taken, roll);
       assert.equal(new Set(deal).size, 3);
       assert.ok(deal.every((key) => STORM_PICKS[key] && !taken.includes(key)));
       taken.push(deal[0]!);
     }
   }
+});
+
+test('off is off, once is for the biggest storm, and three is three', () => {
+  assert.deepEqual([PICK_PLANS.off, PICK_PLANS.once, PICK_PLANS.thrice], [[], [5], [1, 3, 4]]);
 });
 
 test('a deal is never all catches while there is anything else to offer', () => {

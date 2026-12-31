@@ -222,7 +222,17 @@ try {
   await shot('next-county');
 
   step = 'tomorrow\u2019s headline';
-  await p.evaluate(() => { globalThis.__SW_NO_PICKS__ = false; efRunClock = 20; destructionScore = Math.ceil(efScoreThreshold('ef1')); });
+  await p.evaluate(() => { globalThis.__SW_NO_PICKS__ = false; efRunClock = 20; destructionScore = Math.ceil(efScoreThreshold('ef4')); });
+  await p.waitForFunction(() => efRating === 'EF-4');
+  await p.waitForTimeout(1500);
+  check(await p.evaluate(() => !pickIsOpen() && !stormPicks.due), 'nobody is stopped for a headline on the way up to EF-4');
+  check(await p.evaluate(() => {
+    const was = pickPlan, asks = plan => { pickPlan = plan; return [1, 2, 3, 4, 5].filter(rank => { stormPicks.due = false; pickDue(rank); return stormPicks.due; }).join(); };
+    const out = [asks('off'), asks('once'), asks('thrice')].join(' / ');
+    pickPlan = was; stormPicks.due = false;
+    return out === ' / 5 / 1,3,4';
+  }), 'the upgrades setting: off never asks, 1 time asks at EF-5, 3 times at EF-1, EF-3 and EF-4');
+  await p.evaluate(() => { destructionScore = Math.ceil(efScoreThreshold('ef5')); });
   await p.waitForFunction(() => pickIsOpen());
   const stopped = await p.evaluate(() => runTimeRemaining);
   await p.waitForTimeout(1200);
@@ -264,22 +274,38 @@ try {
     // The other five, somewhere with plenty still standing.
     const run = (n, done = () => false) => { for (let i = 0; i < n; i++) { funnelIntegrity.value = 100; pickTick(0.05); if (done()) return true; } return false; };
     only(null); const home = targets.find(t => !t.isTree && !t.meshData.small && !t.destroyed && !t.extra); storm.pos.set(home.x, 0, home.z);
-    only('returnToSender'); const to = mailAddress(home); destroyTarget(home); need(stormPicks.air.length === 1, 'nothing was posted'); need(run(80, () => !stormPicks.air.length) && (to.destroyed || to.health < to.maxHealth), 'the parcel was not delivered');
+    only('returnToSender'); const to = mailAddress(home); destroyTarget(home); need(stormPicks.air.length === 1, 'nothing was posted'); const sent = stormPicks.air[0]; need(run(80, () => !stormPicks.air.includes(sent)) && (to.destroyed || to.health < to.maxHealth), `the parcel was not delivered to ${to.name || to.meshData?.label}, ${to.health} of ${to.maxHealth}, ${stormPicks.air.length} still up`);
     only('gasStationSushi'); need(stormPicks.air.length === 3, 'no free samples'); run(80, () => !stormPicks.air.length); const car = townCars.find(c => !c.destroyed), hurt = () => targets.filter(t => t.destroyed || t.health < t.maxHealth).length, before = hurt(); car.destroyed = true; airSushi(car.group, storm.pos.x, storm.pos.z);
     need(run(80, () => !stormPicks.air.length) && hurt() > before, 'the sushi was fine'); need(run(100, () => !car.destroyed), 'no more traffic came');
     only('trailerMagnet'); const seen = new Set(); run(240, () => { for (const o of stormPicks.trailers) if (!o.t.destroyed) seen.add(o); }); need(seen.size >= 4, 'no trailers came');
     only(null); need(!targets.some(t => t.meshData.label === 'TRAILER'), 'the trailers stayed');
     only('comboMeal'); run(400, () => { pickHit(); }); comboMultiplier = 1; scoreDoublerTimer = 0; const fed = addScore(100); need(Math.abs(fed / plain - 3) < 0.02, `a full Combo Meal pays ${fed / plain}`); run(40); need(stormPicks.meal === 1, 'the meal was not dropped');
-    only('milkRun'); need(animals.filter(cow => cow.airborne).length >= 4, 'no cows to milk'); run(20, () => { storm.pos.x += 4.5; }); need(stormPicks.milk.spots.length > 20, 'no milk');
-    const wet = townCars.find(c => !c.destroyed && !c.milk), spot = stormPicks.milk.spots.slice(-1)[0]; wet.x = spot.x; wet.z = spot.z; run(2); need(wet.milk, 'a car drove straight through the milk'); run(30); need(wet.destroyed, 'the car never came to rest');
-    only(null); need(!stormPicks.milk.mesh.count && !townCars.some(c => c.milk), 'nobody mopped up');
+    only('rubberCounty'); const flat = targets.find(t => !t.isTree && !t.meshData.small && !t.destroyed && !t.extra); storm.pos.set(flat.x, 0, flat.z); const stood = hurt(); destroyTarget(flat); const [ball] = stormPicks.rubber; need(ball, 'nothing bounced');
+    let most = 0; need(run(200, () => { most = Math.max(most, stormPicks.rubber.length); return !stormPicks.rubber.includes(ball); }) && ball.left === 0 && hurt() > stood + 1, 'it did not bounce four times and hit something'); run(200, () => { most = Math.max(most, stormPicks.rubber.length); }); need(most <= 5, `${most} things bouncing at once`);
+    only(null); need(!stormPicks.rubber.length, 'still bouncing in the next run');
   });
   console.log('PASS all eleven headlines do what they say');
 
   step = 'reload';
+  await p.evaluate(() => { localStorage.setItem('ridge_demo_upgrades_v1', 'thrice'); });
   await p.reload();
   await startReady();
   check(await p.evaluate(() => swRpgEquippedSlots().includes('twinFunnel') && swRpgActiveSkinKey() === 'crimson-fury' && document.getElementById('tvActiveStormVerbs').textContent.includes('Twin Twister') && document.getElementById('tvActiveCountyName').textContent === 'Lincoln County'), 'the storm still has its add-in and its look, and the page is back in Lincoln');
+  check(await p.evaluate(() => {
+    const chip = document.getElementById('btnUpgrades'), said = [chip.textContent];
+    for (let i = 0; i < 2; i++) { chip.click(); said.push(chip.textContent); }
+    return said.join() === 'UPGRADES: 3 TIMES,UPGRADES: OFF,UPGRADES: 1 TIME' && localStorage.getItem('ridge_demo_upgrades_v1') === 'once';
+  }), 'the upgrades setting is remembered, and the switch on the set goes round all three');
+  for (const [width, height] of [[667, 331], [780, 360], [915, 412], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    check(await p.evaluate(() => {
+      cyclePickPlan(); cyclePickPlan();
+      const box = [...document.querySelectorAll('.tv-dial-cluster, .tv-opt-chip, #btnTvPower')].map(el => el.getBoundingClientRect());
+      const fits = box.every((r, i) => r.left >= 0 && r.right <= innerWidth && (!i || r.left >= box[i - 1].right - 0.5));
+      cyclePickPlan();
+      return fits;
+    }), `the switches on the set fit side by side at ${width} by ${height}`);
+  }
   check(await p.evaluate(() => air.best >= 100 && !air.links), 'the record survives a reload');
   await p.evaluate(() => { location.hash = '#look'; });
   await p.reload();

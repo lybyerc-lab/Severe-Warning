@@ -579,8 +579,24 @@ Newest first. Kept for the reasoning, not the changelog.
   *Five files beside the page.* Everything in `assets/brand` has to be published next to the play page: phones will not take
   a name or an icon from inside it. The iPhone part is under `[SW:UI:IPHONE]`.
 
+- **Upgrades: off, 1 time or 3 times.** 2026-12-31, on `claude/storm-upgrades`. Players said the paper stopped them too often, and
+  they were right: EF-1, EF-3 and EF-4 all arrive inside the first 40 to 80 seconds. The director asked for a setting. It is the
+  UPGRADES switch on the front of the set, kept in `severe_weather_upgrades_v1` (`pickPlan`). 1 time, at EF-5, is the default;
+  3 times is how it used to be. `PICK_PLANS` in `storm-picks.ts` says which sizes ask.
+
+  *EF-5 has to be earned.* Bots that play well and use their powers reach it with 21 to 102 seconds left, usually about a minute.
+  One that never touches PULL, GUST or ZAP stops at EF-4, and one that stands about ropes out long before, so neither is
+  ever offered a headline on the default.
+
+  *One set of records.* Three headlines are worth about twice the score of none. Best scores and stars do not say which setting they
+  were made on. Nothing is locked behind it: every county opens at 60% of its target.
+
+- **Rubber County instead of Milk Run.** 2026-12-31. The director found the milk trail unsettling, so it is gone, code and all, and chose this. What the storm
+  wrecks comes back as a rubber copy that squashes, bounces four times from one standing thing to the next, and hits whatever is there.
+  Never more than five at once, a new one at most every half second, one draw each. Kept for later: Big Ball of Town, Domino Day, Moon County.
+
 - **Five more headlines.** 2026-12-28. The director saw the clip and approved publishing. Return to
-  Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run, so there are eleven to be dealt from.
+  Sender, Gas Station Sushi, Trailer Magnet, Combo Meal and Milk Run (since replaced, see above), so there are eleven to be dealt from.
 
   *Milk Run instead of Double Trouble*, which was Twin Twister from the shop. The director agreed to swap it for something new.
   Caught cows spray milk behind the storm and whoever drives through it spins out. News crews spin too, and drive on.
@@ -590,7 +606,7 @@ Newest first. Kept for the reasoning, not the changelog.
   *A check that cried wolf.* `qa-counties` failed Bayou Bend about one time in four with "the contractors gave up". They had seven
   rebuilds standing and no plot left near that corner. It now fails only if there was room, or next to nothing was up.
 
-  *Traffic.* There were twenty cars and no more. With sushi or milk picked, one that has gone is followed by another after four
+  *Traffic.* There were twenty cars and no more. With sushi picked, one that has gone is followed by another after four
   seconds. The trailers are Prairie Junction's, in every county, and they never count towards a clean sweep.
 
 - **Choose tomorrow's headline.** 2026-12-28, approved by the

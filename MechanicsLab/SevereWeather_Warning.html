@@ -1510,6 +1510,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
       <div class="tv-quick-settings">
         <button type="button" class="tv-opt-chip production-quality-btn" id="btnProductionQuality" data-quality="BALANCED" onclick="cycleProductionQuality()">VISUALS: BALANCED</button>
         <button type="button" class="tv-opt-chip" id="btnTimeOfDay" onclick="cycleTimeOfDay()">TIME: DAY</button>
+        <button type="button" class="tv-opt-chip" id="btnUpgrades" onclick="cyclePickPlan()">UPGRADES: 1 TIME</button>
         <button type="button" class="tv-opt-chip" id="btnToggleNeonMenu" onclick="toggleNeonCosmetic()">NEON: OFF</button>
         <button type="button" class="tv-opt-chip" id="btnToggleFramingMenu" onclick="toggleStormFraming()">FRAMING: CLASSIC</button>
         <button type="button" class="tv-opt-chip" id="btnToggleAudioMenu" onclick="toggleAudioMute()">AUDIO: ON</button>
@@ -22682,7 +22683,6 @@ function animate(now) {
 
   // 4. Ambient Town Cars Driving, Fleeing & Destruction
   townCars.forEach(car => {
-    if (car.milk) return; // it is not driving, it is spinning: milkTick
     if (!car.destroyed) {
       const dist = Math.hypot(car.x - storm.pos.x, car.z - storm.pos.z);
       if (dist < storm.radius * 2.2 && !car.fleeing) {
@@ -22716,6 +22716,7 @@ function animate(now) {
         scene.remove(car.group);
         // Lincoln: it leaves by air instead of blinking out.
         if(picked('gasStationSushi'))airSushi(car.group,car.x,car.z);
+        else if(picked('rubberCounty')&&rubberSend(()=>car.group.clone(),car.x,car.z,2.6));
         else if(artOn()){scene.add(car.group);activeGagProps.push({mesh:car.group,orbitAngle:Math.atan2(car.z-storm.pos.z,car.x-storm.pos.x),altitude:2,life:2.2,spin:.06+Math.random()*.06})}
         destroyedCarsCount++;
         const awarded = addScore(car.points);
@@ -22943,7 +22944,7 @@ function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b -
 
 // [SW:GAMEPLAY:STORM_PICKS] --- CHOOSE TOMORROW'S HEADLINE ---
 //
-// Three times a run, as the storm reaches EF-1, EF-3 and EF-4, everything stops and the
+// Off, once or three times a run, as the player likes (pickPlan), everything stops and the
 // paper offers three headlines. The one you take is true for the rest of the run. The
 // list, the odds and the numbers are in src/gameplay/run/storm-picks.ts; this is the
 // screen, and what each one looks like. To add one: a card there, a picture in
@@ -22951,7 +22952,7 @@ function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b -
 // asked for with picked('yourKey').
 //
 // A var, because the first frame of a bot run gets here before the script does.
-var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], milk: null };
+var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], rubber: [], rubberAt: 0 };
 
 function picked(key) { return Boolean(stormPicks && stormPicks.on[key]); }
 function pickRule(key, otherwise) { return globalThis.__SW_ECONOMY__?.PICK?.[key] ?? otherwise; }
@@ -22961,7 +22962,7 @@ const PICK_PHOTOS = {
   cattleDrive: swArt('press-cow17.webp'), caffeinated: swArt('addin-chaser.webp'), insuranceFraud: swArt('headline-claim.webp'),
   glassFunnel: swArt('headline-glass.webp'), overtime: swArt('headline-overtime.webp'), tinyTerror: swArt('headline-tiny.webp'),
   returnToSender: swArt('headline-mail.webp'), gasStationSushi: swArt('headline-sushi.webp'), trailerMagnet: swArt('headline-trailer.webp'),
-  comboMeal: swArt('headline-meal.webp'), milkRun: swArt('headline-milk.webp')
+  comboMeal: swArt('headline-meal.webp'), rubberCounty: swArt('headline-rubber.webp')
 };
 // What the news line has to say about it.
 const PICK_SAYS = {
@@ -22975,15 +22976,34 @@ const PICK_SAYS = {
   gasStationSushi: 'ALL DRIVERS OUT SAFELY. THEIR CARS HAD THE SUSHI.',
   trailerMagnet: 'TRAILER PARK LEAVES TOWN. RESIDENTS WERE AT BINGO.',
   comboMeal: 'STORM ORDERS THE COMBO. DO NOT TOUCH ITS TRAY.',
-  milkRun: 'DAIRY SPILL FOLLOWS STORM. NOBODY HURT, NOBODY CRYING.'
+  rubberCounty: 'COUNTY REZONED AS RUBBER. NOBODY HOME, EVERYTHING BOINGS.'
 };
+
+// How often the paper may stop the storm. The player's own choice, on the front of the set.
+const PICK_PLAN_KEY = 'severe_weather_upgrades_v1', PICK_PLAN_NAMES = { off: 'OFF', once: '1 TIME', thrice: '3 TIMES' };
+var pickPlan = loadPickPlan();
+function loadPickPlan() {
+  try { const saved = localStorage.getItem(PICK_PLAN_KEY); if (Object.hasOwn(PICK_PLAN_NAMES, saved)) return saved; } catch (_) {}
+  return 'once';
+}
+function updatePickPlanUi() {
+  const button = getCachedEl('btnUpgrades');
+  if (button) button.textContent = 'UPGRADES: ' + PICK_PLAN_NAMES[pickPlan];
+}
+function cyclePickPlan() {
+  const plans = Object.keys(PICK_PLAN_NAMES);
+  pickPlan = plans[(plans.indexOf(pickPlan) + 1) % plans.length];
+  try { localStorage.setItem(PICK_PLAN_KEY, pickPlan); } catch (_) {}
+  updatePickPlanUi();
+}
+updatePickPlanUi();
 
 function pickReset() {
   const S = stormPicks;
   if (!S) return;
   for (const tag of S.claims) tag.visible = false;
-  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0 });
-  airEmpty(); trailersGone(); milkMop();
+  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0, rubberAt: 0 });
+  airEmpty(); rubberGone(); trailersGone();
   if (S.open) pickClose();
   storm.radius = STORM_BODY[currentStorm].radius;
 }
@@ -22992,7 +23012,7 @@ function pickReset() {
 function pickDue(rank) {
   const S = stormPicks, economy = globalThis.__SW_ECONOMY__;
   // The other checks drive the storm themselves and must not be stopped to read the paper.
-  if (!S || !gameStarted && !isBotMode || !economy?.dealPicks || !economy.PICK_SIZES.includes(rank) || globalThis.__SW_NO_PICKS__ || window.__SW_QA_TEST_LOCK__ === true) return;
+  if (!S || !gameStarted && !isBotMode || !economy?.dealPicks || !economy.PICK_PLANS[pickPlan].includes(rank) || globalThis.__SW_NO_PICKS__ || window.__SW_QA_TEST_LOCK__ === true) return;
   S.due = true; S.wait = 0;
 }
 
@@ -23058,9 +23078,8 @@ function pickTake(key) {
   playSound('sale'); addCameraShake(1.2); lcFxReady();
   if (key === 'cattleDrive') herdGather(8);
   if (key === 'glassFunnel') { pickGlassLook(); playMaterialSound('glass', storm.pos.x, storm.pos.z, 1, { priority: 4, trigger: 'pick:glass' }); }
-  if (key === 'milkRun') milkCows(4);
   // A sample, so that nobody has to go looking for a car to find out what it does.
-  if (key === 'gasStationSushi') townCars.filter(car => !car.destroyed && !car.milk).sort((a, b) => Math.hypot(a.x - storm.pos.x, a.z - storm.pos.z) - Math.hypot(b.x - storm.pos.x, b.z - storm.pos.z)).slice(0, 3).forEach(car => { car.destroyed = true; airSushi(car.group, car.x, car.z); });
+  if (key === 'gasStationSushi') townCars.filter(car => !car.destroyed).sort((a, b) => Math.hypot(a.x - storm.pos.x, a.z - storm.pos.z) - Math.hypot(b.x - storm.pos.x, b.z - storm.pos.z)).slice(0, 3).forEach(car => { car.destroyed = true; airSushi(car.group, car.x, car.z); });
   if (key === 'overtime') {
     const more = pickRule('overtimeSeconds', 30);
     runTimeRemaining += more; overtime.early = true;
@@ -23262,7 +23281,9 @@ function airWheels(t) { return t.meshData.kind ? CTY_KINDS[t.meshData.kind]?.mad
 // Called for every building and landmark, the moment it is down.
 function pickWrecked(t) {
   const S = stormPicks;
-  if (!runActive || t.isTree || S.air.length >= AIR_MOST) return;
+  if (!runActive || t.isTree) return;
+  if (picked('rubberCounty') && !(picked('gasStationSushi') && airWheels(t))) rubberSend(() => airCopy(t), t.x, t.z, airTall(t));
+  if (S.air.length >= AIR_MOST) return;
   if (picked('gasStationSushi') && airWheels(t)) { airSushi(airCopy(t), t.x, t.z); return; }
   if (!picked('returnToSender') || t.meshData.small || airWheels(t) || S.clock < S.mailAt) return;
   const to = mailAddress(t);
@@ -23323,10 +23344,10 @@ function airSushi(mesh, x, z) {
   });
 }
 
-// ---- Cars that have gone are followed by others, from the edge of town. Sushi and milk both need something on the road.
+// ---- Cars that have gone are followed by others, from the edge of town. Sushi needs something on the road.
 function trafficTick(dt) {
   for (const car of townCars) {
-    if (!car.destroyed || car.milk) continue;
+    if (!car.destroyed) continue;
     if ((car.away = (car.away || 0) + dt) < pickRule('trafficSeconds', 4) || stormPicks.air.some(o => o.mesh === car.group)) continue;
     const gag = activeGagProps.findIndex(g => g.mesh === car.group);
     if (gag >= 0) activeGagProps.splice(gag, 1);
@@ -23393,87 +23414,78 @@ function mealTick(dt) {
   if (was >= 1.6 && S.meal === 1) showGagToast('YOU DROPPED YOUR COMBO MEAL. FIVE-SECOND RULE.', 1900);
 }
 
-// ---- Milk Run. The cows are fine. The cows think this is the best day of the year.
-const MILK_MOST = 120, milkM = new THREE.Matrix4(), milkQ = new THREE.Quaternion(), milkP = new THREE.Vector3(), milkS = new THREE.Vector3(), milkUp = new THREE.Vector3(0, 1, 0);
-function milkFloor() {
-  if (stormPicks.milk) return stormPicks.milk;
-  // One splat, drawn as many times as there is milk, in one go.
-  const shape = new THREE.Shape();
-  for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, r = 1 + 0.13 * Math.sin(a * 3 + 1) + 0.1 * Math.sin(a * 5) + 0.05 * Math.sin(a * 9); shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-  const mesh = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x55585c, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MILK_MOST);
-  mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh);
-  return stormPicks.milk = { mesh, spots: [], x: 1e9, z: 0, said: 0 };
+// ---- Rubber County. Whatever comes down goes up again, somewhere else, a few times over.
+// ball.mesh is the squash, its child the tumble, and what is bouncing hangs in that by its middle.
+const RUBBER_HOP = 0.82;
+function rubberSend(make, x, z, tall) {
+  const S = stormPicks;
+  if (S.clock < S.rubberAt || S.rubber.length >= pickRule('rubberMost', 5)) return false;
+  S.rubberAt = S.clock + pickRule('rubberSeconds', 0.5);
+  const thing = make(), size = Math.min(1.6, 12 / Math.max(4, tall)), spin = new THREE.Group(), mesh = new THREE.Group();
+  thing.position.set(0, -tall / 2, 0); thing.rotation.set(0, 0, 0);
+  spin.scale.setScalar(size); spin.add(thing); mesh.add(spin); scene.add(mesh);
+  const ball = { mesh, spin, half: Math.min(6, tall * size / 2), left: pickRule('rubberBounces', 4), hit: new Set(), from: { x, z }, to: null, t: 0, squash: 0, turn: Math.random() < 0.5 ? -1 : 1 };
+  mesh.position.set(x, terrainHeightAt(x, z) + ball.half, z);
+  S.rubber.push(ball); rubberAim(ball);
+  return true;
 }
-function milkMop() {
-  for (const car of townCars) if (car.milk) { car.milk = null; car.destroyed = true; scene.remove(car.group); }
-  for (const van of chaserVans) van.milk = null;
-  const M = stormPicks.milk;
-  if (M) { M.spots.length = 0; M.mesh.count = 0; M.x = 1e9; M.said = 0; }
+function rubberGone() { for (const ball of stormPicks.rubber) scene.remove(ball.mesh); stormPicks.rubber.length = 0; }
+// The next hop: onto something it has not hit yet, where the camera can see it. With nothing in reach it goes on anywhere.
+function rubberAim(ball) {
+  const { x, z } = ball.to || ball.from;
+  let best = null, least = 1e9;
+  const look = t => {
+    if (t.destroyed || ball.hit.has(t)) return;
+    const d = Math.hypot(t.x - x, t.z - z);
+    if (d < 14 || d > 62 || t.z - storm.pos.z > 48) return;
+    const cost = Math.abs(d - 34) + Math.random() * 14;
+    if (cost < least) { least = cost; best = t; }
+  };
+  for (const t of targets) if (!t.isTree) look(t);
+  for (const t of landmarks) if (stormSize() >= bigNeeds(t)) look(t);
+  if (best) ball.hit.add(best);
+  const a = Math.random() * 6.283;
+  ball.from = { x, z }; ball.t = 0;
+  ball.to = best ? { x: best.x, z: best.z } : { x: x + Math.cos(a) * 26, z: z - Math.abs(Math.sin(a)) * 26 };
 }
-// Enough of them to be going on with.
-function milkCows(least) {
-  let n = animals.filter(cow => cow.airborne).length;
-  const near = animals.filter(cow => !cow.airborne && !cow.jet).map(cow => [Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z), cow]).sort((a, b) => a[0] - b[0]);
-  for (const [, cow] of near) {
-    if (n++ >= least) break;
-    beginBovineFlight(cow);
-    cow.x = storm.pos.x + Math.cos(cow.orbitAngle) * 9; cow.z = storm.pos.z + Math.sin(cow.orbitAngle) * 9;
+function rubberTick(dt) {
+  const S = stormPicks;
+  for (let i = S.rubber.length - 1; i >= 0; i--) {
+    const ball = S.rubber[i], { mesh, from, to } = ball;
+    // Flat on the ground for a moment before it goes: that is the whole joke.
+    if (ball.squash > 0) {
+      ball.squash -= dt;
+      const k = Math.sin(Math.PI * Math.min(1, Math.max(0, ball.squash / 0.16)));
+      mesh.scale.set(1 + 0.55 * k, 1 - 0.6 * k, 1 + 0.55 * k);
+      mesh.position.y = terrainHeightAt(mesh.position.x, mesh.position.z) + ball.half * (1 - 0.6 * k);
+      if (ball.squash > 0) continue;
+    }
+    ball.t += dt / RUBBER_HOP;
+    const u = Math.min(1, ball.t), x = from.x + (to.x - from.x) * u, z = from.z + (to.z - from.z) * u, long = 0.28 * Math.abs(1 - 2 * u);
+    mesh.position.set(x, terrainHeightAt(x, z) + ball.half + 4 * u * (1 - u) * (13 + ball.left * 2.5), z);
+    mesh.scale.set(1 - long * 0.5, 1 + long, 1 - long * 0.5);
+    ball.spin.rotation.x += dt * 5.2 * ball.turn; ball.spin.rotation.z += dt * 3.1;
+    if (u < 1) continue;
+    const y = terrainHeightAt(x, z), paid = addScore(pickRule('rubberPoints', 25));
+    S.fed = S.clock; ball.left--;
+    spawnScorePopup(x, y + 11, z, `${ball.left ? 'BOING!' : 'POP!'} +${paid}`, '#ff9ecb');
+    playBoing(ball.left); addCameraShake(0.6);
+    for (let n = 0; n < 7 * lcFxShare(); n++) lcPuff({ x, y: y + 1, z, vx: Math.cos(n * 0.9) * 15, vy: 3, vz: Math.sin(n * 0.9) * 15, life: 0.6, size: 2.2, grow: 8, alpha: 0.75 });
+    airBang(x, z, pickRule('rubberReach', 15), pickRule('rubberHits', 90) * efMultiplier, 'rubber');
+    if (!ball.left) { scene.remove(mesh); S.rubber.splice(S.rubber.indexOf(ball), 1); continue; }
+    ball.squash = 0.16; rubberAim(ball);
   }
 }
-function milkTick(dt) {
-  const S = stormPicks, M = milkFloor(), life = pickRule('milkSeconds', 11), up = animals.filter(cow => cow.airborne && !cow.jet), any = n => (Math.random() - 0.5) * n, white = [1, 1, 1];
-  if (up.length && Math.random() < dt * 26 * lcFxShare()) {
-    const p = up[Math.floor(Math.random() * up.length)].mesh.position;
-    lcPuff({ x: p.x, y: p.y - 0.6, z: p.z, vx: any(8), vy: -9, vz: any(8), life: 0.8, size: 1.5, grow: 3.4, alpha: 0.95, flat: 1, hue: white });
-  }
-  if (up.length && Math.hypot(storm.pos.x - M.x, storm.pos.z - M.z) > 4.2) {
-    M.x = storm.pos.x; M.z = storm.pos.z;
-    const wide = Math.min(26, 8 + up.length * 1.8);
-    for (let i = 0; i < 2; i++) {
-      const x = M.x + any(wide), z = M.z + any(wide);
-      if (M.spots.length >= MILK_MOST) M.spots.shift();
-      M.spots.push({ x, z, y: roadSurfaceHeightAt(x, z) + 0.16, r: 2.6 + Math.random() * 2.6, a: Math.random() * 6.283, t: 0 });
-    }
-  }
-  while (M.spots.length && M.spots[0].t > life) M.spots.shift();
-  M.spots.forEach((s, i) => {
-    s.t += dt;
-    const k = s.r * Math.min(1, s.t * 4) * Math.min(1, Math.max(0.01, (life - s.t) / 1.5));
-    M.mesh.setMatrixAt(i, milkM.compose(milkP.set(s.x, s.y, s.z), milkQ.setFromAxisAngle(milkUp, s.a), milkS.set(k, 1, k)));
-  });
-  M.mesh.count = M.spots.length; M.mesh.instanceMatrix.needsUpdate = true;
-  const wet = o => M.spots.some(s => Math.abs(s.x - o.x) < s.r + 1.4 && Math.abs(s.z - o.z) < s.r + 1.4);
-  for (const car of townCars) {
-    const m = car.milk;
-    if (!m) {
-      if (!car.destroyed && wet(car)) { car.milk = { t: 0, side: Math.random() < 0.5 ? -1 : 1, yaw: car.group.rotation.y }; playMaterialSound('vehicle', car.x, car.z, 0.7, { priority: 2, trigger: 'pick:milk' }); }
-      continue;
-    }
-    m.t += dt;
-    if (m.t < 1.15) {
-      // Round and round, off the road, at the speed it was going.
-      const v = car.baseSpeed * 1.5 * (1 - m.t * 0.45), off = m.side * 26 * m.t;
-      car.x += (car.dx * v - car.dz * off) * dt; car.z += (car.dz * v + car.dx * off) * dt;
-      car.group.position.set(car.x, roadSurfaceHeightAt(car.x, car.z), car.z); car.group.rotation.y = m.yaw + m.side * (15 * m.t - 4 * m.t * m.t);
-      if (S.beat % 3 === 0) lcPuff({ x: car.x, y: car.group.position.y + 0.8, z: car.z, vx: any(12), vy: 5, vz: any(12), life: 0.6, size: 1.8, grow: 5, alpha: 0.9, hue: white });
-    } else if (!car.destroyed) {
-      car.destroyed = true; destroyedCarsCount++; S.fed = S.clock;
-      const paid = addScore(pickRule('milkPoints', 110));
-      spawnScorePopup(car.x, car.group.position.y + 6, car.z, `SPUN OUT! +${paid}`, '#ffffff');
-      addCameraShake(0.6); airBang(car.x, car.z, 15, pickRule('milkHits', 150) * efMultiplier, 'milk');
-      for (let i = 0; i < 9 * lcFxShare(); i++) lcPuff({ x: car.x, y: car.group.position.y + 1, z: car.z, vx: Math.cos(i * 0.7) * 14, vy: 6, vz: Math.sin(i * 0.7) * 14, life: 0.7, size: 2.4, grow: 9, alpha: 0.95, hue: white });
-    } else if (m.t > 3.4) {
-      car.milk = null; scene.remove(car.group);
-      lcPuff({ x: car.x, y: car.group.position.y + 1, z: car.z, vy: 4, life: 0.7, size: 5, grow: 9, alpha: 0.9 });
-    }
-  }
-  // The news crews only lose their dignity: [SW:LAW:NO_HARM].
-  for (const van of chaserVans) {
-    if (van.milk) { van.milk.t += dt; van.mesh.rotation.y += 29 * Math.max(0, 1 - van.milk.t / 1.3) * dt; if (van.milk.t > 7) van.milk = null; continue; }
-    if (!wet(van)) continue;
-    van.milk = { t: 0 }; addScore(40);
-    if (S.clock > M.said) { M.said = S.clock + 9; publishMediaHeadline(`${van.callSign}: "WE ARE FACING THE WRONG WAY. IS THIS TWO PERCENT?"`, 3); }
-  }
+// A spring, made on the spot: up quickly, then a wobble on the way out. Lower for the early, big bounces.
+function playBoing(left) {
+  if (!audioCtx || isBotMode || isAudioMuted || heardJustNow('boing')) return;
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), wobble = audioCtx.createOscillator(), depth = audioCtx.createGain(), gain = audioCtx.createGain(), low = 210 - left * 22;
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(low * 0.7, now); osc.frequency.exponentialRampToValueAtTime(low * 2.1, now + 0.09); osc.frequency.exponentialRampToValueAtTime(low * 1.25, now + 0.42);
+  wobble.frequency.value = 24; depth.gain.setValueAtTime(low * 0.32, now); depth.gain.linearRampToValueAtTime(0, now + 0.42);
+  gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+  wobble.connect(depth); depth.connect(osc.frequency); osc.connect(gain); gain.connect(effectsGain);
+  osc.start(now); wobble.start(now); osc.stop(now + 0.46); wobble.stop(now + 0.46);
 }
 
 function pickTick(dt) {
@@ -23498,9 +23510,9 @@ function pickTick(dt) {
     for (const cow of animals) if (n < HERD_MOST && !cow.herd && !cow.jet && Math.hypot(cow.x - storm.pos.x, cow.z - storm.pos.z) < storm.radius * 1.8 + 6) { herdJoin(cow, cow.airborne); n++; }
   }
   if (picked('comboMeal')) mealTick(dt);
+  if (S.rubber.length) rubberTick(dt);
   if (picked('trailerMagnet')) trailersTick(dt);
-  if (picked('milkRun')) milkTick(dt);
-  if (picked('milkRun') || picked('gasStationSushi')) trafficTick(dt);
+  if (picked('gasStationSushi')) trafficTick(dt);
   if (S.air.length) airMail(dt);
   claimsTick();
 }

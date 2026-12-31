@@ -10,7 +10,7 @@
 
 export type StormPick =
   | 'cattleDrive' | 'caffeinated' | 'insuranceFraud' | 'glassFunnel' | 'overtime' | 'tinyTerror'
-  | 'returnToSender' | 'gasStationSushi' | 'trailerMagnet' | 'comboMeal' | 'milkRun';
+  | 'returnToSender' | 'gasStationSushi' | 'trailerMagnet' | 'comboMeal' | 'rubberCounty';
 
 export interface StormPickCard {
   readonly name: string;
@@ -31,14 +31,19 @@ export const STORM_PICKS: Readonly<Record<StormPick, StormPickCard>> = Object.fr
   gasStationSushi: { name: 'Gas Station Sushi', line: 'Cars you swallow explode where they land.', catch: false },
   trailerMagnet: { name: 'Trailer Magnet', line: 'Trailers slide in from all over. Nothing stops them.', catch: false },
   comboMeal: { name: 'Combo Meal', line: 'Keep wrecking and pay climbs to triple. Pause and you drop it.', catch: true },
-  milkRun: { name: 'Milk Run', line: 'Caught cows spray milk. Whoever drives in it spins out.', catch: false },
+  rubberCounty: { name: 'Rubber County', line: 'What you wreck bounces off, and hits more things.', catch: false },
 });
 
 /**
- * The sizes that bring a choice. Not every size: EF-2 arrives seconds after EF-1 and
- * EF-5 leaves no time to enjoy anything, so these three fall about a minute apart.
+ * Which sizes bring a choice, by the player's own setting. It used to be EF-1, EF-3 and EF-4
+ * for everybody, and players said the paper stopped them too often. Once, for the biggest
+ * storm there is, is what a new player gets.
  */
-export const PICK_SIZES: readonly number[] = Object.freeze([1, 3, 4]);
+export const PICK_PLANS: Readonly<Record<'off' | 'once' | 'thrice', readonly number[]>> = Object.freeze({
+  off: Object.freeze([]),
+  once: Object.freeze([5]),
+  thrice: Object.freeze([1, 3, 4]),
+});
 
 export const PICK = Object.freeze({
   /** Not worth stopping the storm for less than this. */
@@ -81,10 +86,14 @@ export const PICK = Object.freeze({
   mealMost: 3,
   /** Seconds without a hit before lunch is on the floor. */
   mealGrace: 1.5,
-  milkSeconds: 11,
-  milkHits: 150,
-  milkPoints: 110,
-  /** With sushi or milk about, a car that has gone is replaced by another after this long. */
+  /** Rubber: how many can be bouncing at once (phones), how many bounces each, seconds between new ones, and what a landing does. */
+  rubberMost: 5,
+  rubberBounces: 4,
+  rubberSeconds: 0.5,
+  rubberReach: 15,
+  rubberHits: 90,
+  rubberPoints: 25,
+  /** With sushi about, a car that has gone is replaced by another after this long. */
   trafficSeconds: 4,
 });
 

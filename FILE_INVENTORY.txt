@@ -202,8 +202,8 @@ assets/art/headline-claim.webp
 assets/art/headline-glass.webp
 assets/art/headline-mail.webp
 assets/art/headline-meal.webp
-assets/art/headline-milk.webp
 assets/art/headline-overtime.webp
+assets/art/headline-rubber.webp
 assets/art/headline-sushi.webp
 assets/art/headline-tiny.webp
 assets/art/headline-trailer.webp
