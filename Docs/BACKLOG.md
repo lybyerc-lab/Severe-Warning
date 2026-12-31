@@ -558,6 +558,8 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 ## Landed
 
+Newest first. Kept for the reasoning, not the changelog.
+
 - **A best for each UPGRADES setting.** 2026-12-31, asked for by the director. 3 times scores about two and a half times what Off does, and a
   single best did not say how it was made. Every county and every storm now keeps three bests (`bests`), and every county three quickest clears (`clears`).
   The start screen, both papers, the storm cards and the weather map say which setting a best was made on, and follow the switch.
@@ -569,10 +571,8 @@ code work queued is items 1, 2 and 4 of the finish line.
 
   *Shared on purpose:* stars, open counties and the career total in the finale. A star opens the next county whatever the setting.
 
-Newest first. Kept for the reasoning, not the changelog.
-
 - **Whatever goes past can be wrecked.** 2026-12-31. Players asked why they could not pop the hot air balloon or do anything to the
-  train. The director asked what else goes by like that, and approved the whole list. Not published: he sees a clip first.
+  train. The director asked what else goes by like that, and approved the whole list, and the result from a clip the same day.
   It is under `[SW:GAMEPLAY:ROLLING]`; how it works is in `Docs/COUNTY_ART_KIT.md`, "Things that move".
 
   *What they do.* Trains (Prairie Junction, Grain Belt, two in Grand Central) come off car by car, fold up on whatever is lying on the line, and
@@ -595,8 +595,8 @@ Newest first. Kept for the reasoning, not the changelog.
 
   *Measured.* `qa-counties` passes on all nine counties in all three storms. Grand Central's busiest view is 461 draws and 525,000 triangles.
   32 whole rounds, every headline at least once, had no errors and nothing stuck, lost or underground. Four bot rounds in each of the eight counties, before
-  and after: 113,000 points on average became 123,000, and State Fair gained most, 86,000 to 119,000. Not yet played on a phone, and nobody has heard the new sounds:
-  they are made in code and the machine they were made on has no speakers.
+  and after: 113,000 points on average became 123,000, and State Fair gained most, 86,000 to 119,000. Not yet played on a phone. The new sounds are
+  made in code; the clip that was approved carried them, taken from the game's own audio.
 
 - **An app on Android, full screen on iPhone.** 2026-12-29, approved by the director and live as `?v=00bc6ef`. Passed on a
   simulated iPhone 17 Pro (iOS 26.5): the game filled 874 by 402 from its icon and arrived with the save. Not yet tried on
