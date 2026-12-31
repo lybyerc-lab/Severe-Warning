@@ -558,6 +558,17 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 ## Landed
 
+- **A best for each UPGRADES setting.** 2026-12-31, asked for by the director. 3 times scores about two and a half times what Off does, and a
+  single best did not say how it was made. Every county and every storm now keeps three bests (`bests`), and every county three quickest clears (`clears`).
+  The start screen, both papers, the storm cards and the weather map say which setting a best was made on, and follow the switch.
+  Rules in `src/gameplay/run/setting-records.ts`, the rest under `[SW:GAMEPLAY:SETTING_RECORDS]`.
+
+  *Nothing saved is lost.* `bestScore` and `swept` are still written, as the best of all three. A best that no setting can account for is from
+  before and counts as 3 times, which is how the game was played until that morning. A run made on Off or 1 time in the few hours between
+  the setting and this is filed there too, because the game had not written down which it was.
+
+  *Shared on purpose:* stars, open counties and the career total in the finale. A star opens the next county whatever the setting.
+
 Newest first. Kept for the reasoning, not the changelog.
 
 - **Whatever goes past can be wrecked.** 2026-12-31. Players asked why they could not pop the hot air balloon or do anything to the
@@ -620,8 +631,8 @@ Newest first. Kept for the reasoning, not the changelog.
   and one that stands about ropes out long before. So on 1 time a storm that is still smaller with a minute left is asked then
   (`onceBySeconds`), which the director chose over leaving those players without.
 
-  *One set of records.* On average a bot scored 115,000 on Off, 134,000 on 1 time and 295,000 on 3 times. Best scores and stars do not
-  say which setting they were made on. Nothing is locked behind it: every county opens at 60% of its target.
+  *What it is worth.* On average a bot scored 115,000 on Off, 134,000 on 1 time and 295,000 on 3 times, so each setting keeps its own best
+  (see above). Nothing is locked behind it: every county opens at 60% of its target.
 
 - **Rubber County instead of Milk Run.** 2026-12-31. The director found the milk trail unsettling, so it is gone, code and all, and chose this. What the storm
   wrecks comes back as a bubble-gum copy that squashes, bounces six times from one standing thing to the next, and hits whatever is there.

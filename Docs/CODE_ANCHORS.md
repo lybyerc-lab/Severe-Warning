@@ -49,6 +49,7 @@ End marker:
 - `[SW:GAMEPLAY:TOWN_STRENGTH]` — every county holds the same amount of wrecking; the rule is `src/gameplay/run/town-strength.ts`
 - `[SW:GAMEPLAY:ROLLING]` — trains, balloons, cable cars and whatever else goes past, and how each of them is wrecked
 - `[SW:GAMEPLAY:STORM_PICKS]` — the choice of three headlines as the storm grows, and what each one does; its screen is `[SW:UI:STORM_PICKS]`
+- `[SW:GAMEPLAY:SETTING_RECORDS]` — a best score for each UPGRADES setting, in every county and for every storm
 - `[SW:GAMEPLAY:OVERTIME]` — a clean sweep, what it pays, and the contractors who turn up afterwards
 - `[SW:PERF:HUD]` — why the HUD never reads `innerText` or `window.innerHeight`
 - `[SW:PRESS:DESK]` — the notes and photographs a run keeps for the evening paper

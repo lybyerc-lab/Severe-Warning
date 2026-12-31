@@ -8,7 +8,7 @@ Working branch: **`claude/lincoln-into-source`**, until the owner has played it 
 
 ## Where things stand
 
-- **Storm upgrades, all eleven.** Approved 2026-12-28, and again on 2026-12-31 with Rubber County for Milk Run and a setting on the start screen: off, 1 time or 3 times a run. The paper offers three headlines and the storm keeps the one you pick. `Docs/BACKLOG.md`, under Landed.
+- **Storm upgrades, all eleven.** Approved 2026-12-28, and again on 2026-12-31 with Rubber County for Milk Run and a setting on the start screen: off, 1 time or 3 times a run. Each setting keeps its own best scores. The paper offers three headlines and the storm keeps the one you pick. `Docs/BACKLOG.md`, under Landed.
 - **iPhone players can fill the screen**, by adding the game to the Home Screen. Android can install it as an app. Live since 2026-12-29, waiting for a try on real phones. `Docs/BACKLOG.md`, under Landed.
 - **The round has a new HUD**, Channel 8 graphics with newspaper clippings. `Docs/BACKLOG.md`, under Landed.
 - **Lincoln County is rebuilt.** All of its art, the opening, the storm powers and the ground. `Docs/BACKLOG.md` has the list, `Docs/LINCOLN_ART_KIT.md` how it is built.

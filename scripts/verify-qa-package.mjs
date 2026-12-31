@@ -176,6 +176,8 @@ const requiredMarkers = [
   ['economy prelude identity', 'SW_ECONOMY_V1'],
   ['economy drives the EF rating', 'economy.resolveEfRating(currentStage, destructionScore'],
   ['economy deals the headlines', 'economy.dealPicks(S.taken'],
+  ['economy sorts the bests by upgrades setting', '__SW_ECONOMY__?.perSetting'],
+  ['every county keeps a best for each setting', 'perSetting(entry.bests, entry.bestScore)'],
   ['economy drives the grade', 'gradeEconomy.resolveGrade({']
 ];
 

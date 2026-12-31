@@ -46,6 +46,8 @@ import {
 import { TOWN, hitOn, sweepPoints, townStrength, worthOf } from '../run/town-strength.ts';
 // [SW:ARCH:STORM_PICKS] And here.
 import { PICK, PICK_PLANS, STORM_PICKS, cartStep, dealPicks, glassSize, mealSize } from '../run/storm-picks.ts';
+// [SW:ARCH:SETTING_RECORDS] And here.
+import { perSetting } from '../run/setting-records.ts';
 
 const economy = Object.freeze({
   version: 'SW_ECONOMY_V1',
@@ -87,6 +89,7 @@ const economy = Object.freeze({
   dealPicks,
   glassSize,
   mealSize,
+  perSetting,
 });
 
 declare global {
