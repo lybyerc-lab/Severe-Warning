@@ -297,6 +297,14 @@ for (const artName of [...new Set([...html.matchAll(/\b(?:lcArt|swArt)\(\s*'([^'
   art.push({ file: `assets/art/${artName}`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
 }
 
+// [SW:UI:BULLETIN] The clip of the newest story. Nobody would notice a missing one, because the
+// still stands in for it, so that fails here too. One that no story asks for is dead weight.
+const clips = [...html.matchAll(/\bclip:\s*'([^']+\.mp4)'/g)].map(match => match[1]);
+const clipDir = path.join(projectRoot, 'assets', 'news');
+for (const name of await readdir(clipDir)) if (!clips.includes(name)) throw new Error(`assets/news/${name} is not used by any story; delete it.`);
+await mkdir(path.join(outputDir, 'assets', 'news'), { recursive: true });
+for (const name of clips) await copyFile(path.join(clipDir, name), path.join(outputDir, 'assets', 'news', name));
+
 const sourceSha256 = createHash('sha256').update(html).digest('hex');
 const audioSha256 = createHash('sha256').update(await readFile(path.join(sourceAudioDir, 'storm-feel-sprite.wav'))).digest('hex');
 const modernShellSha256 = createHash('sha256').update(await readFile(modernEntryPath)).digest('hex');

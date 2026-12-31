@@ -110,6 +110,7 @@ Docs/REGION_DENSITY_SPEC.md
 Docs/RELEASE_ACCEPTANCE_v4.4.0.md
 Docs/RELEASE_v5.2.0.txt
 Docs/SEVERE_WEATHER_MASTER_CONTEXT_HANDOFF.md
+Docs/STATION_NEWS.md
 Docs/STORM_VERBS.md
 Docs/SYSTEM_MAP.md
 Docs/TORNADO_TACTICAL_P1_IMPLEMENTATION.md
@@ -217,6 +218,7 @@ assets/art/look-harvest.webp
 assets/art/look-neon.webp
 assets/art/look-siren.webp
 assets/art/look-whiteout.webp
+assets/art/news-wrecks.webp
 assets/art/pick-derecho.webp
 assets/art/pick-supercell.webp
 assets/art/pick-tornado.webp
@@ -378,6 +380,7 @@ assets/models/trampoline-wreck.glb
 assets/models/trampoline.glb
 assets/models/water-tower-wreck.glb
 assets/models/water-tower.glb
+assets/news/wrecks.mp4
 assets/sounds/airliner.ogg
 assets/sounds/bang_01.ogg
 assets/sounds/bang_02.ogg
@@ -542,6 +545,8 @@ src/gameplay/run/integrity-system.test.ts
 src/gameplay/run/integrity-system.ts
 src/gameplay/run/setting-records.test.ts
 src/gameplay/run/setting-records.ts
+src/gameplay/run/station-news.test.ts
+src/gameplay/run/station-news.ts
 src/gameplay/run/storm-picks.test.ts
 src/gameplay/run/storm-picks.ts
 src/gameplay/run/town-strength.test.ts

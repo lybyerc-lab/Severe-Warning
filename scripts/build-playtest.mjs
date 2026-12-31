@@ -31,7 +31,7 @@ function swap(from, to, times = 1) {
 
 // 1. Everything the page would have fetched.
 const files = {};
-for (const dir of ['assets/models', 'assets/art']) {
+for (const dir of ['assets/models', 'assets/art', 'assets/news']) {
   for (const name of (await readdir(path.join(www, dir))).sort()) {
     files[`${dir}/${name}`] = (await readFile(path.join(www, dir, name))).toString('base64');
   }

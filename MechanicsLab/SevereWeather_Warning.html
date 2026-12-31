@@ -759,6 +759,44 @@ globalThis.swPhone = (() => {
   }
   #campaignMapModal *, #stormSelectModal * { box-sizing: border-box; margin: 0; }
 
+  /* [SW:UI:BULLETIN] We interrupt this programme. It fills the glass and leaves the walnut
+     alone, so Go live works the whole time it is up. Set in em off its own size, like the
+     two cards underneath it. */
+  #tvBulletin {
+    position: absolute; inset: 0; z-index: 8; box-sizing: border-box; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: max(.8em, env(safe-area-inset-top)) max(1.2em, env(safe-area-inset-right)) .9em max(1.2em, env(safe-area-inset-left));
+    background: #05090d; color: #fff; text-align: left;
+    font: 700 clamp(9px, min(2.8vh, 1.3vw), 17px)/1.3 Outfit, sans-serif;
+  }
+  #tvBulletin[hidden] { display: none; }
+  #tvBulletin * { box-sizing: border-box; margin: 0; }
+  #tvBulletin video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  #tvBulletin::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2px, transparent 2px 4px), linear-gradient(#05090d66, transparent 22%); }
+  .news-live, .news-third { position: relative; z-index: 2; }
+  .news-live { display: flex; align-self: flex-start; font-size: max(12.5px, 1.3em); line-height: 1; filter: drop-shadow(0 3px 4px #0006); }
+  .news-live > * { padding: .5em .75em; transform: skewX(-12deg); background: var(--tv-navy); }
+  .news-live > * > * { display: block; transform: skewX(12deg); }
+  .news-live b { background: var(--tv-red); font-weight: 900; }
+  #tvBulletin .news-live i { display: inline-block; width: .5em; height: .5em; margin-right: .45em; border-radius: 50%; background: #fff; animation: liveBlink 1s infinite alternate; }
+  .news-third { filter: drop-shadow(0 .5em 1.2em #000a); }
+  .news-head { display: flex; background: #fff; }
+  .news-tag { flex: none; display: flex; align-items: center; padding: 0 .7em; background: var(--tv-red); font: 400 1.9em/1 'Alfa Slab One', Outfit, serif; }
+  .news-head h2 { padding: .24em .5em .28em; color: var(--tv-navy); font: 900 2.7em/1.05 Outfit, sans-serif; text-wrap: balance; }
+  .news-more { display: flex; align-items: center; gap: 1.6em; padding: .8em 1.3em; background: var(--tv-navy); font-size: max(12.5px, 1.32em); line-height: 1.3; }
+  .news-more > div { flex: 1 1 0; min-width: 0; }
+  .news-more p, .news-more li { text-wrap: pretty; }
+  .news-more ul { padding: 0; list-style: none; }
+  #newsOthers { padding-left: 1.2em; border-left: 2px solid #ffffff3d; }
+  #newsOthers[hidden] { display: none; }
+  #newsOthers b { color: var(--tv-yellow); }
+  #newsStory p + p, #newsOthers li + li { margin-top: .25em; }
+  #newsClose { flex: none; min-height: 44px; padding: 0 1.2em; background: var(--tv-yellow); color: var(--tv-navy); font-size: max(14px, 1em); }
+  #tvBulletin.cut .news-live { animation: newsIn .3s .05s cubic-bezier(.2, .9, .3, 1) backwards; }
+  #tvBulletin.cut .news-third { animation: newsIn .4s .12s cubic-bezier(.2, .9, .3, 1) backwards; }
+  @keyframes newsIn { from { transform: translateX(-104%); } }
+  @media (prefers-reduced-motion: reduce) { #tvBulletin *, #tvBulletin.cut > * { animation: none !important; } }
+
   /* [SW:UI:STORM_PICKER] Three posters. The whole card is the button, and the discs are
      the ones that will be under your thumb. setStormPicks writes them. */
   #stormSelectModal { justify-content: flex-start; gap: .8em; background: #0e1f3d; color: #fff6e4; font-family: 'Outfit', sans-serif; font-weight: 700; }
@@ -1501,6 +1539,20 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
         </header>
         <div class="pick-row" id="stormPicks"></div>
       </div>
+
+      <!-- [SW:UI:BULLETIN] What changed since you were last here. Written by openBulletin. -->
+      <section id="tvBulletin" role="dialog" aria-labelledby="newsTitle" hidden>
+        <video id="newsClip" muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>
+        <div class="news-live"><b><span><i></i>Live on the scene</span></b><span><span id="newsPlace"></span></span></div>
+        <div class="news-third">
+          <div class="news-head"><span class="news-tag">This just in</span><h2 id="newsTitle"></h2></div>
+          <div class="news-more">
+            <div id="newsStory"></div>
+            <div id="newsOthers"><b>In other news</b><ul id="newsOlder"></ul></div>
+            <button type="button" class="tv-act" id="newsClose" onclick="closeBulletin()">Got it</button>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- Retro TV Bottom Bezel with Dials & Big Red Tactile Power Button -->
@@ -1882,6 +1934,7 @@ body:has(#cinematicLetterbox.active)>div:not(#cinematicLetterbox):not(#rotateGat
 //   UI:EXTRA              the clipping that lands when the storm grows a size
 //   AUDIO:ENGINE          buses, ambient loops, storm soundscape
 //   UI:MENU_AND_PAUSE     main menu, pause overlay, run lifecycle
+//   UI:BULLETIN           "This just in": what changed since the last visit, shown once
 //   GAMEPLAY:DISTRICTS    district challenges and cosmetics
 //   RENDER:BOOTSTRAP      renderer, camera, lights, sky dome, terrain
 //   INPUT:JOYSTICK        multi-touch stick
@@ -3414,6 +3467,7 @@ function updateTvMenuDisplays() {
 let currentTvChannel = 'CH 8';
 
 function switchTvChannel(targetViewId, channelTag) {
+  closeBulletin();
   initAudio();
   playSound('click');
   currentTvChannel = channelTag;
@@ -3530,6 +3584,7 @@ function selectMenuStorm(stormType) {
 }
 
 function startRunFromMenu() {
+  closeBulletin();
   initAudio();
   playSound('click');
   // [SW:UI:ORIENTATION_LOCK] The one gesture every player makes, and the only
@@ -3689,6 +3744,93 @@ if (isBotMode) {
   if (menu) menu.classList.add('hidden');
   gameStarted = true;
 }
+
+// [SW:UI:BULLETIN] --- THIS JUST IN ---
+// Shown once, the first time someone opens the game after an update. It is one bulletin however
+// many updates they missed: the newest story gets the clip, up to three older ones get a line
+// each, and somebody who has never played gets none. The rule is src/gameplay/run/station-news.ts.
+//
+// To announce an update, put a story at the top of this list. How to film the clip is in
+// Docs/STATION_NEWS.md. An update with no new story here is published without a word.
+//   id        its date and a letter. Never change one that has been published.
+//   headline  one line. story: a sentence or two. brief: how it reads later, under "In other news".
+//   clip, still, places   for the newest only; take them off the one before, and delete its files.
+const STATION_NEWS = [
+  {
+    id: '2026-12-31b',
+    headline: 'If it moves, you can wreck it',
+    story: [
+      'Trains, balloons, even the coaster: ten things that used to go right past you now come apart. One is full of cheese.',
+      'Each Upgrades setting now keeps its own best score.'
+    ],
+    brief: 'Trains, balloons and the coaster can be wrecked.',
+    clip: 'wrecks.mp4', still: () => swArt('news-wrecks.webp'),
+    places: [[0, 'Prairie Junction'], [2.71, 'Grain Belt'], [5.33, 'Pelican Key'], [7.42, 'State Fair']]
+  },
+  { id: '2026-12-31a', headline: 'Upgrades on your terms', brief: 'Upgrades come once, three times or never. You choose.' },
+  { id: '2026-12-28a', headline: 'Buildings shred', brief: 'Buildings shred, and cows fly like superheroes.' }
+];
+const NEWS_SEEN_KEY = 'severe_weather_news_v1';
+const bulletin = { up: false, src: '' };
+// Asked now, before the rest of the page has had a chance to save anything.
+const missedStories = (() => {
+  if (isBotMode || ridgePreview || urlParams.get('qa') === '1') return null;
+  try {
+    const played = ['severe_weather_campaign_v1', 'severe_weather_rpg_v1', 'severe_weather_bovine_v1', 'severeWeatherHiScores'].some(key => localStorage.getItem(key) !== null);
+    const news = globalThis.__SW_ECONOMY__?.missedNews?.(STATION_NEWS, localStorage.getItem(NEWS_SEEN_KEY), played) ?? null;
+    if (!news) markNewsSeen();
+    return news;
+  } catch (_) { return null; } // nowhere to remember it, so it would be back every time
+})();
+function markNewsSeen() {
+  try { localStorage.setItem(NEWS_SEEN_KEY, STATION_NEWS[0].id); } catch (_) {}
+}
+
+function openBulletin() {
+  if (!missedStories || bulletin.up || gameStarted) return;
+  const { lead, others } = missedStories, box = getCachedEl('tvBulletin'), clip = getCachedEl('newsClip');
+  setUI('newsTitle', lead.headline);
+  const line = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
+  getCachedEl('newsStory').replaceChildren(...lead.story.map(text => line('p', text)));
+  getCachedEl('newsOlder').replaceChildren(...others.map(other => line('li', other.brief)));
+  getCachedEl('newsOthers').hidden = !others.length;
+  const place = () => setUI('newsPlace', lead.places.filter(([from]) => from <= clip.currentTime + 0.12).pop()[1]);
+  place();
+  // The still stands in until the clip plays, and for good if the phone will not play it.
+  clip.poster = lead.still();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    clip.src = bulletin.src = swPacked
+      ? URL.createObjectURL(new Blob([swPacked.bytes('assets/news/' + lead.clip)], { type: 'video/mp4' }))
+      : ART_PATH.replace('art/', 'news/') + lead.clip;
+    clip.ontimeupdate = place;
+    clip.muted = true;
+    clip.play()?.catch(() => {});
+  }
+  bulletin.up = true;
+  getCachedEl('tvViewMain').inert = true;
+  box.hidden = false;
+  box.classList.add('cut');
+}
+
+// Got it, Go live, the channel knob: whichever comes first, they have seen it.
+function closeBulletin() {
+  if (!bulletin.up) return;
+  bulletin.up = false;
+  markNewsSeen();
+  const clip = getCachedEl('newsClip');
+  clip.ontimeupdate = null;
+  clip.pause();
+  clip.removeAttribute('src');
+  clip.load();
+  if (bulletin.src.startsWith('blob:')) URL.revokeObjectURL(bulletin.src);
+  getCachedEl('tvViewMain').inert = false;
+  getCachedEl('tvBulletin').hidden = true;
+}
+globalThis.closeBulletin = closeBulletin;
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeBulletin(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openBulletin);
+else openBulletin();
+// [SW:UI:BULLETIN:END]
 
 // [SW:CAMPAIGN:HEARTLAND]
 // Purpose: Own reusable Heartland level contracts, unlocks, stars, and saves.

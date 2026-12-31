@@ -71,6 +71,21 @@ try {
   await shot('start');
   check(await p.evaluate(() => document.getElementById('tvActiveCountyName').textContent === 'Lincoln County' && !document.querySelector('html.ridge')), 'the page opens on the start screen, in Lincoln');
 
+  // [SW:UI:BULLETIN] This save is from before there were bulletins, so it has missed every story.
+  step = 'this just in';
+  await p.waitForFunction(() => !document.getElementById('tvBulletin').hidden);
+  check(await p.evaluate(() => { const clip = document.getElementById('newsClip'); return STATION_NEWS.length > 1 && !document.getElementById('newsOthers').hidden && clip.src.startsWith('blob:') && clip.poster.length > 1000 && document.getElementById('newsTitle').textContent === STATION_NEWS[0].headline; }), 'someone back after an update gets one bulletin, with a clip and the older news in brief');
+  for (const [width, height] of [[667, 331], [844, 292], [915, 412], [1180, 820], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(400);
+    const out = await p.evaluate(() => { const glass = document.getElementById('tvBulletin').getBoundingClientRect(); return [...document.querySelectorAll('#tvBulletin :is(h2, p, li, b, button, .news-live)')].filter(el => el.offsetHeight).filter(el => { const r = el.getBoundingClientRect(); return r.left < glass.left || r.right > glass.right || r.top < glass.top || r.bottom > glass.bottom; }).map(el => el.id || el.textContent) .concat(document.querySelector('.news-third').offsetHeight > glass.height * 0.66 ? 'it covers the clip' : []); });
+    if (out.length) throw new Error(`the bulletin at ${width}x${height}: ${out.join(', ')}`);
+  }
+  await shot('this-just-in');
+  await p.locator('#newsClose').tap();
+  await p.waitForFunction(() => document.getElementById('tvBulletin').hidden);
+  check(await p.evaluate(() => localStorage.getItem('ridge_demo_news_v1') === STATION_NEWS[0].id && !document.getElementById('tvViewMain').inert), 'it fits every phone, and once read it is not shown again');
+
   step = 'start a run';
   await p.locator('#btnTvPower').tap();
   await p.waitForFunction(() => frontPageUp);

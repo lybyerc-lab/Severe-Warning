@@ -57,6 +57,7 @@ End marker:
 ### UI
 
 - `[SW:UI:HUD]` — the round's TV graphics: score bug, news line, radar, combo tag, action buttons, inflow ring
+- `[SW:UI:BULLETIN]` — "This just in", shown once after an update; how to write one is `Docs/STATION_NEWS.md`
 - `[SW:UI:EXTRA]` — the newspaper clipping printed when the storm grows a size
 - `[SW:UI:GROWTH]` — the meter from this size to the next
 - `[SW:UI:RADAR]` — the scope, its marks and its key

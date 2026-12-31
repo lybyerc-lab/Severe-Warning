@@ -560,6 +560,19 @@ code work queued is items 1, 2 and 4 of the finish line.
 
 Newest first. Kept for the reasoning, not the changelog.
 
+- **This just in.** 2026-12-31, asked for by the director: players should hear that there has been an update, with a short clip of it.
+  Channel 8 breaks into the start screen once, the first time someone opens the game after an update (`[SW:UI:BULLETIN]`).
+  Not yet approved from a preview, and not published.
+
+  *One bulletin, however many updates were missed*, because five in a row would be worse than none. The newest story has the clip; up to three
+  older ones get a line each under "In other news". A brand-new player gets none. The rule is `src/gameplay/run/station-news.ts`.
+
+  *It never stands in the way.* It covers the glass and not the walnut, so Go live works while it is up. The clip is silent, since no phone
+  plays sound before a tap, and a still stands in where the phone will not play it.
+
+  *Weight.* The clip is inside the page and everyone downloads it, bulletin or not: 1.3 MB on top of 12.5. Only the newest story keeps one, and
+  the build fails on a clip that no story uses. How to write the next one: `Docs/STATION_NEWS.md`.
+
 - **A best for each UPGRADES setting.** 2026-12-31, asked for by the director. 3 times scores about two and a half times what Off does, and a
   single best did not say how it was made. Every county and every storm now keeps three bests (`bests`), and every county three quickest clears (`clears`).
   The start screen, both papers, the storm cards and the weather map say which setting a best was made on, and follow the switch.
