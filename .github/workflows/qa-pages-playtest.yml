@@ -246,7 +246,7 @@ jobs:
       - name: Check out standalone Lincoln County playtest
         uses: actions/checkout@v4
         with:
-          ref: 314e56b48f7cca1664dea59ff3c08c7a69f5cd7c
+          ref: 3589017e26c6aee7133330f359a6fbea1d1a4e09
           path: lincoln-build
           persist-credentials: false
           sparse-checkout: playtests
@@ -257,7 +257,7 @@ jobs:
           test -s www/index.html
           mkdir -p www/lincoln www/blue-creek
           cp lincoln-build/playtests/blue-creek/index.html www/blue-creek/index.html
-          echo 'bc9202b92ec1620ac71c69b4e81982af7bfab6f7170263ca1f5f098e6eb1cb5b  www/blue-creek/index.html' | sha256sum -c -
+          echo 'f20f0c73a566329b114c152094aadd1f36bb13f6e127bcfd5b1da80029491454  www/blue-creek/index.html' | sha256sum -c -
           # The app's name and icons: phones only take them from files beside the page.
           cp lincoln-build/playtests/blue-creek/manifest.webmanifest lincoln-build/playtests/blue-creek/*.png www/blue-creek/
           test -s www/blue-creek/apple-touch-icon.png
@@ -336,7 +336,7 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          url="${PAGE_URL%/}/blue-creek/?v=314e56b"
+          url="${PAGE_URL%/}/blue-creek/?v=3589017"
           for attempt in {1..18}; do
             if curl --fail --silent --show-error --location --max-time 15 "$url" -o "$RUNNER_TEMP/live.html" && cmp -s "$RUNNER_TEMP/live.html" www/blue-creek/index.html; then
               for file in manifest.webmanifest apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png; do
