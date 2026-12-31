@@ -22953,7 +22953,7 @@ function stormEaseIn(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b -
 // asked for with picked('yourKey').
 //
 // A var, because the first frame of a bot run gets here before the script does.
-var stormPicks = { on: {}, taken: [], due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], rubber: [], rubberAt: 0, cowAt: 0, boingAt: 0, boings: [] };
+var stormPicks = { on: {}, taken: [], asked: 0, due: false, wait: 0, open: false, openedAt: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, beat: 0, mooAt: 0, bonkAt: 0, look: 0, claims: [], meal: 1, mailAt: 0, air: [], trailers: [], rubber: [], rubberAt: 0, cowAt: 0, boingAt: 0, boings: [] };
 
 function picked(key) { return Boolean(stormPicks && stormPicks.on[key]); }
 function pickRule(key, otherwise) { return globalThis.__SW_ECONOMY__?.PICK?.[key] ?? otherwise; }
@@ -23003,18 +23003,18 @@ function pickReset() {
   const S = stormPicks;
   if (!S) return;
   for (const tag of S.claims) tag.visible = false;
-  Object.assign(S, { on: {}, taken: [], due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0, rubberAt: 0, cowAt: 0, boingAt: 0 });
+  Object.assign(S, { on: {}, taken: [], asked: 0, due: false, wait: 0, extra: null, clock: 0, fed: 0, glass: 1, vx: 0, vz: 0, trail: 0, spin: 0, mooAt: 0, bonkAt: 0, meal: 1, mailAt: 0, rubberAt: 0, cowAt: 0, boingAt: 0 });
   airEmpty(); rubberGone(); trailersGone();
   if (S.open) pickClose();
   storm.radius = STORM_BODY[currentStorm].radius;
 }
 
-// The storm has just reached this size. The choice waits for a clear moment: see pickTick.
+// The storm has just reached this size. The choice waits for a clear moment: see pickTick. Never more often than the setting says.
 function pickDue(rank) {
   const S = stormPicks, economy = globalThis.__SW_ECONOMY__;
   // The other checks drive the storm themselves and must not be stopped to read the paper.
-  if (!S || !gameStarted && !isBotMode || !economy?.dealPicks || !economy.PICK_PLANS[pickPlan].includes(rank) || globalThis.__SW_NO_PICKS__ || window.__SW_QA_TEST_LOCK__ === true) return;
-  S.due = true; S.wait = 0;
+  if (!S || !gameStarted && !isBotMode || !economy?.dealPicks || !economy.PICK_PLANS[pickPlan].includes(rank) || S.asked >= economy.PICK_PLANS[pickPlan].length || globalThis.__SW_NO_PICKS__ || window.__SW_QA_TEST_LOCK__ === true) return;
+  S.due = true; S.wait = 0; S.asked++;
 }
 
 // The "storm got bigger" clipping waits until the choice has been made.
@@ -23610,6 +23610,8 @@ function pickTick(dt) {
   if (dt > 0 && S.boings.length) boingTick(dt);
   if (!runActive || dt <= 0) { if (S.claims.length) claimsTick(); if (dt > 0 && S.rubber.length) rubberTick(dt); return; }
   S.clock += dt; S.beat++; S.spin = (S.spin + dt * 2.7) % (Math.PI * 2);
+  // Not every storm gets to EF-5, and the one choice should not depend on it.
+  if (pickPlan === 'once' && !S.asked && runTimeRemaining <= pickRule('onceBySeconds', 60)) pickDue(5);
   if (S.due) {
     // Nobody is asked to read two things at once, or anything at all in the last few seconds.
     if (runTimeRemaining < pickRule('leastSeconds', 12)) { S.due = false; pickExtra(); }

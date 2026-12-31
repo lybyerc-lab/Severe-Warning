@@ -19,6 +19,7 @@ test('a deal is three different picks that have not been taken', () => {
 
 test('off is off, once is for the biggest storm, and three is three', () => {
   assert.deepEqual([PICK_PLANS.off, PICK_PLANS.once, PICK_PLANS.thrice], [[], [5], [1, 3, 4]]);
+  assert.ok(PICK.onceBySeconds >= PICK.leastSeconds + 30, 'the last call leaves time to enjoy it');
 });
 
 test('a deal is never all catches while there is anything else to offer', () => {

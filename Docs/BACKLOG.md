@@ -579,14 +579,15 @@ Newest first. Kept for the reasoning, not the changelog.
   *Five files beside the page.* Everything in `assets/brand` has to be published next to the play page: phones will not take
   a name or an icon from inside it. The iPhone part is under `[SW:UI:IPHONE]`.
 
-- **Upgrades: off, 1 time or 3 times.** 2026-12-31, on `claude/storm-upgrades`. Players said the paper stopped them too often, and
+- **Upgrades: off, 1 time or 3 times.** 2026-12-31, approved by the director from a clip. Players said the paper stopped them too often, and
   they were right: EF-1, EF-3 and EF-4 all arrive inside the first 40 to 80 seconds. The director asked for a setting. It is the
   UPGRADES switch on the front of the set, kept in `severe_weather_upgrades_v1` (`pickPlan`). 1 time, at EF-5, is the default;
   3 times is how it used to be. `PICK_PLANS` in `storm-picks.ts` says which sizes ask.
 
   *EF-5 has to be earned.* Bots that play well and use their powers reach it with 21 to 102 seconds left, usually about a minute.
-  One that uses them a third as often was offered a headline in four rounds of six, with about 40 seconds left. One that never
-  touches PULL, GUST or ZAP stops at EF-4, and one that stands about ropes out long before, so neither is ever offered one on the default.
+  One that uses them a third as often got there in time in four rounds of six. One that never touches PULL, GUST or ZAP stops at EF-4,
+  and one that stands about ropes out long before. So on 1 time a storm that is still smaller with a minute left is asked then
+  (`onceBySeconds`), which the director chose over leaving those players without.
 
   *One set of records.* On average a bot scored 115,000 on Off, 134,000 on 1 time and 295,000 on 3 times. Best scores and stars do not
   say which setting they were made on. Nothing is locked behind it: every county opens at 60% of its target.

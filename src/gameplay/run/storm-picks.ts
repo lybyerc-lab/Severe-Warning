@@ -48,6 +48,8 @@ export const PICK_PLANS: Readonly<Record<'off' | 'once' | 'thrice', readonly num
 export const PICK = Object.freeze({
   /** Not worth stopping the storm for less than this. */
   leastSeconds: 12,
+  /** On "1 time", a storm still short of EF-5 with this long left is asked anyway. A casual player hardly ever gets that big. */
+  onceBySeconds: 60,
   /** Somebody quick reaches EF-1 in three seconds. Let them get hold of the stick first. */
   firstSeconds: 10,
   tinySize: 0.5,

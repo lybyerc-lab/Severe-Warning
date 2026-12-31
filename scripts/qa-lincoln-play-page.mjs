@@ -227,11 +227,19 @@ try {
   await p.waitForTimeout(1500);
   check(await p.evaluate(() => !pickIsOpen() && !stormPicks.due), 'nobody is stopped for a headline on the way up to EF-4');
   check(await p.evaluate(() => {
-    const was = pickPlan, asks = plan => { pickPlan = plan; return [1, 2, 3, 4, 5].filter(rank => { stormPicks.due = false; pickDue(rank); return stormPicks.due; }).join(); };
+    const was = pickPlan, asks = plan => { pickPlan = plan; stormPicks.asked = 0; return [1, 2, 3, 4, 5].filter(rank => { stormPicks.due = false; pickDue(rank); return stormPicks.due; }).join(); };
     const out = [asks('off'), asks('once'), asks('thrice')].join(' / ');
-    pickPlan = was; stormPicks.due = false;
+    pickPlan = was; stormPicks.due = false; stormPicks.asked = 0;
     return out === ' / 5 / 1,3,4';
   }), 'the upgrades setting: off never asks, 1 time asks at EF-5, 3 times at EF-1, EF-3 and EF-4');
+  check(await p.evaluate(() => {
+    const was = [pickPlan, runTimeRemaining], due = () => { const is = stormPicks.due; stormPicks.due = false; return is; };
+    const late = plan => { pickPlan = plan; stormPicks.asked = 0; return [61, 59, 58].map(left => { runTimeRemaining = left; pickTick(0.001); return due(); }); };
+    const out = [late('off'), late('thrice'), late('once')].join(' / ');
+    pickDue(5); const again = due();
+    [pickPlan, runTimeRemaining] = was; stormPicks.asked = 0;
+    return out === 'false,false,false / false,false,false / false,true,false' && !again;
+  }), 'on 1 time, a storm short of EF-5 is asked with a minute left, and not again if it gets there after all');
   await p.evaluate(() => { destructionScore = Math.ceil(efScoreThreshold('ef5')); });
   await p.waitForFunction(() => pickIsOpen());
   const stopped = await p.evaluate(() => runTimeRemaining);
