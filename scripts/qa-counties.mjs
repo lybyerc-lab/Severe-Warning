@@ -57,7 +57,7 @@ function misplaced() {
     all.push({ name: `${name} at ${Math.round(t.x)},${Math.round(t.z)}`, kind: name, x: t.x, z: t.z, b, ...extra });
   };
   targets.forEach(t => add(t.isTree ? 'tree' : t.meshData.kind || t.meshData.label, t, { tree: t.isTree, car: t.blockName === 'DEALERSHIP LOT', coupled: (CTY_KINDS[t.meshData.kind] || {}).coupled, over: (CTY_KINDS[t.meshData.kind] || {}).over }));
-  landmarks.forEach(t => add(t.name, t)); comedyProps.forEach(t => add(t.kind, t)); chainSetpieces.forEach(t => add(t.name, t)); substations.forEach(t => add('substation', t));
+  landmarks.forEach(t => add(t.name, t)); comedyProps.forEach(t => { if (!t.roll) add(t.kind, t); }); chainSetpieces.forEach(t => add(t.name, t)); substations.forEach(t => add('substation', t));
   for (const a of all) {
     // The El stands on both kerbs with the street running underneath, which is what it is for.
     for (let r = a.over ? 1e3 : -320; r <= 320; r += 80) for (const ew of [true, false]) {

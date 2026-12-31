@@ -43,6 +43,7 @@ Search the game file (`MechanicsLab/SevereWeather_Warning.html`) for the tag.
 | `[SW:COUNTY:SKYLINE]` | Skyline Plaza: `skyTower`, which builds a high-rise from a description, and the city itself |
 | `[SW:VISUAL:SHRED]` | How the wind eats a building away. See Torn to shreds, below |
 | `[SW:RIDES]` | Every fairground ride, in Lincoln too: who is on it, how it moves, how they get off, the organ |
+| `[SW:GAMEPLAY:ROLLING]` | Everything that goes past and can be wrecked: trains, balloons, cable cars. See Things that move, below |
 | `[SW:VISUAL:BREAKUP]` | How anything built with the kit comes apart, in Lincoln too. See Coming apart, below |
 | `[SW:GAMEPLAY:OVERTIME]` | What happens when a county is finished with time on the clock |
 
@@ -68,7 +69,8 @@ newspaper and the map, which are photographs of the county itself in black and w
   things. Goals need enough of them: a "launch 3" goal wants five or more.
 - `landmark(kind)`: the two big ones. Their positions are in the county's blueprint
   (`[SW:WORLD:CAMPAIGN_IDENTITY]`), not in the plan.
-- `tick(dt,t)`: anything that moves by itself. Nothing that is alive gets hurt.
+- `tick(dt,t)`: anything that moves by itself. Nothing that is alive gets hurt. A machine can be: see Things
+  that move.
 
 A building is a line in `CTY_KINDS` (health, points, size, what it is made of) and
 a shape in `LC_MORE`. `ctyShell` builds a whole house with all four damage stages
@@ -196,6 +198,28 @@ is a function that adds it.
 One mesh draws every passenger in the county, and one more the ones who have got off. When a
 ride is first hit they all leave by umbrella. They never land in the sea, in a building or on a
 road, the storm can pick them up again but never keeps them, and the evening paper counts them.
+
+## Things that move
+
+`[SW:GAMEPLAY:ROLLING]`. Something that goes past is a prop with a `roll`, so every storm, power and headline can
+already hit it. `roller(id, mesh, o)` puts it on the list; the comment above it explains `o`. Call it from `dress`, and
+call `rollAt(r,x,z)` from `tick` wherever you move the mesh, until `r.off` is true. After that it is no longer yours.
+
+- **Two knocks.** `destroyComedyProp` hands it to `rollHit`, which calls `o.hit(r,n)`. The first knock takes it off its rails and
+  dents it (`rollShape(r,1)`, made from the shape you drew). The second scraps it (`rollDone`, or something louder).
+- **In the air** it is a body, `r.b`, made by `rollLoose`. `rollToss` has the storm take it round, `rollThrow` aims it at something
+  still standing that the camera can see. The list of what a body can be doing is above `rollLoose`.
+- **Trains.** `rollTrain(id, cars, o)` and `rollTrainTick(T,dt)` do all of it, the pile-ups too. Each car says what it carries with
+  `load`, and `rollSpill` and `rollBurst` say what comes of that. Ask `rollBusy(T,x)` before letting anybody over a level crossing.
+- **Nobody is in it.** List whoever is aboard with `aboard(add)`, whose third argument is false once the thing is `off`. They leave by umbrella
+  on the first knock.
+- **The paper.** `pressNote('store', NAME, ...)`, and a line for NAME in `ROLL_NEWS`.
+- **Same thing, different picture quality.** `dress` runs again when the quality changes, in the middle of a wreck if need be. `roller` finds the
+  same one by its `id`. Whatever is only in your plan's `live` starts over.
+
+Watch it from the play camera, from the south. The elevated train was fine from everywhere else.
+
+What each of them does is in the comments above its functions, and the short version is in `Docs/BACKLOG.md`.
 
 ## The budget
 

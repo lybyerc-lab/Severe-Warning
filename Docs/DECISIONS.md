@@ -188,3 +188,19 @@ Decision:
 
 Rationale:
 - The menu and the results already had these two voices. The round was the only part of the game that looked like software.
+
+## D-016: Machines that move can be wrecked, once nobody is in them
+
+Date: 2026-12-31
+Status: list approved by director; publishing waits for his yes on a clip
+
+Context:
+- The first law said nothing that moves under its own power is ever a target. Trains, balloons, cable cars and the like went past untouched, or vanished with whatever they stood on. Players asked why.
+
+Decision:
+- People, animals, chaser vans and the news helicopter are never harmed. That has not changed.
+- A machine with nobody in it can be wrecked, moving or not. Whoever is aboard leaves by umbrella on the first knock, before any piece comes off, and lands standing.
+- They are props with a `roll` (`[SW:GAMEPLAY:ROLLING]`), not entries in `targets`, so the guard in `damageTarget` stays as it is.
+
+Rationale:
+- The law is there so that nobody gets hurt. An empty train cannot be.

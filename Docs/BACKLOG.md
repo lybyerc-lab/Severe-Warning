@@ -501,7 +501,11 @@ code work queued is items 1, 2 and 4 of the finish line.
   which is the single chokepoint every hazard reaches a target through.
   The dealership draws the line precisely: **a car with a driver is a protected
   actor; a car parked on a lot is inventory.** Town cars drive, so the storm
-  cannot touch them. Lot cars do not, so it can.
+  cannot touch them. Lot cars do not, so it can. **Amended 2026-12-31 (D-016):**
+  a machine nobody is in can be wrecked while it moves. Trains, balloons, cable
+  cars and the rest of `[SW:GAMEPLAY:ROLLING]` are props, and everyone aboard is
+  out by umbrella before the first piece comes off. Chaser vans, the news
+  helicopter and anything alive stay untouchable.
 
 - **The hero Hart Farm barn is not model-backed, deliberately.** Its collapse
   detaches `roofLeft`, `frontWall`, the ridge and both doors **by name** across
@@ -555,6 +559,33 @@ code work queued is items 1, 2 and 4 of the finish line.
 ## Landed
 
 Newest first. Kept for the reasoning, not the changelog.
+
+- **Whatever goes past can be wrecked.** 2026-12-31. Players asked why they could not pop the hot air balloon or do anything to the
+  train. The director asked what else goes by like that, and approved the whole list. Not published: he sees a clip first.
+  It is under `[SW:GAMEPLAY:ROLLING]`; how it works is in `Docs/COUNTY_ART_KIT.md`, "Things that move".
+
+  *What they do.* Trains (Prairie Junction, Grain Belt, two in Grand Central) come off car by car, fold up on whatever is lying on the line, and
+  tank cars set each other off. The big balloon and State Fair's three pop, whizz round until they are empty and land on a roof as a hat. State Fair's
+  coaster laps the storm and then goes for the pie tent, and its bumper tractors get out. Skyline Plaza's elevated train is taken round the storm like
+  a string of sausages. Broadcast Heights' cable cars zip-line into something. Pelican Key's banner plane goes for a walk on its own banner.
+  Grain Belt's combines jam at full speed and harvest buildings into bales. Port Delta's cranes drop pianos.
+
+  *They are props* that happen to move, so all three storms, the powers and the eleven headlines found them without being told.
+  One knock has a thing off its rails; a second breaks it up. The first law was amended for it, see D-016.
+
+  *Cheese.* The tanker marked MILK, PROBABLY is full of cheese wheels, which roll off through town. It does not spill. The director had just had the
+  milk trail taken out as unsettling, so nothing here pours, sprays or drips white.
+
+  *The elevated train was invisible.* It ran and fell behind the tall buildings on its south side, so the first version was a lot of points for nothing you could
+  see. Now, with the storm close, the cars go round it above the rooftops before they drop. Farther off they still run out of track, stop in mid-air and look down.
+
+  *Changing the picture quality left a ghost.* Grand Central has no goods train on LOW, but the storm went on hitting the one it used to have. What is not
+  in the scene cannot be hit now.
+
+  *Measured.* `qa-counties` passes on all nine counties in all three storms. Grand Central's busiest view is 461 draws and 525,000 triangles.
+  32 whole rounds, every headline at least once, had no errors and nothing stuck, lost or underground. Four bot rounds in each of the eight counties, before
+  and after: 113,000 points on average became 123,000, and State Fair gained most, 86,000 to 119,000. Not yet played on a phone, and nobody has heard the new sounds:
+  they are made in code and the machine they were made on has no speakers.
 
 - **An app on Android, full screen on iPhone.** 2026-12-29, approved by the director and live as `?v=00bc6ef`. Passed on a
   simulated iPhone 17 Pro (iOS 26.5): the game filled 874 by 402 from its icon and arrived with the save. Not yet tried on

@@ -32,6 +32,12 @@ target. Cattle, media crews, storm chasers and every future moving actor can be
 lifted, spun, flung and landed, and are never damaged, never scored for damage,
 and never destroyed.
 
+Amended 2026-12-31 (`Docs/DECISIONS.md` D-016): a machine that moves can be
+wrecked, as long as nobody is in it. Trains, balloons, cable cars and the like are
+props, not actors, and whoever was aboard leaves by umbrella before the first
+piece comes off. Chaser vans, the news helicopter and everything alive are as
+untouchable as ever.
+
 This is enforced, not documented. `damageTarget` is the single point every
 hazard in the game reaches a target through -- gust, downburst, microburst, wind
 wall, pull vortex, storm contact, chain cascade and the QA harness all funnel

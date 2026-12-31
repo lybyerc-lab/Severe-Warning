@@ -228,7 +228,8 @@ Only the body is replaced.
 crews, storm chasers and every future moving actor are invincible. Enforced in
 `damageTarget`, the single point every hazard reaches a target through. See
 `[SW:LAW:NO_HARM]` and the first-law section of `CURRENT_STATUS.md`. Do not add
-a bypass. An actor that needs to be destructible is not a moving actor.
+a bypass. An actor that needs to be destructible is not a moving actor. Trains,
+balloons and other machines with nobody left in them are props (D-016).
 
 **Do not convert the Hart Farm barn to a single-mesh model.**
 `setProductionBarnStage` is a four-stage hand-authored collapse across eleven
